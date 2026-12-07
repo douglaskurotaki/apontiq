@@ -32,15 +32,23 @@ function reviewAndPush(): string[] {
   return ["1. Revise as mudanças: `git diff`", "2. Faça o commit e o `git push`."];
 }
 
-/** What the dev runs after `resolve --run`: one `apontiq reply` per id, SHA left as a placeholder. */
-export function resolveNextSteps(input: { number: number; ids: readonly string[]; repoFlag?: string }): string {
+/** What the dev runs after `resolve --run`: one `apontiq reply` per id, SHA left as a placeholder; a duplicate gets the `--force` reply asks for. */
+export function resolveNextSteps(input: {
+  number: number;
+  threads: ReadonlyArray<{ id: string; duplicateOf: string | null }>;
+  repoFlag?: string;
+}): string {
   const repo = input.repoFlag ? ` --repo ${input.repoFlag}` : "";
+  const hasDuplicate = input.threads.some((thread) => thread.duplicateOf !== null);
   return [
     "",
     HEADER,
     ...reviewAndPush(),
     "3. Registre cada decisão da lista do agente, um reply por id. Para um recusado, troque `--sha <sha>` por `--refuse \"<motivo>\"`.",
-    ...input.ids.map((id) => `   apontiq reply ${id} --sha <sha> --pr ${input.number}${repo}`),
+    ...(hasDuplicate ? ["   O `--force` vai nas duplicatas: o reply avisa que a thread repete outra e só responde com ele."] : []),
+    ...input.threads.map(
+      (thread) => `   apontiq reply ${thread.id} --sha <sha> --pr ${input.number}${repo}${thread.duplicateOf === null ? "" : " --force"}`,
+    ),
     "",
   ].join("\n");
 }

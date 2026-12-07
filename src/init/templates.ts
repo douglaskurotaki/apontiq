@@ -25,10 +25,10 @@ Se o \`preflight\` disser que não há cache do scan, avise o dev que falta roda
 
 - Corrigido: \`apontiq reply <id> --sha <sha>\`, com o SHA do commit que corrige, já enviado com \`git push\` (o comando recusa um commit que não está no PR).
 - Recusado: \`apontiq reply <id> --refuse "<motivo>"\`, com o motivo em uma ou duas frases.
-- Um reply por id. Um item do \`resolve\` com várias threads tem vários ids, e cada um pede o seu.
+- Um reply por id. Um item do \`resolve\` com várias threads tem vários ids, e cada um pede o seu. Numa thread marcada "duplicata de", o \`apontiq reply\` avisa e só responde com \`--force\`.
 - Deixe as threads abertas: quem marca uma thread como resolvida é o revisor.
 
-Os ids de 7 caracteres vêm do \`resolve\` ou do \`apontiq status\`, que também mostra o que ainda está pendente.
+Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq status\`, que também mostra o que ainda está pendente.
 `;
 
 const SKILL_DESCRIPTION =

@@ -117,13 +117,18 @@ describe("run mode text", () => {
     assert.match(section, /cada tema do brief/);
   });
 
-  it("gives the dev one reply per id after the resolve run", () => {
-    const steps = resolveNextSteps({ number: 7, ids: ["94181a2", "9858060"], repoFlag: "acme/api" });
+  it("gives the dev one reply per id after the resolve run, with --force on a duplicate", () => {
+    const threads = [
+      { id: "a-94181a2", duplicateOf: null },
+      { id: "a-9858060", duplicateOf: "a-94181a2" },
+    ];
+    const steps = resolveNextSteps({ number: 7, threads, repoFlag: "acme/api" });
     assert.match(steps, /`git diff`/);
     assert.match(steps, /commit e o `git push`/);
-    assert.match(steps, /\n {3}apontiq reply 94181a2 --sha <sha> --pr 7 --repo acme\/api\n {3}apontiq reply 9858060 --sha <sha> --pr 7 --repo acme\/api\n/);
+    assert.match(steps, /\n {3}apontiq reply a-94181a2 --sha <sha> --pr 7 --repo acme\/api\n {3}apontiq reply a-9858060 --sha <sha> --pr 7 --repo acme\/api --force\n/);
     assert.match(steps, /--refuse "<motivo>"/);
-    assert.doesNotMatch(resolveNextSteps({ number: 7, ids: ["94181a2"] }), /--repo/);
+    assert.match(steps, /duplicata/);
+    assert.doesNotMatch(resolveNextSteps({ number: 7, threads: [threads[0]!] }), /--repo|--force/);
   });
 
   it("ends the preflight run with opening the PR", () => {
