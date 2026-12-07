@@ -47,7 +47,7 @@ describe("predictReview", () => {
   });
 
   it("truncates long rules at a word boundary", () => {
-    const rule = { text: "palavra ".repeat(100), file: "CLAUDE.md", sha: "1111111", addedAt: "2026-03-02T10:00:00.000Z", removedAt: null, removedSha: null, theme: "migration-schema", newLabel: null, classified: true };
+    const rule = { text: "palavra ".repeat(100), file: "CLAUDE.md", sha: "1111111", addedAt: "2026-03-02T10:00:00.000Z", removedAt: null, removedSha: null, fileDeleted: false, theme: "migration-schema", newLabel: null, classified: true };
     const [migration] = predictReview(history, ["db/migrate/x.rb"], DEFAULT_PRIOR_OPTIONS, [], [rule]);
     assert.ok(migration!.rules[0]!.text.length <= 301);
     assert.ok(migration!.rules[0]!.text.endsWith("palavra…"));
