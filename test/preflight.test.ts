@@ -200,7 +200,7 @@ function ruleEntry(theme: string | null) {
 
 describe("rulesByPath", () => {
   const rule = (text: string, theme: string | null, over: Partial<ClassifiedTeamRule> = {}): ClassifiedTeamRule => ({
-    text, file: "CLAUDE.md", sha: "abc1234", addedAt: "2026-03-01T00:00:00.000Z", removedAt: null, removedSha: null, theme, newLabel: null, classified: theme !== null, ...over,
+    text, file: "CLAUDE.md", sha: "abc1234", addedAt: "2026-03-01T00:00:00.000Z", removedAt: null, removedSha: null, fileDeleted: false, theme, newLabel: null, classified: theme !== null, ...over,
   });
 
   it("caps the block, keeps the most specific citation first and reports how many were left out", () => {

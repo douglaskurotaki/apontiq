@@ -164,6 +164,22 @@ function isNoise(trimmed: string): boolean {
 
 const RUNNERS = /^(?:\$\s+)?(?:npm|npx|pnpm|yarn|just|make|cargo|go|bundle|rails|python3?|pip3?|uv|git)\s/;
 
+/**
+ * Function words and modal verbs (pt-BR and English) that only appear in prose.
+ * A line that starts with a runner but carries one of them is a rule written in
+ * lowercase ("make sure the migration is reversible"), not a command.
+ */
+const PROSE_WORDS = new Set([
+  "a", "o", "os", "as", "um", "uma", "de", "da", "do", "das", "dos", "em", "no", "na", "para", "por", "com", "sem", "que", "se",
+  "não", "nunca", "sempre", "antes", "depois", "quando", "deve", "devem", "precisa", "precisam", "ser", "é", "são", "e", "ou",
+  "the", "an", "to", "of", "for", "with", "without", "never", "always", "before", "after", "must", "should", "sure", "be", "is",
+  "are", "when", "if", "and", "or", "not", "don't", "do",
+]);
+
+function hasProseWord(text: string): boolean {
+  return text.toLowerCase().split(/[\s,.;!?()]+/).some((word) => PROSE_WORDS.has(word));
+}
+
 /** Plain text of a line with the markdown emphasis and code ticks around it removed. */
 function bare(text: string): string {
   return text.replace(/^[*_`\s]+|[*_`\s]+$/g, "");
@@ -179,7 +195,7 @@ function isNotARule(text: string): boolean {
   const plain = bare(text);
   if (/^[\w@.~+*/-]+$/.test(plain) && /[/.]/.test(plain)) return true;
   if (/^`[^`]+`$/.test(text.trim())) return true;
-  return RUNNERS.test(text.trim());
+  return RUNNERS.test(text.trim()) && !hasProseWord(text);
 }
 
 function looksLikeRule(kind: "bullet" | "prose", parts: readonly string[]): string | null {

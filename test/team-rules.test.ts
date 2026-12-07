@@ -178,10 +178,12 @@ ${lines.map((line) => `+${line}`).join("\n")}
       "- Mudanças em `src/billing/invoice.ts` precisam de spec.",
       "- `npm test` antes de abrir PR.",
       "- Nunca faça push direto: abra PR.",
+      "- make sure the migration is reversible.",
+      "- git commits devem ser assinados.",
     ]);
     assert.deepEqual(
       extractRules(log).map((rule) => rule.text),
-      ["Rode `npm test` antes de abrir PR.", "Mudanças em `src/billing/invoice.ts` precisam de spec.", "`npm test` antes de abrir PR.", "Nunca faça push direto: abra PR."],
+      ["Rode `npm test` antes de abrir PR.", "Mudanças em `src/billing/invoice.ts` precisam de spec.", "`npm test` antes de abrir PR.", "Nunca faça push direto: abra PR.", "make sure the migration is reversible.", "git commits devem ser assinados."],
     );
   });
 
