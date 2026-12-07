@@ -12,7 +12,7 @@ O Apontiq não é mais um revisor de IA e não exige nenhuma entrada manual. O d
 
 ## Status
 
-Primeira fase (M1): `apontiq scan`, o diagnóstico de review de um repositório. Em seguida, `apontiq preflight`, o review previsto para o diff local antes de abrir o PR. Em andamento (M2): `apontiq status`, a lista de achados de um PR. O próximo comando é a resolução em lote (`resolve`).
+Primeira fase (M1): `apontiq scan`, o diagnóstico de review de um repositório. Em seguida, `apontiq preflight`, o review previsto para o diff local antes de abrir o PR. Em andamento (M2): `apontiq status`, a lista de achados de um PR. Também em M2: `apontiq resolve`, o brief com os achados pendentes para o agente do dev.
 
 ## Requisitos
 
@@ -101,6 +101,34 @@ Temas por claude-code:haiku.
 ```
 
 **`--json`** devolve `schemaVersion: 1`, o `pullRequest` (número, título, url, estado, autor, `headSha`), o `summary` (`findings`, `classified`, `byState` com os seis estados, `gravePending`, `duplicateGroups`) e a lista `findings`, na mesma ordem do markdown. Cada achado traz `id` (7 caracteres hex derivados do node id da thread, estável entre execuções), `threadId` (node id da thread no GitHub), `url`, `path`, `line`, `originalLine`, `reviewer`, `reviewerKind`, `state`, `theme`, `newLabel`, `verdict`, `grave`, `summary`, `replies`, `createdAt` e `duplicateOf` (o `id` de quem lidera o grupo, ou `null`). Campos novos podem aparecer; os existentes não mudam de nome nem somem dentro da mesma `schemaVersion`.
+
+## Resolver os achados de um PR: `apontiq resolve`
+
+Escreve, para o agente do dev (Claude Code, Codex), um brief com todos os achados do PR que ainda pedem decisão (os pendentes do `status`). Duplicatas viram um item só, com todas as threads do grupo; os itens vêm agrupados por arquivo, graves primeiro. Cada item traz id(s) curto(s), tema, marca de grave, `arquivo:linha` (a linha original quando a thread está desatualizada), o link da thread e o texto do comentário (sem HTML escondido nem selos de bot, cortado em 1200 caracteres, com sugestões de código preservadas). Num PR mergeado ou fechado, o brief diz que não há o que resolver.
+
+```bash
+apontiq resolve                       # PR aberto da branch atual
+apontiq resolve 42 --repo dono/nome --model haiku
+apontiq resolve 42 --json             # para scripts e agentes
+```
+
+As opções são as do `status`: `[PR]`, `--repo`, `--classifier`, `--model`, `--no-classify` e `--json`. Usa a mesma busca, o mesmo classificador e o mesmo cache do `status`.
+
+O brief manda o agente: avaliar todos os itens antes de mexer no código (recusar com motivo é um resultado válido), corrigir os aceitos num passe só, fazer commit e push, e registrar cada decisão com `apontiq reply <id> --sha <sha>` ou `apontiq reply <id> --refuse "<motivo>"`. Nunca resolve threads.
+
+**`--json`** devolve `schemaVersion: 1`, `repo`, `pullRequest`, `classifiers`, `summary` (`items`, `threads`, `files`, `graves`) e `items`. Cada item traz `ids`, `theme`, `grave`, `path`, `line` e `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`). Mesma regra do `status`: campos novos podem aparecer, os existentes não mudam.
+
+```markdown
+## `app/graphql/mutations/export_invoices.rb`
+
+### 1. **GRAVE** · `autorizacao-tenant`
+
+Id: `94181a2`
+
+- [94181a2](https://github.com/dono/nome/pull/1#discussion_r1) · `app/graphql/mutations/export_invoices.rb:7` · bruno (colega)
+
+  > `Company.find(company_id)` não verifica se o usuário atual pertence a essa empresa…
+```
 
 ## O que o relatório mostra
 

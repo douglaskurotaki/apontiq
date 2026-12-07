@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { classifyWithCache } from "../classify/cached.ts";
 import type { Classifier } from "../classify/classifier.ts";
-import type { RepoRef } from "../domain/types.ts";
+import type { PullRequest, RepoRef } from "../domain/types.ts";
 import type { GraphQL } from "../github/graphql.ts";
 import { fetchPullRequest } from "../github/pull-requests.ts";
 import { formatRepo } from "../github/repo.ts";
@@ -31,7 +31,8 @@ const STATE_NOTE = {
   CLOSED: "está fechado sem merge.",
 } as const;
 
-export async function runStatus(options: StatusOptions, deps: StatusDeps): Promise<StatusReport> {
+/** The report plus the PR it was built from, for commands (`resolve`) that need the comment text too. */
+export async function loadStatus(options: StatusOptions, deps: StatusDeps): Promise<{ report: StatusReport; pr: PullRequest }> {
   const repo = formatRepo(options.repo);
   deps.log(`Buscando o PR #${options.number} de ${repo}…`);
   const pr = await fetchPullRequest(deps.graphql, options.repo, options.number);
@@ -46,7 +47,11 @@ export async function runStatus(options: StatusOptions, deps: StatusDeps): Promi
     log: deps.log,
   });
 
-  return buildStatusReport({ repo, pr, classifications, classifiers, graveThemes: options.graveThemes });
+  return { report: buildStatusReport({ repo, pr, classifications, classifiers, graveThemes: options.graveThemes }), pr };
+}
+
+export async function runStatus(options: StatusOptions, deps: StatusDeps): Promise<StatusReport> {
+  return (await loadStatus(options, deps)).report;
 }
 
 const HELP = `apontiq status: achados e fechamento de um PR
