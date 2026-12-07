@@ -25,7 +25,7 @@ export interface ReplyOptions {
 export interface ReplyDeps {
   graphql: GraphQL;
   log: (message: string) => void;
-  /** Cached themes, read only: without them no duplicate is known. reply never calls the classifier. */
+  /** Cached classifications, read only, for the verdict of replies without a SHA. reply never calls the classifier. */
   cache?: Cache;
 }
 
@@ -41,7 +41,7 @@ export interface ReplyResult {
 
 const SEE_IDS = "Veja os ids com `apontiq status`.";
 
-/** The thread's state and duplicate group as `status` would show them, from mechanical signals plus whatever the cache already has. */
+/** The thread's state as `status` would show it, from mechanical signals plus whatever the cache already has. */
 async function statusOf(pr: PullRequest, repo: string, threadId: string, cache: Cache | undefined) {
   const classifications: Map<string, Classification> = cache
     ? (await classifyWithCache([pr], { classifier: null, cache, batchSize: 1, concurrency: 1, reclassify: false, log: () => {} })).classifications
@@ -106,8 +106,7 @@ resolve a thread.
   --pr <n>             número do PR (padrão: PR aberto da branch atual)
   --repo <dono/nome>   repositório (padrão: remote origin do diretório atual)
   --force              responde mesmo numa thread que já está corrigida, recusada,
-                       resolvida ou desatualizada, ou que é duplicata de outra
-                       (sem --force, o comando avisa e para)
+                       resolvida ou desatualizada (sem --force, o comando avisa e para)
   --dry-run            mostra a resposta, o alvo e o aviso, sem publicar
 `;
 

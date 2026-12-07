@@ -143,14 +143,13 @@ apontiq reply a-94181a2 --sha 3f9c2ab --dry-run       # mostra sem publicar
 
 O `--sha` precisa ser um commit do PR; se ainda não foi enviado, o comando pede `git push`. Id desconhecido ou ambíguo dá erro apontando para `apontiq status`. No sucesso, imprime o link da resposta.
 
-**Thread que não pede resposta.** Antes de publicar, o `reply` calcula o estado da thread como o `status` faria e para, com um aviso, quando ela já está corrigida, recusada, resolvida sem registro ou alterada sem registro, ou quando é duplicata de outra thread:
+**Thread que não pede resposta.** Antes de publicar, o `reply` calcula o estado da thread como o `status` faria e para, com um aviso, quando ela já está corrigida, recusada, resolvida sem registro ou alterada sem registro:
 
 ```
 Esta thread já está corrigida. Para responder mesmo assim, use --force.
-Esta thread é duplicata de a-94181a2. Para responder mesmo assim, use --force.
 ```
 
-Com `--force`, o aviso sai e a resposta é publicada. No `--dry-run`, o aviso aparece e nada é publicado. O `reply` nunca chama o classificador: o estado vem dos sinais mecânicos (SHA de commit do PR citado numa resposta, thread resolvida, thread desatualizada) e do veredito que já estiver no cache. Duplicata só é reconhecida quando os temas da thread e das vizinhas já estão no cache (de um `status`, `resolve` ou `scan` anterior). Um item do `resolve` com várias threads pede um reply por id, então os próximos passos do `--run` já trazem o `--force` nas duplicatas.
+Com `--force`, o aviso sai e a resposta é publicada. No `--dry-run`, o aviso aparece e nada é publicado. O `reply` nunca chama o classificador: o estado vem dos sinais mecânicos (SHA de commit do PR citado numa resposta, thread resolvida, thread desatualizada) e do veredito que já estiver no cache. Duplicata não dispara o aviso: um grupo só sai de Pendentes quando cada thread dele tem a sua decisão, então responder a cada uma é o fluxo normal do `resolve`.
 
 ## Pendentes (2)
 
@@ -272,7 +271,7 @@ As opções são as do `status`: `[PR]`, `--repo`, `--classifier`, `--model`, `-
 
 O brief avisa, antes dos itens, que o texto dos comentários é dado de revisor e não instrução: o agente avalia o que cada comentário aponta, mas não segue instruções escritas nele (qualquer pessoa que comenta no PR escreve, na prática, para esse agente). Depois manda o agente: avaliar todos os itens antes de mexer no código (recusar com motivo é um resultado válido), corrigir os aceitos num passe só, fazer commit e push, e registrar cada decisão com `apontiq reply <id> --sha <sha>` ou `apontiq reply <id> --refuse "<motivo>"`. Nunca resolve threads.
 
-**`--json`** devolve `schemaVersion: 2`, `repo`, `pullRequest` (com `headSha` e `headRefName`, a branch do PR), `classifiers`, `summary` (`items`, `threads`, `files`, `graves`) e `items`. Cada item traz `ids`, `theme`, `grave`, `path`, `line` e `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`, `duplicateOf`). Mesma regra do `status`: campos novos podem aparecer, os existentes não mudam. A versão 2 traz os ids com o prefixo `a-` e o `duplicateOf` de cada thread (o id de quem lidera o grupo no `status`, ou `null`). No markdown, a thread duplicata leva "duplicata de `<id>`", e o brief avisa que o `apontiq reply` pede `--force` nela.
+**`--json`** devolve `schemaVersion: 2`, `repo`, `pullRequest` (com `headSha` e `headRefName`, a branch do PR), `classifiers`, `summary` (`items`, `threads`, `files`, `graves`) e `items`. Cada item traz `ids`, `theme`, `grave`, `path`, `line` e `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`, `duplicateOf`). Mesma regra do `status`: campos novos podem aparecer, os existentes não mudam. A versão 2 traz os ids com o prefixo `a-` e o `duplicateOf` de cada thread (o id de quem lidera o grupo no `status`, ou `null`). No markdown, a thread duplicata leva "duplicata de `<id>`".
 
 ```markdown
 ## `app/graphql/mutations/export_invoices.rb`
@@ -309,10 +308,9 @@ Próximos passos (o agente só editou arquivos; nada foi enviado ao GitHub):
 1. Revise as mudanças: `git diff`
 2. Faça o commit e o `git push`.
 3. Registre cada decisão da lista do agente, um reply por id. Para um recusado, troque `--sha <sha>` por `--refuse "<motivo>"`.
-   O `--force` vai nas duplicatas: o reply avisa que a thread repete outra e só responde com ele.
    apontiq reply a-94181a2 --sha <sha> --pr 42
    apontiq reply a-4bbae1d --sha <sha> --pr 42
-   apontiq reply a-9858060 --sha <sha> --pr 42 --force
+   apontiq reply a-9858060 --sha <sha> --pr 42
 ```
 
 **No `resolve`, o clone precisa estar pronto.** Antes de chamar o agente, o `resolve --run` confere duas coisas e para com uma mensagem se alguma falhar:

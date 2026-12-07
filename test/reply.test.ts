@@ -223,16 +223,13 @@ describe("runReply on a thread that needs no reply", () => {
     assert.equal(mutations(calls).length, 0);
   });
 
-  it("refuses a duplicate, naming the finding it repeats, when the themes are cached", async () => {
+  it("lets every thread of a duplicate group through: each one needs its reply for the group to close", async () => {
     await withThemes(async (cache) => {
-      const calls: Call[] = [];
-      await assert.rejects(
-        runReply(guarded("T_DUP"), { graphql: guardedGraphQL(calls), log: () => {}, cache }),
-        new RegExp(`Esta thread é duplicata de ${findingShortId("T_LEAD")}\\..*--force`),
-      );
-      assert.equal(mutations(calls).length, 0);
-      const lead = await runReply(guarded("T_LEAD"), { graphql: guardedGraphQL(calls), log: () => {}, cache });
-      assert.equal(lead.url, REPLY_URL, "the leader of the group needs no --force");
+      for (const id of ["T_LEAD", "T_DUP"]) {
+        const result = await runReply(guarded(id), { graphql: guardedGraphQL([]), log: () => {}, cache });
+        assert.equal(result.url, REPLY_URL);
+        assert.deepEqual(result.warnings, []);
+      }
     });
   });
 

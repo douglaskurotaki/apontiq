@@ -103,7 +103,7 @@ export const resolveCommand: Command = {
       return;
     }
     await assertCloneReadyForRun(brief.pullRequest, context);
-    const threads = brief.items.flatMap((item) => item.threads);
-    return runBriefWithAgent(agent, markdown + runModeSection("resolve"), resolveNextSteps({ number, threads, repoFlag: values.repo }), context);
+    const ids = brief.items.flatMap((item) => item.ids);
+    return runBriefWithAgent(agent, markdown + runModeSection("resolve"), resolveNextSteps({ number, ids, repoFlag: values.repo }), context);
   },
 };

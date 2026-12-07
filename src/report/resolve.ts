@@ -16,7 +16,7 @@ export interface ResolveThread {
   /** Opening comment, cleaned by `cleanCommentText` and cut at `COMMENT_LIMIT`. */
   comment: string;
   replies: number;
-  /** Id of the thread leading the duplicate group in `status`; `apontiq reply` asks `--force` on such a thread. */
+  /** Id of the thread leading the duplicate group in `status`; null for a leader or a thread on its own. */
   duplicateOf: string | null;
 }
 

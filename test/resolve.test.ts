@@ -189,7 +189,7 @@ describe("renderResolveMarkdown", () => {
       assert.match(markdown, /  > ```suggestion/);
       assert.match(markdown, new RegExp(`- \\[${findingShortId("T_N1_DUP")}\\]\\(https://github.com/acme/api/pull/1#T_N1_DUP\\)`));
       assert.match(markdown, new RegExp(`\\[${findingShortId("T_N1_DUP")}\\]\\([^)]*\\) · .* · duplicata de ${findingShortId("T_N1")}\\n`));
-      assert.match(markdown, /nas duplicatas, o `apontiq reply` pede `--force`/);
+      assert.doesNotMatch(markdown, /--force/, "replying to each thread of a group is the normal flow");
     });
   });
 
@@ -315,7 +315,6 @@ describe("apontiq resolve --run", () => {
       const out = ctx.out.join("");
       assert.doesNotMatch(out, /# Resolver o PR/, "the brief goes to the agent, not to the terminal");
       assert.match(out, /Próximos passos/);
-      // --no-classify on an empty cache: no theme, so no duplicate and no --force.
       for (const id of ["T_LIMIT", "T_N1", "T_N1_DUP", "T_TENANT", "T_TENANT_OLD"].map(findingShortId)) {
         assert.match(out, new RegExp(`apontiq reply ${id} --sha <sha> --pr 7 --repo acme/api\n`));
       }

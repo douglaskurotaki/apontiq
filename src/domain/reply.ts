@@ -52,12 +52,9 @@ const THREAD_STATE_LABEL: Record<FindingState, string> = {
 
 /**
  * Why a reply on this thread is probably a mistake: it already has a decision
- * or a signal, or it repeats another thread of its duplicate group. Empty when
- * the thread still waits for its reply.
+ * or a signal. Empty when the thread still waits for its reply. A duplicate
+ * gets no warning: each thread of a group needs its own reply for the group to close.
  */
-export function replyWarnings(thread: { state: FindingState; duplicateOf: string | null }): string[] {
-  const warnings: string[] = [];
-  if (!needsDecision(thread.state)) warnings.push(`Esta thread já está ${THREAD_STATE_LABEL[thread.state]}.`);
-  if (thread.duplicateOf !== null) warnings.push(`Esta thread é duplicata de ${thread.duplicateOf}.`);
-  return warnings;
+export function replyWarnings(thread: { state: FindingState }): string[] {
+  return needsDecision(thread.state) ? [] : [`Esta thread já está ${THREAD_STATE_LABEL[thread.state]}.`];
 }
