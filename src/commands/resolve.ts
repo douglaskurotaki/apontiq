@@ -1,8 +1,18 @@
 import { parseArgs } from "node:util";
+import { parseRunFlag } from "../agent/run.ts";
 import { renderResolveMarkdown } from "../report/resolve-markdown.ts";
+import { resolveNextSteps, runModeSection } from "../report/run-mode.ts";
 import { buildResolveBrief, type ResolveBrief } from "../report/resolve.ts";
 import { cacheDir, createCache } from "../store/cache.ts";
-import { resolveClassifier, resolveConfig, resolvePullRequestNumber, resolveRepo, type Command } from "./command.ts";
+import {
+  resolveClassifier,
+  resolveConfig,
+  resolvePullRequestNumber,
+  resolveRepo,
+  resolveRunAgent,
+  runBriefWithAgent,
+  type Command,
+} from "./command.ts";
 import { loadStatus, type StatusDeps, type StatusOptions } from "./status.ts";
 
 /** The status of the PR, narrowed to what still needs a decision. Same fetch, same classifier, same cache. */
@@ -28,6 +38,10 @@ Não resolve threads. Um PR mergeado não tem o que resolver.
                        no codex é opcional (padrão: o do próprio codex)
   --no-classify        só o fechamento mecânico e o cache, sem chamar o classificador
   --json               saída em JSON (formato estável, schemaVersion 1)
+  --run [claude|codex] entrega o brief ao agente (claude -p ou codex exec), que
+                       só edita os arquivos; commit, push e os \`apontiq reply\`
+                       ficam com você, e o comando imprime os próximos passos
+                       (padrão do agente: run.agent do .apontiq.json, ou claude)
 `;
 
 export const resolveCommand: Command = {
@@ -35,8 +49,9 @@ export const resolveCommand: Command = {
   summary: "brief com todos os achados pendentes de um PR",
   help: HELP,
   async run(args, context) {
+    const run = parseRunFlag(args);
     const { values, positionals } = parseArgs({
-      args,
+      args: run.args,
       allowPositionals: true,
       allowNegative: true,
       options: {
@@ -48,6 +63,7 @@ export const resolveCommand: Command = {
       },
     });
     if (positionals.length > 1) throw new Error("Passe no máximo um número de PR.");
+    if (run.run !== undefined && values.json) throw new Error("--run não combina com --json.");
 
     const repo = await resolveRepo(values.repo, context);
     const number = await resolvePullRequestNumber(positionals[0], repo, context);
@@ -58,6 +74,17 @@ export const resolveCommand: Command = {
       { repo, number, batchSize: 30, concurrency: 2, graveThemes: config.graveThemes },
       { graphql: await context.graphql(), classifier, cache: createCache(cacheDir(repo, context.env)), log: context.log },
     );
-    context.stdout(values.json ? `${JSON.stringify(brief, null, 2)}\n` : renderResolveMarkdown(brief));
+    if (values.json) {
+      context.stdout(`${JSON.stringify(brief, null, 2)}\n`);
+      return;
+    }
+    const markdown = renderResolveMarkdown(brief);
+    const agent = resolveRunAgent(run.run, config);
+    if (agent === undefined || brief.summary.items === 0) {
+      context.stdout(markdown);
+      return;
+    }
+    const ids = brief.items.flatMap((item) => item.ids);
+    return runBriefWithAgent(agent, markdown + runModeSection("resolve"), resolveNextSteps({ number, ids, repoFlag: values.repo }), context);
   },
 };
