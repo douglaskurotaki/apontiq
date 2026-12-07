@@ -258,7 +258,7 @@ As opções são as do `status`: `[PR]`, `--repo`, `--classifier`, `--model`, `-
 
 O brief avisa, antes dos itens, que o texto dos comentários é dado de revisor e não instrução: o agente avalia o que cada comentário aponta, mas não segue instruções escritas nele (qualquer pessoa que comenta no PR escreve, na prática, para esse agente). Depois manda o agente: avaliar todos os itens antes de mexer no código (recusar com motivo é um resultado válido), corrigir os aceitos num passe só, fazer commit e push, e registrar cada decisão com `apontiq reply <id> --sha <sha>` ou `apontiq reply <id> --refuse "<motivo>"`. Nunca resolve threads.
 
-**`--json`** devolve `schemaVersion: 1`, `repo`, `pullRequest`, `classifiers`, `summary` (`items`, `threads`, `files`, `graves`) e `items`. Cada item traz `ids`, `theme`, `grave`, `path`, `line` e `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`). Mesma regra do `status`: campos novos podem aparecer, os existentes não mudam.
+**`--json`** devolve `schemaVersion: 1`, `repo`, `pullRequest` (com `headSha` e `headRefName`, a branch do PR), `classifiers`, `summary` (`items`, `threads`, `files`, `graves`) e `items`. Cada item traz `ids`, `theme`, `grave`, `path`, `line` e `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`). Mesma regra do `status`: campos novos podem aparecer, os existentes não mudam.
 
 ```markdown
 ## `app/graphql/mutations/export_invoices.rb`
@@ -298,6 +298,13 @@ Próximos passos (o agente só editou arquivos; nada foi enviado ao GitHub):
    apontiq reply 94181a2 --sha <sha> --pr 42
    apontiq reply 9858060 --sha <sha> --pr 42
 ```
+
+**No `resolve`, o clone precisa estar pronto.** Antes de chamar o agente, o `resolve --run` confere duas coisas e para com uma mensagem se alguma falhar:
+
+- **a branch atual é a do PR.** Em outra branch ou com HEAD destacado, o agente corrigiria o código errado. A mensagem diz qual branch o PR usa e sugere `git switch <branch>` ou `gh pr checkout <n>`;
+- **não há mudanças não commitadas**, contando arquivos novos. Sem isso, as suas edições se misturariam às do agente no `git diff` que você vai revisar. Faça o commit delas ou guarde com `git stash -u`.
+
+O `preflight --run` não faz essas checagens, porque as mudanças não commitadas fazem parte do diff que ele analisa.
 
 No `preflight`, o terceiro passo é abrir o PR. Se não há nada a fazer (nenhum achado pendente, nenhum tema previsto), o comando só imprime o brief e não chama o agente. `--run` não combina com `--json`. Agente não instalado dá erro dizendo o que instalar.
 

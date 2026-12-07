@@ -217,20 +217,61 @@ describe("apontiq resolve (CLI)", () => {
 });
 
 describe("apontiq resolve --run", () => {
-  function context(dir: string, node: PullRequestNode, code: number | null = 0) {
+  /** A clean clone on the PR's head branch (`feature-7`) unless `answers` says otherwise. */
+  function context(dir: string, node: PullRequestNode, code: number | null = 0, answers: Record<string, string> = {}) {
     const calls: Array<{ bin: string; args: string[]; input: string; cwd: string }> = [];
     const spawnAgent: StreamCommand = async (bin, args, input, options) => {
       calls.push({ bin, args, input, cwd: options.cwd });
       return code;
     };
+    const git: Record<string, string> = {
+      "rev-parse --show-toplevel": "/work/api",
+      "rev-parse --abbrev-ref HEAD": "feature-7",
+      "status --porcelain": "",
+      ...answers,
+    };
     const ctx = fakeContext({
       env: { APONTIQ_CACHE_DIR: dir },
-      git: async (args: string[]) => (args.includes("--show-toplevel") ? "/work/api" : ""),
+      git: async (args: string[]) => git[args.join(" ")] ?? "",
       graphql: async () => fakeGraphQL(node),
       spawnAgent,
     });
     return { ctx, calls };
   }
+
+  it("refuses to start the agent off the PR's head branch, or on a detached HEAD", async () => {
+    await withCacheDir(async (dir) => {
+      const { ctx, calls } = context(dir, openPr(), 0, { "rev-parse --abbrev-ref HEAD": "main" });
+      assert.equal(await main(["resolve", "7", "--repo", "acme/api", "--no-classify", "--run", "claude"], ctx), 1);
+      const message = ctx.logs.join("\n");
+      assert.match(message, /O PR #7 usa a branch feature-7, e o clone está em main/);
+      assert.match(message, /git switch feature-7/);
+      assert.match(message, /gh pr checkout 7/);
+
+      const detached = context(dir, openPr(), 0, { "rev-parse --abbrev-ref HEAD": "HEAD" });
+      assert.equal(await main(["resolve", "7", "--repo", "acme/api", "--no-classify", "--run", "claude"], detached.ctx), 1);
+      assert.match(detached.ctx.logs.join("\n"), /HEAD destacado[\s\S]*git switch feature-7/);
+      assert.equal(calls.length + detached.calls.length, 0);
+    });
+  });
+
+  it("refuses to start the agent with uncommitted changes, untracked files included", async () => {
+    await withCacheDir(async (dir) => {
+      const { ctx, calls } = context(dir, openPr(), 0, { "status --porcelain": "?? notas.txt" });
+      assert.equal(await main(["resolve", "7", "--repo", "acme/api", "--no-classify", "--run", "claude"], ctx), 1);
+      assert.match(ctx.logs.join("\n"), /mudanças não commitadas[\s\S]*commit[\s\S]*git stash -u/);
+      assert.equal(calls.length, 0);
+    });
+  });
+
+  it("still says there is nothing to resolve, without checking the clone", async () => {
+    await withCacheDir(async (dir) => {
+      const clean = { ...openPr(), reviewThreads: { nodes: [] } };
+      const { ctx } = context(dir, clean, 0, { "rev-parse --abbrev-ref HEAD": "main", "status --porcelain": " M x.rb" });
+      assert.equal(await main(["resolve", "7", "--repo", "acme/api", "--no-classify", "--run"], ctx), 0, ctx.logs.join("\n"));
+      assert.match(ctx.out.join(""), /Nenhum achado pendente/);
+    });
+  });
 
   it("spawns no agent without --run", async () => {
     await withCacheDir(async (dir) => {

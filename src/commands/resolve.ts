@@ -12,6 +12,7 @@ import {
   resolveRunAgent,
   runBriefWithAgent,
   type Command,
+  type CommandContext,
 } from "./command.ts";
 import { loadStatus, type StatusDeps, type StatusOptions } from "./status.ts";
 
@@ -19,6 +20,23 @@ import { loadStatus, type StatusDeps, type StatusOptions } from "./status.ts";
 export async function runResolve(options: StatusOptions, deps: StatusDeps): Promise<ResolveBrief> {
   const { report, pr } = await loadStatus(options, deps);
   return buildResolveBrief(report, pr);
+}
+
+/**
+ * The agent edits the working tree it starts in: off the PR's branch it fixes
+ * the wrong code, and over uncommitted changes the `git diff` the dev reviews
+ * afterwards mixes the dev's edits with the agent's.
+ */
+async function assertCloneReadyForRun(pr: ResolveBrief["pullRequest"], context: CommandContext): Promise<void> {
+  const head = pr.headRefName;
+  const branch = await context.git(["rev-parse", "--abbrev-ref", "HEAD"], context.cwd);
+  if (branch !== head) {
+    const where = !branch || branch === "HEAD" ? "o clone está com HEAD destacado" : `o clone está em ${branch}`;
+    throw new Error(`O PR #${pr.number} usa a branch ${head}, e ${where}. Rode \`git switch ${head}\` (ou \`gh pr checkout ${pr.number}\`) antes do --run.`);
+  }
+  if ((await context.git(["status", "--porcelain"], context.cwd)) !== "") {
+    throw new Error("Há mudanças não commitadas no clone. Faça o commit delas ou guarde com `git stash -u` antes do --run, para o diff do agente ficar só com o que ele mudou.");
+  }
 }
 
 const HELP = `apontiq resolve: brief com os achados pendentes de um PR
@@ -84,6 +102,7 @@ export const resolveCommand: Command = {
       context.stdout(markdown);
       return;
     }
+    await assertCloneReadyForRun(brief.pullRequest, context);
     const ids = brief.items.flatMap((item) => item.ids);
     return runBriefWithAgent(agent, markdown + runModeSection("resolve"), resolveNextSteps({ number, ids, repoFlag: values.repo }), context);
   },
