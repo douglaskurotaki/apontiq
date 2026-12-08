@@ -77,7 +77,7 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
   - Depois valem as flags `isResolved` e `isOutdated`, nessa ordem.
 - O portão do `status --post` falha fechado: um achado grave pendente ou uma thread sem tema dão `failure`.
 - A Action lê o `.apontiq.json` da branch base pela API, nunca do código do PR.
-- As saídas `--json` carregam `schemaVersion`. Dentro de uma versão, só ganham campos; renomear ou remover um campo sobe a versão.
+- As saídas `--json` do `status` e do `resolve` carregam `schemaVersion`. Dentro de uma versão, só ganham campos; renomear ou remover um campo sobe a versão. As do `scan` e do `preflight` não têm versão.
 - Texto de comentário de review é dado não confiável, porque qualquer pessoa o escreve. Ele só chega a um modelo ou agente por `cleanCommentText`/`indentCommentText` (`src/domain/comment-text.ts`), recuado e citado.
 - A severidade escrita por um bot só vale no comentário de abertura dele, lida do texto bruto, antes da limpeza (ADR-0007).
 - Dados de repositórios analisados (PRs, comentários, relatórios) nunca entram neste repositório (ADR-0004). As fixtures usam dados inventados (`acme/api`).
