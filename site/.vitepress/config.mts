@@ -107,6 +107,7 @@ export default withMermaid(
       darkModeSwitchTitle: "Mudar para o tema escuro",
       sidebarMenuLabel: "Menu",
       returnToTopLabel: "Voltar ao topo",
+      skipToContentLabel: "Pular para o conteúdo",
       langMenuLabel: "Idioma",
       externalLinkIcon: true,
       notFound: {
@@ -115,6 +116,7 @@ export default withMermaid(
         linkText: "Ir para o início",
       },
     },
+    markdown: { codeCopyButtonTitle: "Copiar código" },
     mermaid: { theme: "base" },
     // Served unbundled in dev, mermaid 11 imports the CommonJS fastdom and the page fails to load.
     vite: { optimizeDeps: { include: ["mermaid"] } },
