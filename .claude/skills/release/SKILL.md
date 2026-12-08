@@ -17,7 +17,10 @@ Quem publica é o `.github/workflows/release.yml`, a partir de uma tag `vX.Y.Z`.
    - Pronto quando `node scripts/release-notes.ts X.Y.Z` imprimir a seção nova.
 3. **Verificar.** Rode `npm run typecheck`, `npm test` e `npm run smoke`.
 4. **PR.** Título `chore: release X.Y.Z`, com a seção do CHANGELOG no corpo. Espere o merge.
-5. **Tag.** Na `main` atualizada, depois do merge: `git tag vX.Y.Z && git push origin vX.Y.Z`. Peça o ok do dono antes do push, porque ele publica no npm.
+5. **Tag.** Marque o commit do merge do PR de release, não a ponta da `main`. Um PR que entrou depois iria para o npm com as notas fora da release.
+   - `sha="$(gh pr view <PR> --json mergeCommit --jq .mergeCommit.oid)"`
+   - `git fetch origin && git tag vX.Y.Z "$sha" && git push origin vX.Y.Z`
+   - Peça o ok do dono antes do push, porque ele publica no npm.
 6. **Conferir.** Acompanhe o workflow Release com `gh run watch`.
    - O npm pode responder com a versão antiga por 1 ou 2 minutos depois do `+ apontiq@X.Y.Z` no log. Espere antes de concluir que a publicação falhou.
    - Para instalar a versão nova logo depois, use `npm install -g apontiq --prefer-online`. Sem a flag, o cache de metadados pode trazer a anterior.
