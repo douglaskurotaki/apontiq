@@ -6,7 +6,7 @@ Aplica o [ADR-0001](0001-cli-primeiro-sem-app.md) à pergunta que ele deixou par
 
 O GitHub App com servidor ([#10](https://github.com/douglaskurotaki/apontiq/issues/10)) fica adiado.
 
-A Action já entrega o que motivou o App: o fechamento visível para o time todo, em todo PR, sem a CLI na máquina de ninguém. Ela faz isso sem custo fixo. O App, em troca, exigiria três coisas:
+A Action já entrega o que motivou o App: o fechamento visível para o time todo, em cada PR aberto de uma branch do próprio repositório, sem a CLI na máquina de ninguém. Ela faz isso sem custo fixo. A exceção são os PRs de fork, veja abaixo. O App, em troca, exigiria três coisas:
 - **Hospedagem** para receber webhooks.
 - **Armazenamento por instalação**, para o ledger e o cache.
 - **Classificação paga por créditos de API.** A assinatura do Claude Code de uma pessoa serve para o uso dela e do repositório dela, não para um serviço que classifica o review de outros times.
@@ -15,7 +15,7 @@ Hoje não existe usuário externo que pague por isso.
 
 Reabrimos o #10 quando aparecer um destes casos:
 - **Instalação em um clique.** Um time que não pode manter um workflow em cada repositório pede o Apontiq instalado de uma vez.
-- **PRs de fork.** Um repositório com muitos PRs de fork precisa do fechamento classificado. Nesses PRs a Action não recebe secrets e cai no modo sem classificação.
+- **PRs de fork.** Um repositório com muitos PRs de fork precisa do fechamento nesses PRs. Neles, a Action não recebe secrets e o token do workflow é somente leitura: ela não classifica nem publica o status, e o fechamento aparece só no log do job.
 - **Orçamento de API.** Passa a existir dinheiro para classificar pela Claude API: o App não pode depender da assinatura de ninguém.
 
 O desenho do App continua no #10 e nas seções 3.1, 4 e 5.2 do documento de produto, e o núcleo (taxonomia, fechamento, priors) segue sem dependência de onde roda.
@@ -25,7 +25,8 @@ O desenho do App continua no #10 e nas seções 3.1, 4 e 5.2 do documento de pro
 - **Token por repositório.** Cada repositório que quer classificação guarda o próprio `CLAUDE_CODE_OAUTH_TOKEN`, da assinatura de quem mantém o repositório. Sem ele, a Action publica só o fechamento mecânico.
 - **Commit status, não check run.** O status sai como commit status do `github-actions[bot]`, sem o estado `neutral` dos check runs. O modo aviso continua sendo um status fora da lista de obrigatórios.
 - **Sem histórico central de achados.** O cache de classificação fica no `actions/cache` de cada repositório, e o `scan` continua lendo o histórico direto do GitHub.
-- **Sem servidor para manter.** Nada a hospedar, nenhum dado de review fora do GitHub e do runner do próprio time ([ADR-0004](0004-dados-de-review-fora-do-repositorio.md)).
+- **Sem servidor para manter.** Nada a hospedar e nenhum banco do Apontiq guardando dado de review ([ADR-0004](0004-dados-de-review-fora-do-repositorio.md)). Com a classificação ligada, o texto dos comentários vai ao modelo da Anthropic pelo `claude -p`, como na CLI.
+- **PRs de fork sem status.** Neles a Action só escreve o fechamento no log do job.
 
 ## Considered Options
 

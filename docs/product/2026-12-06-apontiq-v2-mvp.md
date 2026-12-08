@@ -275,7 +275,7 @@ O que mudou em relação ao desenho:
 
 ### Sem servidor por enquanto
 
-O GitHub App ([#10](https://github.com/douglaskurotaki/apontiq/issues/10)) ficou adiado ([ADR-0009](../adr/0009-sem-servidor-por-enquanto.md)): a Action entrega o fechamento em cada PR sem hospedagem e sem custo de API. O desenho das seções 3.1, 4 e 5.2 continua sendo o destino quando aparecer um destes casos: um time que precise de instalação em um clique, muitos PRs de fork ou orçamento para classificar pela Claude API.
+O GitHub App ([#10](https://github.com/douglaskurotaki/apontiq/issues/10)) ficou adiado ([ADR-0009](../adr/0009-sem-servidor-por-enquanto.md)): a Action entrega o fechamento em cada PR de uma branch do próprio repositório, sem hospedagem e sem custo de API (em PRs de fork ela não publica o status). O desenho das seções 3.1, 4 e 5.2 continua sendo o destino quando aparecer um destes casos: um time que precise de instalação em um clique, muitos PRs de fork ou orçamento para classificar pela Claude API.
 
 ### Limites conhecidos
 
