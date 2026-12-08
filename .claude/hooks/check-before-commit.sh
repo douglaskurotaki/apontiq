@@ -8,7 +8,7 @@ set -uo pipefail
 input="$(cat)"
 # O `if` do settings.json também dispara em comandos que ele não consegue analisar (expansões, por exemplo):
 # o próprio comando decide se há um `git commit`.
-# Saída: "skip" sem commit, "unknown" quando a pasta depende de variável, senão a pasta do commit.
+# Saída: "skip" sem commit, "unknown" quando a pasta depende de variável ou de subshell, senão a pasta do commit.
 target="$(printf '%s' "$input" | node -e '
 const { resolve } = require("node:path");
 const { homedir } = require("node:os");
@@ -22,7 +22,10 @@ process.stdin.on("data", (d) => (s += d)).on("end", () => {
   if (typeof command !== "string") return process.stdout.write(dir);
   const commit = new RegExp(String.raw`\bgit\s+(?:-C\s+${PATH_ARG}\s+)?commit\b`).exec(command);
   if (!commit) return process.stdout.write("skip");
-  const moves = [...command.slice(0, commit.index).matchAll(new RegExp(String.raw`(?:^|[;&|(\n]\s*)cd\s+${PATH_ARG}`, "g"))].map((m) => m[1]);
+  const prefix = command.slice(0, commit.index);
+  const moves = [...prefix.matchAll(new RegExp(String.raw`(?:^|[;&|({\n]\s*)cd\s+${PATH_ARG}`, "g"))].map((m) => m[1]);
+  // Um `cd` dentro de subshell não move o commit, e pushd/popd empilham pastas: nesses casos, não dá para saber.
+  if ((moves.length && /[()]/.test(prefix)) || /\b(?:pushd|popd)\b/.test(prefix)) return process.stdout.write("unknown");
   if (commit[1]) moves.push(commit[1]);
   for (const move of moves) {
     const path = move.replace(/^(["'"'"'])(.*)\1$/, "$2");
