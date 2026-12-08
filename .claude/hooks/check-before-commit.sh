@@ -22,7 +22,7 @@ process.stdin.on("data", (d) => (s += d)).on("end", () => {
   if (typeof command !== "string") return process.stdout.write(dir);
   const commit = new RegExp(String.raw`\bgit\s+(?:-C\s+${PATH_ARG}\s+)?commit\b`).exec(command);
   if (!commit) return process.stdout.write("skip");
-  const moves = [...command.slice(0, commit.index).matchAll(new RegExp(String.raw`(?:^|[;&|(]\s*)cd\s+${PATH_ARG}`, "g"))].map((m) => m[1]);
+  const moves = [...command.slice(0, commit.index).matchAll(new RegExp(String.raw`(?:^|[;&|(\n]\s*)cd\s+${PATH_ARG}`, "g"))].map((m) => m[1]);
   if (commit[1]) moves.push(commit[1]);
   for (const move of moves) {
     const path = move.replace(/^(["'"'"'])(.*)\1$/, "$2");
