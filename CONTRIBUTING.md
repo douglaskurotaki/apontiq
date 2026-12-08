@@ -40,7 +40,7 @@ O CI roda typecheck, testes, build e smoke em cada PR. Nenhum teste chama a rede
 
 ## Código
 
-As regras de código, as proteções do `--run` e dos classificadores e o vocabulário estão no [`AGENTS.md`](AGENTS.md), que vale para pessoas e agentes. O essencial:
+As regras de código, as proteções do `--run` e dos classificadores e o vocabulário estão no [`AGENTS.md`](AGENTS.md), que vale para pessoas e agentes e que o [`CLAUDE.md`](CLAUDE.md) importa. Regras por área, skills e o hook do Claude Code ficam em `.claude/`. O essencial:
 
 - Só sintaxe que o type stripping apaga: nada de `enum`, `namespace` ou parameter properties. Imports relativos com extensão `.ts` e `import type` para tipos.
 - Nenhuma dependência de runtime sem uma ADR em `docs/adr/`.
@@ -83,10 +83,10 @@ A identidade visual fica em `.github/assets/brand/` (veja o [README da pasta](.g
 ## Branch, commit e PR
 
 - **Issue primeiro.** O trabalho é planejado em issues: specs com o rótulo `spec` e tickets como sub-issues.
-- **Branch:** `<tipo>/<issue>-<slug>`, com `feat`, `fix`, `docs` ou `chore`. Exemplos: `feat/13-preflight`, `fix/77-reply-guard`.
+- **Branch:** `<tipo>/<issue>-<slug>`, saindo da `main`, com `feat`, `fix`, `docs`, `chore` ou `refactor`. Exemplos: `feat/13-preflight`, `fix/77-reply-guard`.
 - **Commits:** mensagens curtas em inglês, no imperativo, uma mudança por commit. Exemplo: `Add path priors to scan report`.
 - **Título do PR:** `[#<issue>] <tipo>: <o que muda, em inglês>`. Exemplo: `[#77] fix: let reply record a decision on threads resolved or changed without one`.
-- **Descrição do PR:** em pt-BR, começando com `Closes #<issue>`, com o problema, a solução e como foi verificado. O [template](.github/pull_request_template.md) traz o checklist.
+- **Descrição do PR:** em pt-BR, começando com `Closes #<issue>` (ou `Refs #<issue>`, quando o PR não fecha a issue), com as seções Por que, O que muda, Como revisar e Verificação. O [template](.github/pull_request_template.md) traz o checklist.
 - O merge é por squash, com o número do PR no fim do título.
 
 ## Release
