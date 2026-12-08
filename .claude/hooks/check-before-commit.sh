@@ -14,13 +14,20 @@ target="$(printf '%s' "$input" | node -e '
 const { resolve } = require("node:path");
 const { homedir } = require("node:os");
 const PATH_ARG = String.raw`("[^"]*"|\x27[^\x27]*\x27|[^\s;&|)]+)`;
-// Troca o texto entre aspas e os caracteres escapados por "_", sem mudar as posições.
+// Troca o texto entre aspas, os comentários e os caracteres escapados por "_", sem mudar as posições.
 const mask = (text) => {
   let out = "", quote = "";
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (c === "\\" && quote !== "\x27" && i + 1 < text.length) { out += "__"; i++; }
     else if (quote) { out += c === quote ? c : "_"; if (c === quote) quote = ""; }
+    else if (c === "#" && /^$|[\s;&|()]/.test(text[i - 1] ?? "")) {
+      // `#` só abre comentário no início de uma palavra (`foo#bar` não); a quebra de linha fica.
+      const newline = text.indexOf("\n", i);
+      const end = newline === -1 ? text.length : newline;
+      out += "_".repeat(end - i);
+      i = end - 1;
+    }
     else { out += c; if (c === "\"" || c === "\x27") quote = c; }
   }
   return out;
