@@ -10,7 +10,7 @@ A classificação roda no Claude Code do dev (`claude -p`), ou no Codex (`codex 
 |---|---|
 | `scan`, `status`, `resolve` | Por thread: o caminho do arquivo, o papel de quem comentou (autor do PR, colega ou bot, sem o login), o comentário de abertura (até 1.500 caracteres) e as 3 respostas mais recentes (até 500 cada), já com a [limpeza do texto](/guia/como-funciona#texto-dos-comentarios) |
 | `scan` dentro de um clone | Também as Regras do time: o texto de cada regra (até 600 caracteres) e o arquivo de origem |
-| `--no-classify` | Nada: nenhum modelo é chamado |
+| `--no-classify` | Nada para classificar. Com `--run`, o brief ainda vai para o agente ([`--run`](/comandos/run)) |
 | `preflight`, `reply`, `init` | Nada: não chamam modelo |
 | `preflight --run`, `resolve --run` | O brief vai para o agente do dev, que roda no repositório e lê os arquivos para editar ([`--run`](/comandos/run)) |
 
