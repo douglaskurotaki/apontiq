@@ -8,8 +8,6 @@
   </a>
 </p>
 
-<p align="center"><strong>O review que aprende e fecha.</strong></p>
-
 <p align="center">
   <a href="https://www.npmjs.com/package/apontiq"><img alt="Versão no npm" src="https://img.shields.io/npm/v/apontiq?color=8B7CFF&label=npm"></a>
   <a href="https://github.com/douglaskurotaki/apontiq/actions/workflows/ci.yml"><img alt="Estado do CI" src="https://github.com/douglaskurotaki/apontiq/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -48,7 +46,7 @@ O Apontiq não é mais um revisor de IA e não pede nenhuma entrada manual.
 ## Como funciona
 
 ```mermaid
-flowchart LR
+flowchart TB
   scan["apontiq scan<br/>diagnóstico do histórico"] --> preflight["apontiq preflight<br/>review previsto"]
   preflight --> pr["PR aberto<br/>agentes, bots e colegas revisam"]
   pr --> status["apontiq status<br/>achados e fechamento"]

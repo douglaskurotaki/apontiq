@@ -11,7 +11,7 @@ O Apontiq não é mais um revisor de IA e não exige nenhuma entrada manual. O d
 ## O ciclo
 
 ```mermaid
-flowchart LR
+flowchart TB
   scan["apontiq scan<br/>diagnóstico do histórico"] --> preflight["apontiq preflight<br/>review previsto"]
   preflight --> pr["PR aberto<br/>agentes, bots e colegas revisam"]
   pr --> status["apontiq status<br/>achados e fechamento"]
