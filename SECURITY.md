@@ -24,13 +24,13 @@ O texto dos comentários de review é escrito por qualquer pessoa que comenta no
 
 - tira os tokens do GitHub (`GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`) do ambiente de todo processo de modelo ou agente;
 - roda o classificador isolado (`claude -p --safe-mode --tools ""`, `codex exec --sandbox read-only`), a partir de um diretório temporário;
-- roda o agente do `--run` sem rede e sem token do GitHub, então ele não faz push nem fala com o GitHub ([ADR-0006](docs/adr/0006-run-so-edita.md)). O Claude Code só lê e edita arquivos, sem terminal. O Codex roda no sandbox `workspace-write`, que executa comandos locais, mas só escreve no repositório. O brief proíbe commit e push, e a CLI avisa quando o agente mexe em caminhos que rodam código (`.git/`, `.github/`, `.husky/`, `.claude/`, `.codex/`, `package.json`, lockfiles);
+- roda o agente do `--run` sem rede e sem token do GitHub, então ele não faz push nem fala com o GitHub ([ADR-0006](docs/adr/0006-run-so-edita.md)). O Claude Code só lê e edita arquivos, sem terminal; já o Codex roda no sandbox `workspace-write`, que executa comandos locais e escreve no repositório e nos diretórios temporários (`/tmp` e `$TMPDIR`). O brief proíbe commit e push, e a CLI avisa quando o agente mexe em caminhos que rodam código (`.git/`, `.github/`, `.husky/`, `.claude/`, `.codex/`, `package.json`, lockfiles);
 - na GitHub Action, lê o `.apontiq.json` da branch base, nunca do código do PR, e não roda em `pull_request_target`.
 
 ## O que conta como vulnerabilidade
 
 - Um token do GitHub ou da assinatura que chega ao modelo, ao agente, ao cache em `~/.cache/apontiq` ou a um log.
-- Um comentário de review que faz o classificador ou o agente do `--run` executar comando, acessar a rede, fazer commit ou push, ou escrever fora da árvore de trabalho.
+- Um comentário de review que faz o classificador executar comando ou escrever arquivo, ou que tira o agente do `--run` do isolamento descrito acima: o Claude Code rodando comando, ou qualquer dos dois acessando a rede ou o GitHub, fazendo push, ou escrevendo fora do repositório (e, no Codex, dos diretórios temporários).
 - Um PR (inclusive de fork) que faz a Action publicar com o token do workflow, ler o secret da assinatura ou trocar a configuração do time.
 - Dados de review gravados dentro do repositório analisado sem o `init` ou o `--run`.
 
