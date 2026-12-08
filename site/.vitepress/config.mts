@@ -116,5 +116,7 @@ export default withMermaid(
       },
     },
     mermaid: { theme: "base" },
+    // Served unbundled in dev, mermaid 11 imports the CommonJS fastdom and the page fails to load.
+    vite: { optimizeDeps: { include: ["mermaid"] } },
   }),
 );
