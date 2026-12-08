@@ -5,7 +5,18 @@
 set -uo pipefail
 
 input="$(cat)"
-cwd="$(printf '%s' "$input" | node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { try { process.stdout.write(JSON.parse(s).cwd ?? ""); } catch {} });' 2>/dev/null)"
+# O `if` do settings.json também dispara em comandos que ele não consegue analisar (expansões, por exemplo):
+# o próprio comando decide se há um `git commit`. Saída: o cwd da sessão, ou "skip" quando não há commit.
+cwd="$(printf '%s' "$input" | node -e '
+let s = "";
+process.stdin.on("data", (d) => (s += d)).on("end", () => {
+  let data = {};
+  try { data = JSON.parse(s); } catch {}
+  const command = data.tool_input?.command;
+  if (typeof command === "string" && !/\bgit\s+(?:-C\s+\S+\s+)?commit\b/.test(command)) return process.stdout.write("skip");
+  process.stdout.write(data.cwd ?? "");
+});' 2>/dev/null)"
+[ "$cwd" = "skip" ] && exit 0
 root="$(git -C "${cwd:-${CLAUDE_PROJECT_DIR:-.}}" rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$root" || exit 0
 
