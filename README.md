@@ -200,7 +200,7 @@ O cache fica fora do repositório, em `~/.cache/apontiq/<dono>/<nome>` (ou em `$
 ## Dados e privacidade
 
 - **O que vai para o modelo.** Para classificar, o `scan`, o `status` e o `resolve` mandam ao seu Claude Code (ou Codex) o caminho do arquivo e o texto de cada thread: o comentário de abertura e as 3 respostas mais recentes, sem o login de quem escreveu. Dentro de um clone, o `scan` manda também o texto das Regras do time. Código e diff não vão. Com `--no-classify`, nada vai para classificar, mas o brief de um `--run` vai para o agente do mesmo jeito.
-- **O que fica no cache local.** Em `~/.cache/apontiq/<dono>/<nome>`: os PRs lidos, a classificação de cada thread e de cada regra, e o registro das execuções do `preflight`. Nada é gravado no repositório analisado, a não ser pelo `init` e pelo agente de um `--run`.
+- **O que fica no cache local.** Em `~/.cache/apontiq/<dono>/<nome>`: os PRs lidos, a classificação de cada thread e de cada regra, e o registro das execuções do `preflight`. Nada é gravado no repositório analisado, a não ser pelo `init`, pelo agente de um `--run` e pelo `scan --out`, que grava o relatório onde você indicar.
 - **Em nome de quem a CLI publica.** Só o `status --post` e o `reply` escrevem no GitHub, pela conta do token em uso (`GH_TOKEN`, `GITHUB_TOKEN` ou o login do `gh`). Na GitHub Action, o status sai como `github-actions[bot]`.
 - **O que nunca sai.** Chaves de API (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY`) e tokens do GitHub saem do ambiente do modelo e do agente: a conta é sempre a assinatura, e o texto dos comentários não alcança o GitHub.
 
