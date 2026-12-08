@@ -14,10 +14,11 @@ import { BRANCH, CACHE_DIR, NOW, PR_NUMBER, pullRequestNode, STUB_BIN } from "./
 
 const cwd = process.cwd();
 
-// The seeded cache instead of ~/.cache/apontiq; the stubs of setup.ts first on PATH,
-// so a cache miss fails instead of running `claude -p` or `codex exec`.
+// The seeded cache instead of ~/.cache/apontiq. PATH holds only the stubs of setup.ts and the
+// system dirs (for git): a cache miss fails instead of running `claude -p` or `codex exec`, even
+// if another recording removed the stubs, since no real claude or codex is reachable.
 process.env.APONTIQ_CACHE_DIR = CACHE_DIR;
-process.env.PATH = `${STUB_BIN}:${process.env.PATH ?? ""}`;
+process.env.PATH = `${STUB_BIN}:/usr/bin:/bin`;
 for (const name of ["GH_TOKEN", "GITHUB_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"]) delete process.env[name];
 
 /** The PR's commits are the branch's real ones, so `reply --sha` checks against what `git log` shows. */
