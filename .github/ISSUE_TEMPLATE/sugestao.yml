@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Veja antes o [Roadmap](https://douglaskurotaki.github.io/apontiq/roadmap): se a ideia já tem issue, comente lá.
+        Veja antes o [Roadmap](https://apontiq.com/roadmap): se a ideia já tem issue, comente lá.
   - type: textarea
     id: problem
     attributes:

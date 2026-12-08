@@ -7,7 +7,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 ### Adicionado
 
 - Identidade visual: símbolo (um "a" cuja haste é um check), logo, banners para os temas claro e escuro e prévia social, em `.github/assets/brand/`.
-- Site de documentação em <https://douglaskurotaki.github.io/apontiq/> (VitePress, em `site/`), publicado no GitHub Pages pelo workflow `docs.yml`, com a referência de cada comando, da configuração, da GitHub Action e de dados e privacidade.
+- Site de documentação em <https://apontiq.com/> (VitePress, em `site/`), publicado no GitHub Pages pelo workflow `docs.yml`, com a referência de cada comando, da configuração, da GitHub Action e de dados e privacidade.
 - GIF de demonstração no README, gravado com o VHS a partir de `.github/assets/demo.tape`, com dados inventados e sem rede.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`, formulários de issue (bug e sugestão) e template de PR.
 

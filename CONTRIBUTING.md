@@ -2,7 +2,7 @@
 
 Obrigado pelo interesse. O Apontiq é uma CLI em Node 24 + TypeScript, sem dependências de runtime, e o produto fala pt-BR: mensagens, relatório, help e documentação. Identificadores no código ficam em inglês.
 
-Antes de mudar comportamento, abra uma [issue](https://github.com/douglaskurotaki/apontiq/issues/new/choose) ou comente numa existente: o [Roadmap](https://douglaskurotaki.github.io/apontiq/roadmap) lista o que já está planejado. Correção de texto, de documentação ou de bug pequeno pode ir direto para PR. Vulnerabilidade não vem por issue: veja o [SECURITY.md](SECURITY.md).
+Antes de mudar comportamento, abra uma [issue](https://github.com/douglaskurotaki/apontiq/issues/new/choose) ou comente numa existente: o [Roadmap](https://apontiq.com/roadmap) lista o que já está planejado. Correção de texto, de documentação ou de bug pequeno pode ir direto para PR. Vulnerabilidade não vem por issue: veja o [SECURITY.md](SECURITY.md).
 
 ## Rodar localmente
 
@@ -69,12 +69,12 @@ site/                      documentação (VitePress), publicada no GitHub Pages
 
 ## Documentação
 
-Mudança de comportamento atualiza o README (se tocar no essencial) e a página do comando em `site/`. O site é publicado em <https://douglaskurotaki.github.io/apontiq/> a cada merge na `main`; para ver localmente:
+Mudança de comportamento atualiza o README (se tocar no essencial) e a página do comando em `site/`. O site é publicado em <https://apontiq.com/> a cada merge na `main`; para ver localmente:
 
 ```bash
 cd site
 npm ci
-npm run dev       # http://localhost:5173/apontiq/
+npm run dev       # http://localhost:5173/
 npm run build     # falha com link quebrado entre páginas
 ```
 

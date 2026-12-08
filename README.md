@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://douglaskurotaki.github.io/apontiq/">
+  <a href="https://apontiq.com/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/brand/banner-dark.svg">
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/brand/banner-light.svg">
@@ -23,7 +23,7 @@
   <a href="#comandos">Comandos</a> ·
   <a href="#dados-e-privacidade">Privacidade</a> ·
   <a href="#roadmap">Roadmap</a> ·
-  <a href="https://douglaskurotaki.github.io/apontiq/">Documentação</a>
+  <a href="https://apontiq.com/">Documentação</a>
 </p>
 
 O Apontiq é uma CLI que lê o histórico de code review do seu repositório no GitHub, prevê o que os revisores vão apontar no próximo PR e acompanha cada apontamento até ter uma decisão. É para times que revisam com Claude Code, Codex e bots de review e não querem achado grave chegando ao merge sem resposta. Roda na sua assinatura do Claude Code ou do Codex, sem servidor e sem crédito de API.
@@ -57,7 +57,7 @@ flowchart TB
   merge -.->|vira histórico| scan
 ```
 
-O `scan` classifica cada thread de review dos PRs mergeados por tema e guarda o resultado num cache local. O `preflight` usa esse histórico para dizer ao agente, antes do PR, o que os caminhos do diff costumam receber. Depois do review, o `status` mostra o estado de cada achado (corrigido, recusado, resolvido ou alterado sem registro, pendente), o `resolve` entrega os pendentes ao agente e o `reply` registra cada decisão na thread. Os detalhes estão em [Como funciona](https://douglaskurotaki.github.io/apontiq/guia/como-funciona).
+O `scan` classifica cada thread de review dos PRs mergeados por tema e guarda o resultado num cache local. O `preflight` usa esse histórico para dizer ao agente, antes do PR, o que os caminhos do diff costumam receber. Depois do review, o `status` mostra o estado de cada achado (corrigido, recusado, resolvido ou alterado sem registro, pendente), o `resolve` entrega os pendentes ao agente e o `reply` registra cada decisão na thread. Os detalhes estão em [Como funciona](https://apontiq.com/guia/como-funciona).
 
 ## Instalação
 
@@ -93,7 +93,7 @@ apontiq resolve                                    # 5. brief com os pendentes, 
 apontiq reply a-94181a2 --sha 3f9c2ab              # 6. registra a correção (ou --refuse "motivo")
 ```
 
-Com a skill do `init`, o Claude Code roda o `preflight`, o `resolve` e o `reply` sozinho. O passo a passo está em [Começar](https://douglaskurotaki.github.io/apontiq/guia/comecar).
+Com a skill do `init`, o Claude Code roda o `preflight`, o `resolve` e o `reply` sozinho. O passo a passo está em [Começar](https://apontiq.com/guia/comecar).
 
 ## Comandos
 
@@ -106,7 +106,7 @@ Com a skill do `init`, o Claude Code roda o `preflight`, o `resolve` e o `reply`
 | [`resolve`](#resolve) | Brief com todos os achados pendentes, para o agente do dev |
 | [`reply`](#reply) | Registra a decisão (SHA ou recusa) na thread de um achado |
 
-`apontiq <comando> --help` mostra todas as opções. A referência completa, com exemplos de saída, está na [documentação](https://douglaskurotaki.github.io/apontiq/comandos/).
+`apontiq <comando> --help` mostra todas as opções. A referência completa, com exemplos de saída, está na [documentação](https://apontiq.com/comandos/).
 
 ### `scan`
 
@@ -118,7 +118,7 @@ apontiq scan --classifier codex      # classifica pelo Codex
 apontiq scan --no-classify           # só o fechamento, sem chamar modelo
 ```
 
-[Referência do `scan`](https://douglaskurotaki.github.io/apontiq/comandos/scan)
+[Referência do `scan`](https://apontiq.com/comandos/scan)
 
 ### `init`
 
@@ -129,7 +129,7 @@ apontiq init --dry-run
 apontiq init
 ```
 
-[Referência do `init`](https://douglaskurotaki.github.io/apontiq/comandos/init)
+[Referência do `init`](https://apontiq.com/comandos/init)
 
 ### `preflight`
 
@@ -141,7 +141,7 @@ apontiq preflight --base develop --window 6m
 apontiq preflight --run              # entrega o brief ao agente, que só edita arquivos
 ```
 
-[Referência do `preflight`](https://douglaskurotaki.github.io/apontiq/comandos/preflight)
+[Referência do `preflight`](https://apontiq.com/comandos/preflight)
 
 ### `status`
 
@@ -153,7 +153,7 @@ apontiq status 42 --json
 apontiq status --post --dry-run
 ```
 
-[Referência do `status`](https://douglaskurotaki.github.io/apontiq/comandos/status)
+[Referência do `status`](https://apontiq.com/comandos/status)
 
 ### `resolve`
 
@@ -164,7 +164,7 @@ apontiq resolve
 apontiq resolve 42 --run codex
 ```
 
-[Referência do `resolve`](https://douglaskurotaki.github.io/apontiq/comandos/resolve) · [`--run`](https://douglaskurotaki.github.io/apontiq/comandos/run)
+[Referência do `resolve`](https://apontiq.com/comandos/resolve) · [`--run`](https://apontiq.com/comandos/run)
 
 ### `reply`
 
@@ -175,11 +175,11 @@ apontiq reply a-94181a2 --sha 3f9c2ab
 apontiq reply a-94181a2 --refuse "fora do escopo"
 ```
 
-[Referência do `reply`](https://douglaskurotaki.github.io/apontiq/comandos/reply)
+[Referência do `reply`](https://apontiq.com/comandos/reply)
 
 ### GitHub Action
 
-Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@main` e o token da assinatura num secret opcional. O workflow completo está em [GitHub Action](https://douglaskurotaki.github.io/apontiq/github-action).
+Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@main` e o token da assinatura num secret opcional. O workflow completo está em [GitHub Action](https://apontiq.com/github-action).
 
 ## Configuração
 
@@ -195,7 +195,7 @@ Um `.apontiq.json` opcional na raiz do repositório muda os padrões; as flags t
 }
 ```
 
-O cache fica fora do repositório, em `~/.cache/apontiq/<dono>/<nome>` (ou em `$XDG_CACHE_HOME/apontiq`, ou em `APONTIQ_CACHE_DIR`). Cada chave está em [Configuração](https://douglaskurotaki.github.io/apontiq/guia/configuracao).
+O cache fica fora do repositório, em `~/.cache/apontiq/<dono>/<nome>` (ou em `$XDG_CACHE_HOME/apontiq`, ou em `APONTIQ_CACHE_DIR`). Cada chave está em [Configuração](https://apontiq.com/guia/configuracao).
 
 ## Dados e privacidade
 
@@ -204,7 +204,7 @@ O cache fica fora do repositório, em `~/.cache/apontiq/<dono>/<nome>` (ou em `$
 - **Em nome de quem a CLI publica.** Só o `status --post` e o `reply` escrevem no GitHub, pela conta do token em uso (`GH_TOKEN`, `GITHUB_TOKEN` ou o login do `gh`). Na GitHub Action, o status sai como `github-actions[bot]`.
 - **O que nunca sai.** Chaves de API (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY`) e tokens do GitHub saem do ambiente do modelo e do agente: a conta é sempre a assinatura, e o texto dos comentários não alcança o GitHub.
 
-Para repositórios da empresa, confirme antes se pode enviar o texto do review à Anthropic ou à OpenAI. O detalhe está em [Dados e privacidade](https://douglaskurotaki.github.io/apontiq/guia/privacidade).
+Para repositórios da empresa, confirme antes se pode enviar o texto do review à Anthropic ou à OpenAI. O detalhe está em [Dados e privacidade](https://apontiq.com/guia/privacidade).
 
 ## Roadmap
 

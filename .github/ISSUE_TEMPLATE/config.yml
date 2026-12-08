@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentação
-    url: https://douglaskurotaki.github.io/apontiq/
+    url: https://apontiq.com/
     about: Comandos, configuração, GitHub Action e o que vai para o modelo.
   - name: Relatar uma vulnerabilidade
     url: https://github.com/douglaskurotaki/apontiq/security/advisories/new

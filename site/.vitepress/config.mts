@@ -5,7 +5,7 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
 
 const REPO = "https://github.com/douglaskurotaki/apontiq";
-const SITE = "https://douglaskurotaki.github.io/apontiq/";
+const SITE = "https://apontiq.com/";
 const DESCRIPTION =
   "CLI que lê o histórico de code review do repositório, prevê o que os revisores vão apontar e acompanha cada apontamento do PR até ter uma decisão.";
 
@@ -15,11 +15,11 @@ export default withMermaid(
     title: "Apontiq",
     titleTemplate: ":title · Apontiq",
     description: DESCRIPTION,
-    base: "/apontiq/",
+    base: "/",
     cleanUrls: true,
     lastUpdated: true,
     head: [
-      ["link", { rel: "icon", type: "image/svg+xml", href: "/apontiq/mark.svg" }],
+      ["link", { rel: "icon", type: "image/svg+xml", href: "/mark.svg" }],
       ["meta", { name: "theme-color", content: "#8B7CFF" }],
       ["meta", { property: "og:type", content: "website" }],
       ["meta", { property: "og:site_name", content: "Apontiq" }],
