@@ -21,8 +21,9 @@ const mask = (text) => {
     const c = text[i];
     if (c === "\\" && quote !== "\x27" && i + 1 < text.length) { out += "__"; i++; }
     else if (quote) { out += c === quote ? c : "_"; if (c === quote) quote = ""; }
-    else if (c === "#" && /^$|[\s;&|()]/.test(text[i - 1] ?? "")) {
-      // `#` só abre comentário no início de uma palavra (`foo#bar` não); a quebra de linha fica.
+    else if (c === "#" && /^$|[\s;&|()]/.test(out[i - 1] ?? "")) {
+      // `#` só abre comentário no início de uma palavra (`foo#bar` e `a\ #b` não); a quebra de linha fica.
+      // A fronteira vem de `out`, onde o espaço escapado já virou "_".
       const newline = text.indexOf("\n", i);
       const end = newline === -1 ? text.length : newline;
       out += "_".repeat(end - i);
