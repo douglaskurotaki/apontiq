@@ -14,7 +14,7 @@ A classificação roda no Claude Code do dev (`claude -p`), ou no Codex (`codex 
 | `preflight`, `reply`, `init` | Nada: não chamam modelo |
 | `preflight --run`, `resolve --run` | O brief vai para o agente do dev, que roda no repositório e lê os arquivos para editar ([`--run`](/comandos/run)) |
 
-O código-fonte e o diff nunca vão no pedido de classificação. Rodar de novo só manda ao classificador as threads novas ou com respostas novas.
+O classificador não recebe os arquivos do repositório nem o diff. Um trecho de código escrito no próprio comentário, como um bloco `suggestion` fora de `<details>`, vai junto com o texto. Rodar de novo só manda ao classificador as threads novas ou com respostas novas.
 
 **A conta usada é sempre a assinatura.** O Apontiq tira do ambiente de cada chamada a chave de API do provedor (`ANTHROPIC_API_KEY` no Claude; `OPENAI_API_KEY` e `CODEX_API_KEY` no Codex), para que nada seja cobrado como uso de API. O login da assinatura (inclusive o `CLAUDE_CODE_OAUTH_TOKEN`) fica.
 
