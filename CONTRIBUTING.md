@@ -53,11 +53,15 @@ src/
   cli.ts, main.ts          entrada e registro de comandos
   commands/                um módulo por comando + contexto e helpers comuns
   config.ts, git.ts        .apontiq.json e acesso ao git
-  github/                  GraphQL (token, retry), PRs mergeados, PR aberto, remote origin
+  child-env.ts             ambiente dos processos filhos, sem tokens do GitHub nem chaves de API
+  github/                  GraphQL (token, retry), REST, PRs mergeados, PR aberto, remote origin
   classify/                prompt + schema, adaptadores claude -p e codex exec, fábrica, lotes, cache de classificação
   domain/                  funções puras: taxonomia, fechamento, priors, review previsto, Regras do time
   rules/                   Regras do time a partir do histórico git do clone local
   report/                  agregados e markdown do relatório e dos briefs
+  agent/run.ts             o --run: entrega o brief ao agente, que só edita arquivos
+  init/templates.ts        o que o init escreve no repositório
+  action/                  a GitHub Action (status --post em cada PR)
   store/cache.ts           cache por repositório fora do repo
 test/                      um arquivo por área, com fakes de GitHub e do classificador
 site/                      documentação (VitePress), publicada no GitHub Pages
