@@ -36,6 +36,8 @@ Atenção: o agente mexeu em caminhos sensíveis, que rodam código ou mudam per
   package.json
 ```
 
+O aviso só enxerga o que o `git status` e a configuração local do git mostram. Ainda ficam de fora os arquivos ignorados pelo git, como o `.claude/settings.local.json`, e o resto de `.git/`, como `.git/hooks/` ([#95](https://github.com/douglaskurotaki/apontiq/issues/95)).
+
 O brief ganha uma seção final para o agente: não fazer commit nem push, não rodar `apontiq reply`, não resolver threads e terminar com a decisão de cada id (`<id>: corrigir` ou `<id>: recusar: <motivo>`).
 
 ## No `resolve`, o clone precisa estar pronto
