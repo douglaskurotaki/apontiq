@@ -7,12 +7,24 @@ set -uo pipefail
 
 input="$(cat)"
 # O `if` do settings.json também dispara em comandos que ele não consegue analisar (expansões, por exemplo):
-# o próprio comando decide se há um `git commit`.
+# o próprio comando decide se há um `git commit`. Texto entre aspas não conta: `echo "git commit"` não é commit, e um
+# `sh -c "git commit"` fica de fora (o CI do PR cobre).
 # Saída: "skip" sem commit, "unknown" quando a pasta depende de variável ou de subshell, senão a pasta do commit.
 target="$(printf '%s' "$input" | node -e '
 const { resolve } = require("node:path");
 const { homedir } = require("node:os");
-const PATH_ARG = String.raw`("[^"]*"|'"'"'[^'"'"']*'"'"'|[^\s;&|)]+)`;
+const PATH_ARG = String.raw`("[^"]*"|\x27[^\x27]*\x27|[^\s;&|)]+)`;
+// Troca o texto entre aspas e os caracteres escapados por "_", sem mudar as posições.
+const mask = (text) => {
+  let out = "", quote = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\\" && quote !== "\x27" && i + 1 < text.length) { out += "__"; i++; }
+    else if (quote) { out += c === quote ? c : "_"; if (c === quote) quote = ""; }
+    else { out += c; if (c === "\"" || c === "\x27") quote = c; }
+  }
+  return out;
+};
 let s = "";
 process.stdin.on("data", (d) => (s += d)).on("end", () => {
   let data = {};
@@ -20,15 +32,17 @@ process.stdin.on("data", (d) => (s += d)).on("end", () => {
   let dir = typeof data.cwd === "string" ? data.cwd : "";
   const command = data.tool_input?.command;
   if (typeof command !== "string") return process.stdout.write(dir);
-  const commit = new RegExp(String.raw`\bgit\s+(?:-C\s+${PATH_ARG}\s+)?commit\b`).exec(command);
+  const masked = mask(command);
+  const pathOf = (match) => command.slice(...match.indices[1]);
+  const commit = new RegExp(String.raw`\bgit\s+(?:-C\s+${PATH_ARG}\s+)?commit\b`, "d").exec(masked);
   if (!commit) return process.stdout.write("skip");
-  const prefix = command.slice(0, commit.index);
-  const moves = [...prefix.matchAll(new RegExp(String.raw`(?:^|[;&|({\n]\s*)cd\s+${PATH_ARG}`, "g"))].map((m) => m[1]);
+  const prefix = masked.slice(0, commit.index);
+  const moves = [...prefix.matchAll(new RegExp(String.raw`(?:^|[;&|({\n]\s*)cd\s+${PATH_ARG}`, "dg"))].map(pathOf);
   // Um `cd` dentro de subshell não move o commit, e pushd/popd empilham pastas: nesses casos, não dá para saber.
   if ((moves.length && /[()]/.test(prefix)) || /\b(?:pushd|popd)\b/.test(prefix)) return process.stdout.write("unknown");
-  if (commit[1]) moves.push(commit[1]);
+  if (commit[1]) moves.push(pathOf(commit));
   for (const move of moves) {
-    const path = move.replace(/^(["'"'"'])(.*)\1$/, "$2");
+    const path = move.replace(/^(["\x27])(.*)\1$/, "$2");
     if (/[$`]/.test(path) || path === "-") return process.stdout.write("unknown");
     dir = resolve(dir || process.cwd(), path.replace(/^~(?=$|\/)/, homedir()));
   }
