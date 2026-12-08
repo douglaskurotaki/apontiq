@@ -25,5 +25,5 @@ As convenções de branch, commit, PR e docs estão no `AGENTS.md`. Esta skill p
 7. **Commit e PR.**
    - Commits curtos em inglês, no imperativo.
    - PR com título `[#N] tipo: frase em inglês`.
-   - Corpo em pt-BR: `Closes #N`, `## Por que`, `## O que muda`, `## Como revisar` e `## Verificação`. A verificação diz que o teste novo falha sem a mudança e traz a contagem do `npm test`.
+   - Corpo em pt-BR. A primeira linha é `Closes #N` quando o PR cumpre todos os critérios, e `Refs #N` quando algum ficou pendente, para o merge não fechar a issue antes da hora. Depois vêm `## Por que`, `## O que muda`, `## Como revisar` e `## Verificação`. A verificação diz que o teste novo falha sem a mudança e traz a contagem do `npm test`.
    - Pronto quando o PR estiver aberto e o CI tiver passado.
