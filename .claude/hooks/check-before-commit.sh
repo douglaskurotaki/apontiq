@@ -54,6 +54,10 @@ if [ "$target" = "unknown" ]; then
   exit 2
 fi
 root="$(git -C "${target:-${CLAUDE_PROJECT_DIR:-.}}" rev-parse --show-toplevel 2>/dev/null)" || exit 0
+# Só verifica worktrees deste repositório: um commit em outro checkout passa sem rodar o código dele.
+common_dir() (dir="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" && cd "$dir" && pwd -P)
+own="$(common_dir "$(dirname "$0")")" || exit 0
+[ -n "$own" ] && [ "$(common_dir "$root")" = "$own" ] || exit 0
 cd "$root" || exit 0
 
 if ! output="$(npm run --silent typecheck 2>&1)"; then
