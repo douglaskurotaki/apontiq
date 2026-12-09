@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { parseRunFlag, runAgent, type StreamCommand } from "../src/agent/run.ts";
+import { hooksDir, parseRunFlag, runAgent, snapshotWorktree, type StreamCommand } from "../src/agent/run.ts";
+import { touchedSensitivePaths } from "../src/domain/sensitive-paths.ts";
 import { preflightNextSteps, resolveNextSteps, runModeSection } from "../src/report/run-mode.ts";
 
 interface Call {
@@ -166,5 +170,77 @@ describe("run mode text", () => {
 
   it("ends the preflight run with opening the PR", () => {
     assert.match(preflightNextSteps(), /`git diff`[\s\S]*`git push`[\s\S]*Abra o PR/);
+  });
+});
+
+describe("snapshotWorktree", () => {
+  const IGNORED = "ls-files -z --others --ignored --exclude-standard -- .github/ .husky/ .claude/ .codex/";
+
+  async function withRoot(fn: (root: string) => Promise<void>): Promise<void> {
+    const root = await mkdtemp(join(tmpdir(), "apontiq-snapshot-"));
+    try {
+      await fn(root);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+
+  it("sees a git hook that was created, rewritten or made executable", async () => {
+    await withRoot(async (root) => {
+      const hooks = join(root, ".git", "hooks");
+      await mkdir(hooks, { recursive: true });
+      for (const name of ["pre-commit.sample", "pre-push", "post-checkout"]) await writeFile(join(hooks, name), "exit 0\n");
+      const git = async () => "";
+
+      const before = await snapshotWorktree(git, root, ".git/hooks");
+      await writeFile(join(hooks, "pre-commit"), "exit 0\n");
+      await writeFile(join(hooks, "pre-push"), "exit 1\n");
+      await chmod(join(hooks, "post-checkout"), 0o755);
+      const after = await snapshotWorktree(git, root, ".git/hooks");
+
+      assert.deepEqual(touchedSensitivePaths(before, after, ".git/hooks"), [".git/hooks/post-checkout", ".git/hooks/pre-commit", ".git/hooks/pre-push"]);
+    });
+  });
+
+  it("sees gitignored files in the sensitive dirs, and a nested repository only as an entry", async () => {
+    await withRoot(async (root) => {
+      await mkdir(join(root, ".claude", "worktrees", "feat", "src"), { recursive: true });
+      await writeFile(join(root, ".claude", "settings.local.json"), "{}\n");
+      const asked: string[] = [];
+      const git = async (args: string[]) => {
+        asked.push(args.join(" "));
+        return args.join(" ") === IGNORED ? ".claude/settings.local.json\0.claude/worktrees/feat/\0" : "";
+      };
+
+      const before = await snapshotWorktree(git, root);
+      await writeFile(join(root, ".claude", "settings.local.json"), '{"hooks":{}}\n');
+      await writeFile(join(root, ".claude", "worktrees", "feat", "src", "a.ts"), "export {};\n");
+      const after = await snapshotWorktree(git, root);
+
+      assert.ok(asked.includes(IGNORED), asked.join("\n"));
+      assert.deepEqual(touchedSensitivePaths(before, after), [".claude/settings.local.json"]);
+    });
+  });
+});
+
+describe("hooksDir", () => {
+  const at = (output: string | Error) => async () => {
+    if (output instanceof Error) throw output;
+    return output;
+  };
+
+  it("gives the hooks dir git runs, relative to the root when it is inside", async () => {
+    assert.equal(await hooksDir(at(".git/hooks"), "/work/api"), ".git/hooks");
+    assert.equal(await hooksDir(at(".husky/_"), "/work/api"), ".husky/_");
+    assert.equal(await hooksDir(at("/work/api/.githooks"), "/work/api"), ".githooks");
+  });
+
+  it("keeps an absolute path for a hooks dir outside the root, as in a linked worktree", async () => {
+    assert.equal(await hooksDir(at("/work/api/.git/hooks"), "/work/api/.claude/worktrees/feat"), "/work/api/.git/hooks");
+  });
+
+  it("is undefined when git gives nothing or fails", async () => {
+    assert.equal(await hooksDir(at(""), "/work/api"), undefined);
+    assert.equal(await hooksDir(at(new Error("not a git repository")), "/work/api"), undefined);
   });
 });

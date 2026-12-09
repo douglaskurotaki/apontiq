@@ -1,6 +1,9 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readdir, readFile, stat } from "node:fs/promises";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { childEnv } from "../child-env.ts";
-import { isSensitivePath, porcelainPaths } from "../domain/sensitive-paths.ts";
+import { WORKTREE_SENSITIVE_DIRS, isSensitivePath, porcelainPaths } from "../domain/sensitive-paths.ts";
 import type { Git } from "../git.ts";
 
 export const RUN_AGENTS = ["claude", "codex"] as const;
@@ -89,17 +92,49 @@ export async function runAgent(options: RunAgentOptions, deps: RunAgentDeps): Pr
 }
 
 /**
+ * The hooks dir git runs: `.git/hooks`, or core.hooksPath such as `.husky/_`.
+ * Relative to `root` when inside it; a linked worktree runs the main clone's
+ * hooks, outside `root`, so that one keeps its absolute path.
+ */
+export async function hooksDir(git: Git, root: string): Promise<string | undefined> {
+  const path = await git(["rev-parse", "--git-path", "hooks"], root).catch(() => "");
+  if (path === "") return undefined;
+  const absolute = resolve(root, path);
+  const inside = relative(root, absolute);
+  return inside === "" || inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside) ? absolute : inside;
+}
+
+/** Mode and content hash; empty for what is not a file, such as a nested repository that `git ls-files` lists as a dir. */
+async function fileState(path: string): Promise<string> {
+  try {
+    const info = await stat(path);
+    if (!info.isFile()) return "";
+    return `${info.mode.toString(8)} ${createHash("sha1").update(await readFile(path)).digest("hex")}`;
+  } catch {
+    return "";
+  }
+}
+
+/**
  * What the agent could change in the working tree, path → state: each line of
  * `git status`, plus a content hash for sensitive files that were already dirty
  * (the line alone would not change) and the local git config under `.git/config`
- * (hooksPath, fsmonitor), which `git status` never shows.
+ * (hooksPath, fsmonitor), which `git status` never shows. Neither does it show
+ * gitignored files in the sensitive dirs (`.claude/settings.local.json`, husky's
+ * `.husky/_/`) or the files of `hooks`, so those enter with mode and hash.
  */
-export async function snapshotWorktree(git: Git, root: string): Promise<Map<string, string>> {
+export async function snapshotWorktree(git: Git, root: string, hooks?: string): Promise<Map<string, string>> {
   const snapshot = new Map(porcelainPaths(await git(["status", "--porcelain", "--untracked-files=all"], root)));
   const orEmpty = (args: string[]) => git(args, root).catch(() => "");
   for (const [path, line] of snapshot) {
     // A deleted file, or the old side of a rename, has no content to hash.
     if (isSensitivePath(path)) snapshot.set(path, `${line} ${await orEmpty(["hash-object", "--", path])}`);
+  }
+  const ignored = await orEmpty(["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", ...WORKTREE_SENSITIVE_DIRS]);
+  for (const path of ignored.split("\0").filter(Boolean)) snapshot.set(path, `!! ${await fileState(join(root, path))}`);
+  if (hooks !== undefined) {
+    const dir = resolve(root, hooks);
+    for (const name of await readdir(dir).catch(() => [])) snapshot.set(`${hooks}/${name}`, await fileState(join(dir, name)));
   }
   snapshot.set(".git/config", await orEmpty(["config", "--local", "--list"]));
   return snapshot;
