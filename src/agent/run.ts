@@ -126,6 +126,17 @@ async function fileState(path: string): Promise<string> {
   }
 }
 
+/** Every entry under `dir`, relative to it; a subdir it cannot read is skipped, not the whole walk. */
+async function walk(dir: string, prefix = ""): Promise<string[]> {
+  const names: string[] = [];
+  for (const entry of await readdir(join(dir, prefix), { withFileTypes: true }).catch(() => [])) {
+    const name = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+    names.push(name);
+    if (entry.isDirectory()) names.push(...(await walk(dir, name)));
+  }
+  return names;
+}
+
 /**
  * What the agent could change in the working tree, path → state: each line of
  * `git status`, plus a content hash for sensitive files that were already dirty
@@ -145,7 +156,7 @@ export async function snapshotWorktree(git: Git, root: string, hooks?: string): 
   for (const path of ignored.split("\0").filter(Boolean)) snapshot.set(path, `!! ${await fileState(join(root, path))}`);
   if (hooks !== undefined) {
     const dir = resolve(root, hooks);
-    for (const name of await readdir(dir, { recursive: true }).catch(() => [])) {
+    for (const name of await walk(dir)) {
       const path = `${hooks}/${name}`;
       // A tracked hook keeps its git status line too: staging it changes no bytes.
       snapshot.set(path, `${snapshot.get(path) ?? ""} ${await fileState(join(dir, name))}`);

@@ -240,6 +240,25 @@ describe("snapshotWorktree", () => {
     });
   });
 
+  it("still sees the other hooks when a subdir of the hooks dir cannot be read", async () => {
+    await withRoot(async (root) => {
+      const hooks = join(root, ".git", "hooks");
+      await mkdir(join(hooks, "private"), { recursive: true });
+      await writeFile(join(hooks, "pre-commit"), "exit 0\n");
+      await chmod(join(hooks, "private"), 0o000);
+      const git = async () => "";
+      try {
+        const before = await snapshotWorktree(git, root, ".git/hooks");
+        await writeFile(join(hooks, "pre-commit"), "exit 1\n");
+        const after = await snapshotWorktree(git, root, ".git/hooks");
+
+        assert.deepEqual(touchedSensitivePaths(before, after, ".git/hooks"), [".git/hooks/pre-commit"]);
+      } finally {
+        await chmod(join(hooks, "private"), 0o755);
+      }
+    });
+  });
+
   it("sees a hook symlink pointed elsewhere, even at a dir", async () => {
     await withRoot(async (root) => {
       const hooks = join(root, ".git", "hooks");
