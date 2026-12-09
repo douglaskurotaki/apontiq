@@ -38,7 +38,7 @@ Atenção: o agente mexeu em caminhos sensíveis, que rodam código ou mudam per
   package.json
 ```
 
-Numa worktree ligada (`git worktree add`), os hooks de `.git/hooks/` são os do clone principal, e o aviso mostra o caminho completo deles. Com um `core.hooksPath` relativo, como o `.husky/_` do husky, o git roda os hooks da própria worktree, e o aviso mostra o caminho relativo, como `.husky/_/pre-commit`.
+Numa worktree ligada (`git worktree add`), os hooks de `.git/hooks/` são os do clone principal, e o aviso mostra o caminho completo deles. Com um `core.hooksPath` relativo, como o `.husky/_` do husky, o git roda os hooks da própria worktree, e o aviso mostra o caminho relativo, como `.husky/_/pre-commit`. A pasta de hooks comparada é a de antes do agente: se ele trocar o `core.hooksPath`, o aviso lista `.git/config`, e a pasta nova precisa ser conferida à mão.
 
 Em `.git/`, o aviso só compara a configuração local e os hooks, então uma mudança em outro arquivo, como o `.git/info/attributes`, não gera aviso. Ele também não olha dentro de um repositório aninhado no clone, como uma worktree em `.claude/worktrees/<nome>/`. O git lista essa pasta como uma entrada só, então uma mudança nos arquivos dela não gera aviso.
 
