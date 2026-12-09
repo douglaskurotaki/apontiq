@@ -40,6 +40,8 @@ Atenção: o agente mexeu em caminhos sensíveis, que rodam código ou mudam per
 
 Numa worktree ligada (`git worktree add`), os hooks de `.git/hooks/` são os do clone principal, e o aviso mostra o caminho completo deles. Com um `core.hooksPath` relativo, como o `.husky/_` do husky, o git roda os hooks da própria worktree, e o aviso mostra o caminho relativo, como `.husky/_/pre-commit`.
 
+O aviso não olha dentro de um repositório aninhado no clone, como uma worktree em `.claude/worktrees/<nome>/`. O git lista essa pasta como uma entrada só, então uma mudança nos arquivos dela não gera aviso.
+
 O brief ganha uma seção final para o agente: não fazer commit nem push, não rodar `apontiq reply`, não resolver threads e terminar com a decisão de cada id (`<id>: corrigir` ou `<id>: recusar: <motivo>`).
 
 ## No `resolve`, o clone precisa estar pronto
