@@ -139,7 +139,11 @@ export async function snapshotWorktree(git: Git, root: string, hooks?: string): 
   for (const path of ignored.split("\0").filter(Boolean)) snapshot.set(path, `!! ${await fileState(join(root, path))}`);
   if (hooks !== undefined) {
     const dir = resolve(root, hooks);
-    for (const name of await readdir(dir).catch(() => [])) snapshot.set(`${hooks}/${name}`, await fileState(join(dir, name)));
+    for (const name of await readdir(dir).catch(() => [])) {
+      const path = `${hooks}/${name}`;
+      // A tracked hook keeps its git status line too: staging it changes no bytes.
+      snapshot.set(path, `${snapshot.get(path) ?? ""} ${await fileState(join(dir, name))}`);
+    }
   }
   snapshot.set(".git/config", await orEmpty(["config", "--local", "--list"]));
   return snapshot;

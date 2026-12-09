@@ -220,6 +220,24 @@ describe("snapshotWorktree", () => {
     });
   });
 
+  it("keeps the git status of a tracked hook, so staging it without changing its bytes still counts", async () => {
+    await withRoot(async (root) => {
+      await mkdir(join(root, ".husky"));
+      await writeFile(join(root, ".husky", "pre-commit"), "npm test\n");
+      let staged = false;
+      const git = async (args: string[]) => {
+        if (args[0] === "status") return staged ? "M  .husky/pre-commit" : "";
+        return args[0] === "hash-object" ? "abc123" : "";
+      };
+
+      const before = await snapshotWorktree(git, root, ".husky");
+      staged = true;
+      const after = await snapshotWorktree(git, root, ".husky");
+
+      assert.deepEqual(touchedSensitivePaths(before, after, ".husky"), [".husky/pre-commit"]);
+    });
+  });
+
   it("sees gitignored files in the sensitive dirs, and a nested repository only as an entry", async () => {
     await withRoot(async (root) => {
       await mkdir(join(root, ".claude", "worktrees", "feat", "src"), { recursive: true });
