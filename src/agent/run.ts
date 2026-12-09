@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdir, readFile, readlink, stat } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { readdir, readlink, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { childEnv } from "../child-env.ts";
 import { WORKTREE_SENSITIVE_DIRS, isSensitivePath, porcelainPaths } from "../domain/sensitive-paths.ts";
@@ -114,7 +115,10 @@ async function fileState(path: string): Promise<string> {
   try {
     const info = await stat(path);
     if (!info.isFile()) return link;
-    return `${link}${info.mode.toString(8)} ${createHash("sha1").update(await readFile(path)).digest("hex")}`;
+    const hash = createHash("sha1");
+    // Streamed: an ignored file in `.claude/` can be large.
+    for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+    return `${link}${info.mode.toString(8)} ${hash.digest("hex")}`;
   } catch {
     return link;
   }
