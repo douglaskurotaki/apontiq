@@ -332,7 +332,7 @@ describe("apontiq resolve --run", () => {
           if (key === "rev-parse --show-toplevel") return "/work/api";
           if (key === "rev-parse --abbrev-ref HEAD") return "feature-7";
           if (key === "status --porcelain --untracked-files=all") return ran ? status.after : status.before;
-          if (key === "config --local --list") return ran ? "core.hookspath=.husky" : "";
+          if (key === "config --local --includes --list") return ran ? "core.hookspath=.husky" : "";
           return "";
         },
         graphql: async () => fakeGraphQL(openPr()),

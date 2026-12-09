@@ -172,7 +172,8 @@ export async function snapshotWorktree(git: Git, root: string, hooks?: string): 
       snapshot.set(path, `${snapshot.get(path) ?? ""} ${await fileState(join(dir, name))}`);
     }
   }
-  snapshot.set(".git/config", await orEmpty(["config", "--local", "--list"]));
+  // With --local, git skips include.path unless asked: an included file can set core.hooksPath.
+  snapshot.set(".git/config", await orEmpty(["config", "--local", "--includes", "--list"]));
   return snapshot;
 }
 

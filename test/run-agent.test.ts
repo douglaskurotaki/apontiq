@@ -295,6 +295,12 @@ describe("snapshotWorktree", () => {
     });
   });
 
+  it("reads the local git config with the files it includes", async () => {
+    const git = async (args: string[]) => (args.join(" ") === "config --local --includes --list" ? "include.path=../extra.gitconfig\ncore.hookspath=.husky" : "");
+    const snapshot = await snapshotWorktree(git, "/work/api");
+    assert.equal(snapshot.get(".git/config"), "include.path=../extra.gitconfig\ncore.hookspath=.husky");
+  });
+
   it("sees gitignored files in the sensitive dirs, and a nested repository only as an entry", async () => {
     await withRoot(async (root) => {
       await mkdir(join(root, ".claude", "worktrees", "feat", "src"), { recursive: true });
