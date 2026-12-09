@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { hooksDir, parseRunFlag, runAgent, snapshotWorktree, type StreamCommand } from "../src/agent/run.ts";
 import { touchedSensitivePaths } from "../src/domain/sensitive-paths.ts";
-import { preflightNextSteps, resolveNextSteps, runModeSection } from "../src/report/run-mode.ts";
+import { preflightNextSteps, resolveNextSteps, runModeSection, sensitivePathsWarning } from "../src/report/run-mode.ts";
 
 interface Call {
   bin: string;
@@ -156,6 +156,13 @@ describe("run mode text", () => {
     assert.match(section, /## Execução pelo `apontiq preflight --run`/);
     assert.match(section, /Não faça commit nem push, e não abra o PR/);
     assert.match(section, /cada tema do brief/);
+  });
+
+  it("prints each sensitive path on one line, with control and bidi characters escaped", () => {
+    const warning = sensitivePathsWarning([".claude/a\nb\u001b[2J", ".claude/x\u202Ejs.txt", "package.json"]);
+    const lines = warning.split("\n");
+    assert.deepEqual(lines.slice(1), ["  .claude/a\\u000ab\\u001b[2J", "  .claude/x\\u202ejs.txt", "  package.json"]);
+    assert.doesNotMatch(warning, /[\u001b\u202e]/);
   });
 
   it("gives the dev one reply per id after the resolve run", () => {
