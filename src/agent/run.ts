@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readdir, readFile, readlink, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { childEnv } from "../child-env.ts";
 import { WORKTREE_SENSITIVE_DIRS, isSensitivePath, porcelainPaths } from "../domain/sensitive-paths.ts";
@@ -104,14 +104,19 @@ export async function hooksDir(git: Git, root: string): Promise<string | undefin
   return inside === "" || inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside) ? absolute : inside;
 }
 
-/** Mode and content hash; empty for what is not a file, such as a nested repository that `git ls-files` lists as a dir. */
+/**
+ * Mode and content hash, plus the target of a symlink, which may point at a dir.
+ * Only the target for what is not a file, such as a nested repository that
+ * `git ls-files` lists as a dir.
+ */
 async function fileState(path: string): Promise<string> {
+  const link = await readlink(path).then((target) => `-> ${target} `, () => "");
   try {
     const info = await stat(path);
-    if (!info.isFile()) return "";
-    return `${info.mode.toString(8)} ${createHash("sha1").update(await readFile(path)).digest("hex")}`;
+    if (!info.isFile()) return link;
+    return `${link}${info.mode.toString(8)} ${createHash("sha1").update(await readFile(path)).digest("hex")}`;
   } catch {
-    return "";
+    return link;
   }
 }
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -199,6 +199,24 @@ describe("snapshotWorktree", () => {
       const after = await snapshotWorktree(git, root, ".git/hooks");
 
       assert.deepEqual(touchedSensitivePaths(before, after, ".git/hooks"), [".git/hooks/post-checkout", ".git/hooks/pre-commit", ".git/hooks/pre-push"]);
+    });
+  });
+
+  it("sees a hook symlink pointed elsewhere, even at a dir", async () => {
+    await withRoot(async (root) => {
+      const hooks = join(root, ".git", "hooks");
+      await mkdir(hooks, { recursive: true });
+      await mkdir(join(root, "a"));
+      await mkdir(join(root, "b"));
+      await symlink(join(root, "a"), join(hooks, "pre-commit"));
+      const git = async () => "";
+
+      const before = await snapshotWorktree(git, root, ".git/hooks");
+      await unlink(join(hooks, "pre-commit"));
+      await symlink(join(root, "b"), join(hooks, "pre-commit"));
+      const after = await snapshotWorktree(git, root, ".git/hooks");
+
+      assert.deepEqual(touchedSensitivePaths(before, after, ".git/hooks"), [".git/hooks/pre-commit"]);
     });
   });
 
