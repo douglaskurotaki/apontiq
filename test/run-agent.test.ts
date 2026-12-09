@@ -225,6 +225,21 @@ describe("snapshotWorktree", () => {
     });
   });
 
+  it("sees a helper script in a subdir of the hooks dir", async () => {
+    await withRoot(async (root) => {
+      const lib = join(root, ".git", "hooks", "lib");
+      await mkdir(lib, { recursive: true });
+      await writeFile(join(lib, "check.sh"), "exit 0\n");
+      const git = async () => "";
+
+      const before = await snapshotWorktree(git, root, ".git/hooks");
+      await writeFile(join(lib, "check.sh"), "exit 1\n");
+      const after = await snapshotWorktree(git, root, ".git/hooks");
+
+      assert.deepEqual(touchedSensitivePaths(before, after, ".git/hooks"), [".git/hooks/lib/check.sh"]);
+    });
+  });
+
   it("sees a hook symlink pointed elsewhere, even at a dir", async () => {
     await withRoot(async (root) => {
       const hooks = join(root, ".git", "hooks");
