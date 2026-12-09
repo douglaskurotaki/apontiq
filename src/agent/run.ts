@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { readdir, readlink, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open, readdir, readlink, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { childEnv } from "../child-env.ts";
 import { WORKTREE_SENSITIVE_DIRS, isSensitivePath, porcelainPaths } from "../domain/sensitive-paths.ts";
@@ -112,17 +112,27 @@ export async function hooksDir(git: Git, root: string): Promise<string | undefin
  */
 async function fileState(path: string): Promise<string> {
   const link = await readlink(path).then((target) => `-> ${target} `, () => "");
-  const info = await stat(path).catch(() => undefined);
-  if (!info?.isFile()) return link;
-  const mode = `${link}${info.mode.toString(8)}`;
-  try {
-    const hash = createHash("sha1");
-    // Streamed: an ignored file in `.claude/` can be large.
-    for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
-    return `${mode} ${hash.digest("hex")}`;
-  } catch {
+  // Typed from the open handle, without blocking: a FIFO swapped in after a stat would hang the read.
+  const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK).catch(() => undefined);
+  if (handle === undefined) {
     // Unreadable, but a chmod still makes it run.
-    return mode;
+    const info = await stat(path).catch(() => undefined);
+    return info?.isFile() ? `${link}${info.mode.toString(8)}` : link;
+  }
+  try {
+    const info = await handle.stat().catch(() => undefined);
+    if (!info?.isFile()) return link;
+    const mode = `${link}${info.mode.toString(8)}`;
+    const hash = createHash("sha1");
+    try {
+      // Streamed: an ignored file in `.claude/` can be large.
+      for await (const chunk of handle.createReadStream({ autoClose: false })) hash.update(chunk as Buffer);
+    } catch {
+      return mode;
+    }
+    return `${mode} ${hash.digest("hex")}`;
+  } finally {
+    await handle.close();
   }
 }
 
