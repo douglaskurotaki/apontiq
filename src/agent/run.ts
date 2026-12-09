@@ -112,15 +112,17 @@ export async function hooksDir(git: Git, root: string): Promise<string | undefin
  */
 async function fileState(path: string): Promise<string> {
   const link = await readlink(path).then((target) => `-> ${target} `, () => "");
+  const info = await stat(path).catch(() => undefined);
+  if (!info?.isFile()) return link;
+  const mode = `${link}${info.mode.toString(8)}`;
   try {
-    const info = await stat(path);
-    if (!info.isFile()) return link;
     const hash = createHash("sha1");
     // Streamed: an ignored file in `.claude/` can be large.
     for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
-    return `${link}${info.mode.toString(8)} ${hash.digest("hex")}`;
+    return `${mode} ${hash.digest("hex")}`;
   } catch {
-    return link;
+    // Unreadable, but a chmod still makes it run.
+    return mode;
   }
 }
 

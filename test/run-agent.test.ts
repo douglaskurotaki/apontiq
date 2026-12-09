@@ -209,6 +209,22 @@ describe("snapshotWorktree", () => {
     });
   });
 
+  it("sees a hook it cannot read become executable", async () => {
+    await withRoot(async (root) => {
+      const hooks = join(root, ".git", "hooks");
+      await mkdir(hooks, { recursive: true });
+      await writeFile(join(hooks, "pre-commit"), "exit 0\n");
+      await chmod(join(hooks, "pre-commit"), 0o000);
+      const git = async () => "";
+
+      const before = await snapshotWorktree(git, root, ".git/hooks");
+      await chmod(join(hooks, "pre-commit"), 0o100);
+      const after = await snapshotWorktree(git, root, ".git/hooks");
+
+      assert.deepEqual(touchedSensitivePaths(before, after, ".git/hooks"), [".git/hooks/pre-commit"]);
+    });
+  });
+
   it("sees a hook symlink pointed elsewhere, even at a dir", async () => {
     await withRoot(async (root) => {
       const hooks = join(root, ".git", "hooks");
