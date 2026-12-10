@@ -25,31 +25,9 @@ export async function syncMergedHistory(graphql: GraphQL, repo: RepoRef, history
   const sinceIso = options.since.toISOString();
   let read = 0;
 
-  const start = history.progress;
-  if (start) {
-    let cursor: string | null = null;
-    let newest: string | undefined;
-    for (;;) {
-      const page = await fetchMergedPage(graphql, repo, { order: "UPDATED_AT", cursor, pageSize });
-      newest ??= page.pullRequests[0]?.updatedAt;
-      // `>=`: a PR updated in the same second as the watermark may have been missed then.
-      const recent = page.pullRequests.filter((entry) => entry.updatedAt >= start.updatedThrough);
-      // Even the ones created before `oldest`: once the walk by creation date reached the
-      // end of the history, nothing else brings back an old PR merged after it.
-      const prs = recent.map((entry) => entry.pullRequest);
-      for (const pr of prs) history.pullRequests.set(pr.number, pr);
-      await options.save(prs);
-      const changed = recent.filter((entry) => entry.updatedAt > start.updatedThrough).length;
-      read += changed;
-      if (changed > 0) options.onPage?.("UPDATED_AT", read);
-      if (recent.length < page.pullRequests.length || page.next === null) break;
-      cursor = page.next;
-    }
-    if (newest !== undefined && newest > start.updatedThrough) {
-      history.progress = { ...start, updatedThrough: newest };
-      await options.save([], history.progress);
-    }
-  }
+  // A walk the rate limit cut goes on towards its old target; a fresh one then reads what changed meanwhile.
+  if (history.progress?.updating) read = await walkUpdates(graphql, repo, history, history.progress, { ...options, pageSize }, read);
+  if (history.progress) read = await walkUpdates(graphql, repo, history, history.progress, { ...options, pageSize }, read);
 
   while (needsOlder(history, sinceIso, options.maxPrs)) {
     const progress: HistoryProgress | null = history.progress;
@@ -72,6 +50,47 @@ export async function syncMergedHistory(graphql: GraphQL, repo: RepoRef, history
     await options.save(prs, history.progress);
     options.onPage?.("CREATED_AT", read, oldest);
   }
+}
+
+/**
+ * Walks the merged PRs by update date, newest first, down to the watermark, then moves the
+ * watermark to where the walk started. Each page saves the cursor and that target, so a walk
+ * the rate limit cut resumes there instead of reading the same pages again. Returns `read`
+ * plus the PRs that changed.
+ */
+async function walkUpdates(
+  graphql: GraphQL,
+  repo: RepoRef,
+  history: PullRequestHistory,
+  start: HistoryProgress,
+  options: SyncOptions & { pageSize: number },
+  read: number,
+): Promise<number> {
+  let cursor = start.updating?.cursor ?? null;
+  let newest = start.updating?.newest;
+  for (;;) {
+    const page = await fetchMergedPage(graphql, repo, { order: "UPDATED_AT", cursor, pageSize: options.pageSize });
+    newest ??= page.pullRequests[0]?.updatedAt;
+    // `>=`: a PR updated in the same second as the watermark may have been missed then.
+    const recent = page.pullRequests.filter((entry) => entry.updatedAt >= start.updatedThrough);
+    // Even the ones created before `oldest`: once the walk by creation date reached the
+    // end of the history, nothing else brings back an old PR merged after it.
+    const prs = recent.map((entry) => entry.pullRequest);
+    for (const pr of prs) history.pullRequests.set(pr.number, pr);
+    const next = recent.length < page.pullRequests.length ? null : page.next;
+    const checkpoint = next !== null && newest !== undefined ? { ...start, updating: { cursor: next, newest } } : undefined;
+    if (checkpoint) history.progress = checkpoint;
+    await options.save(prs, checkpoint);
+    const changed = recent.filter((entry) => entry.updatedAt > start.updatedThrough).length;
+    read += changed;
+    if (changed > 0) options.onPage?.("UPDATED_AT", read);
+    if (next === null) break;
+    cursor = next;
+  }
+  const updatedThrough = newest !== undefined && newest > start.updatedThrough ? newest : start.updatedThrough;
+  history.progress = { oldest: start.oldest, cursor: start.cursor, updatedThrough };
+  await options.save([], history.progress);
+  return read;
 }
 
 function latest(dates: readonly string[]): string {

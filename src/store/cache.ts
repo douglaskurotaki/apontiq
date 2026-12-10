@@ -50,6 +50,11 @@ export interface HistoryProgress {
    * updated at or before it is in the cache. What changed later is read by update date.
    */
   updatedThrough: string;
+  /**
+   * A walk by update date the rate limit cut: the cursor of its next page, and the
+   * `updatedThrough` it sets once it reaches the current one.
+   */
+  updating?: { cursor: string; newest: string };
 }
 
 export interface PullRequestHistory {
@@ -66,7 +71,11 @@ function validProgress(stored: unknown): HistoryProgress | null {
   if (value?.version !== PROGRESS_VERSION) return null;
   if (typeof value.oldest !== "string" || typeof value.updatedThrough !== "string") return null;
   if (typeof value.cursor !== "string" && value.cursor !== null) return null;
-  return { oldest: value.oldest, cursor: value.cursor, updatedThrough: value.updatedThrough };
+  const progress: HistoryProgress = { oldest: value.oldest, cursor: value.cursor, updatedThrough: value.updatedThrough };
+  const { updating } = value;
+  // A malformed checkpoint only costs reading those pages again.
+  if (typeof updating?.cursor === "string" && typeof updating.newest === "string") progress.updating = { cursor: updating.cursor, newest: updating.newest };
+  return progress;
 }
 
 /** Bounded parallelism: a few thousand PR files at once would run out of file descriptors. */

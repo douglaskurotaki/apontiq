@@ -145,6 +145,34 @@ describe("scan PR cache", () => {
     assert.deepEqual(await cachedNumbers(), [5, 6, 9]);
   });
 
+  it("resumes a walk by update date the rate limit cut, towards the mark it had when it started", async () => {
+    await scan((variables) => history(variables));
+
+    const top = [pr(9, "2026-11-28T00:00:00Z", "2026-12-06T00:00:00Z"), pr(8, "2026-11-27T00:00:00Z", "2026-12-05T00:00:00Z")];
+    const rest = [pr(7, "2026-11-26T00:00:00Z", "2026-12-04T00:00:00Z"), pr(6, "2026-11-30T00:00:00Z")];
+    const cut = await scan((variables) => {
+      if (orderOf(variables) !== "UPDATED_AT") return history(variables);
+      return variables.cursor === "u1" ? rateLimited() : page(top, "u1");
+    });
+    assert.equal(cut.code, 1);
+
+    const meanwhile = pr(10, "2026-12-07T00:00:00Z");
+    const { code, report, calls } = await scan((variables) => {
+      if (orderOf(variables) !== "UPDATED_AT") return history(variables);
+      if (variables.cursor === "u1") return page(rest, null);
+      if (variables.cursor === null) return page([meanwhile, ...top], "past-the-mark");
+      return page([], null);
+    });
+
+    assert.equal(code, 0);
+    assert.deepEqual(calls.map((variables) => [orderOf(variables), variables.cursor]), [
+      ["UPDATED_AT", "u1"],
+      ["UPDATED_AT", null],
+    ]);
+    assert.deepEqual(await cachedNumbers(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(report!.pullRequests, 9);
+  });
+
   it("reads everything again with --refresh", async () => {
     await scan((variables) => history(variables));
 
