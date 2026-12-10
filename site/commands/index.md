@@ -62,7 +62,7 @@ The terms below appear in the CLI output in Portuguese. JSON keys are in English
 | `Fechamento`, `Revisor`, `Classificadas` | closure, reviewer, classified | `scan` |
 | `Achados graves ignorados` | ignored severe findings | `scan` |
 | `Placar dos revisores`, `Achados`, `Colegas` | reviewer scorecard, findings, peers | `scan` |
-| `Resolvido, linha alterada`, `Resolvido, sem mudança`, `Mudou o código` | resolved with the line changed (a likely fix), resolved with the line unchanged (a likely dismissal), changed the code (fixed plus changed without a record) | `scan` (reviewer scorecard) |
+| `Resolvido, linha alterada`, `Resolvido, sem mudança`, `Mudou o código` | resolved with the line changed (a likely fix), resolved with the line unchanged (a likely dismissal), changed the code (fixed, resolved with the line changed, and changed without a record) | `scan` (reviewer scorecard) |
 | `Tema grave`, `Graves ignorados` | severe theme, ignored severe findings: shares per reviewer | `scan` (reviewer scorecard) |
 | `Temas`, `Tema`, `Rótulos novos sugeridos` | themes, theme, suggested new labels | `scan` |
 | `Review previsto por caminho`, `Caminho`, `% no caminho` | predicted review by path, path, % on the path | `scan` |

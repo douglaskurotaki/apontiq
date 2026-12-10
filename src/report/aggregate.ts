@@ -73,7 +73,7 @@ export interface ReviewerScore {
   resolvedChangedLine: number;
   /** Of `closure.resolvido_sem_registro`: the line was left as it was. */
   resolvedUnchanged: number;
-  /** `corrigido` + `alterado_sem_registro`. */
+  /** `corrigido` + `resolvedChangedLine` + `alterado_sem_registro`. */
   changedCode: number;
   classified: number;
   grave: number;
@@ -130,6 +130,7 @@ function reviewerScorecard(rows: readonly FindingRow[], grave: (theme: string) =
   const scores = [...groups.values()].map(({ reviewer, kind, rows: own }): ReviewerScore => {
     const closure = countClosures(own, (row) => row.closureWithoutBotReplies);
     const resolved = own.filter((row) => row.closureWithoutBotReplies === "resolvido_sem_registro");
+    const resolvedChangedLine = resolved.filter((row) => row.outdated).length;
     const classified = own.filter((row) => row.theme !== null);
     const graveRows = classified.filter((row) => grave(row.theme!));
     return {
@@ -138,9 +139,9 @@ function reviewerScorecard(rows: readonly FindingRow[], grave: (theme: string) =
       findings: own.length,
       prs: new Set(own.map((row) => row.pr)).size,
       closure,
-      resolvedChangedLine: resolved.filter((row) => row.outdated).length,
-      resolvedUnchanged: resolved.filter((row) => !row.outdated).length,
-      changedCode: closure.corrigido + closure.alterado_sem_registro,
+      resolvedChangedLine,
+      resolvedUnchanged: resolved.length - resolvedChangedLine,
+      changedCode: closure.corrigido + resolvedChangedLine + closure.alterado_sem_registro,
       classified: classified.length,
       grave: graveRows.length,
       graveIgnored: graveRows.filter((row) => row.closureWithoutBotReplies === "ignorado").length,

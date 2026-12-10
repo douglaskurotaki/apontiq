@@ -88,7 +88,7 @@ describe("reviewer scorecard", () => {
       assert.equal(row.resolvedChangedLine + row.resolvedUnchanged, closure.resolvido_sem_registro);
       const parts = closure.corrigido + closure.recusado + row.resolvedChangedLine + row.resolvedUnchanged + closure.alterado_sem_registro + closure.ignorado;
       assert.equal(parts, row.findings, `${row.reviewer ?? row.kind}`);
-      assert.equal(row.changedCode, closure.corrigido + closure.alterado_sem_registro);
+      assert.equal(row.changedCode, closure.corrigido + row.resolvedChangedLine + closure.alterado_sem_registro);
     }
 
     const table = section(renderMarkdown(report(true)));
@@ -96,10 +96,16 @@ describe("reviewer scorecard", () => {
       table,
       /\| Revisor \| Achados \| PRs \| Corrigido \| Recusado \| Resolvido, linha alterada \| Resolvido, sem mudança \| Alterado sem registro \| Ignorado \| Mudou o código \| Tema grave \| Graves ignorados \|/,
     );
-    assert.match(table, /\| `coderabbitai\[bot\]` \| 4 \| 2 \| 0% \| 0% \| 25% \| 25% \| 0% \| 50% \| 0% \| 50% \| 100% \|/);
+    assert.match(table, /\| `coderabbitai\[bot\]` \| 4 \| 2 \| 0% \| 0% \| 25% \| 25% \| 0% \| 50% \| 25% \| 50% \| 100% \|/);
     assert.match(table, /\| Colegas \| 2 \| 2 \| 0% \| 50% \| 0% \| 0% \| 50% \| 0% \| 50% \| 0% \| — \|/);
     assert.match(table, /\| `copilot-pull-request-reviewer\[bot\]` \| 1 \| 1 \| 100% \| 0% \| 0% \| 0% \| 0% \| 0% \| 100% \| 0% \| — \|/);
     assert.match(table, /sinal, não prova/);
+  });
+
+  it("counts a resolved thread whose line changed as changed code, and a resolved one with the line intact as not", () => {
+    const coderabbit = score("coderabbitai[bot]", "bot");
+    assert.deepEqual([coderabbit.closure.corrigido, coderabbit.resolvedChangedLine, coderabbit.resolvedUnchanged, coderabbit.closure.alterado_sem_registro], [0, 1, 1, 0]);
+    assert.equal(coderabbit.changedCode, 1);
   });
 
   it("splits resolved threads by whether the line changed", () => {
@@ -132,7 +138,7 @@ describe("reviewer scorecard", () => {
     const table = section(renderMarkdown(bare));
     assert.doesNotMatch(table, /Tema grave|Graves ignorados/);
     assert.match(table, /\| Revisor \| Achados \| PRs \| Corrigido \| Recusado \| Resolvido, linha alterada \| Resolvido, sem mudança \| Alterado sem registro \| Ignorado \| Mudou o código \|\n/);
-    assert.match(table, /\| `coderabbitai\[bot\]` \| 4 \| 2 \| 0% \| 0% \| 25% \| 25% \| 0% \| 50% \| 0% \|\n/);
+    assert.match(table, /\| `coderabbitai\[bot\]` \| 4 \| 2 \| 0% \| 0% \| 25% \| 25% \| 0% \| 50% \| 25% \|\n/);
     assert.match(table, /fatia em tema grave e a de graves ignorados dependem do classificador/);
   });
 

@@ -54,7 +54,7 @@ function scorecardLines(report: ScanReport): string[] {
   );
   out.push(
     "**Resolvido, linha alterada**: thread resolvida e com a linha já mudada, provável correção. **Resolvido, sem mudança**: resolvida com a linha intacta, provável dispensa. " +
-      "**Mudou o código** soma corrigido e alterado sem registro: é um sinal, não prova, porque a linha pode ter mudado por outro motivo." +
+      "**Mudou o código** soma corrigido, resolvido com a linha alterada e alterado sem registro: é um sinal, não prova, porque a linha pode ter mudado por outro motivo." +
       (withThemes ? " **Tema grave**: fatia dos achados classificados que caiu em tema grave. **Graves ignorados**: fatia dos graves que chegou ao merge sem decisão." : ""),
     "",
   );
