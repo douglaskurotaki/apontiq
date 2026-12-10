@@ -19,7 +19,7 @@ No sucesso, sem `--dry-run`, imprime o link da resposta.
 
 ## Idioma da resposta
 
-A resposta sai no [idioma](/pt-BR/comandos/#idioma) da CLI, como os avisos e erros do comando: `Corrigido em <sha>.` e `Não vou aplicar: <motivo>` em pt-BR, `Fixed in <sha>.` e `Won't apply: <reason>` em inglês. O `--message` vem depois dessa frase, do jeito que você escreveu.
+A resposta sai no [idioma](/pt-BR/comandos/#idioma) da CLI, como os avisos e os erros próprios do comando: `Corrigido em <sha>.` e `Não vou aplicar: <motivo>` em pt-BR, `Fixed in <sha>.` e `Won't apply: <reason>` em inglês. O `--message` vem depois dessa frase, do jeito que você escreveu. Os erros que o `reply` divide com os outros comandos (número de PR ou repositório inválido, branch sem PR aberto, token e API do GitHub) ainda saem em pt-BR.
 
 ```
 $ APONTIQ_LANG=en apontiq reply a-94181a2 --sha 3f9c2ab --dry-run

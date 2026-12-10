@@ -19,7 +19,7 @@ On success, without `--dry-run`, it prints the link to the reply.
 
 ## Language of the reply
 
-The reply is written in the CLI's [language](/commands/#language), like the warnings and errors of the command: `Fixed in <sha>.` and `Won't apply: <reason>` in English, `Corrigido em <sha>.` and `Não vou aplicar: <motivo>` in pt-BR. `--message` goes after that sentence as you wrote it.
+The reply is written in the CLI's [language](/commands/#language), like the command's own warnings and errors: `Fixed in <sha>.` and `Won't apply: <reason>` in English, `Corrigido em <sha>.` and `Não vou aplicar: <motivo>` in pt-BR. `--message` goes after that sentence as you wrote it. The errors `reply` shares with other commands (an invalid PR number or repository, a branch without an open PR, the GitHub token and API) are still in Portuguese for now.
 
 ```
 $ APONTIQ_LANG=pt-BR apontiq reply a-94181a2 --sha 3f9c2ab --dry-run
