@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { classifyWithCache } from "../src/classify/cached.ts";
+import { classifyWithCache, repliesFingerprint } from "../src/classify/cached.ts";
 import { buildBatchPrompt } from "../src/classify/prompt.ts";
 import type { Classifier } from "../src/classify/classifier.ts";
 import { runStatus } from "../src/commands/status.ts";
@@ -40,7 +40,7 @@ function verdictClassifier(calls: string[][]): Classifier {
         batch.map((item): [string, Classification] => {
           const last = item.thread.comments.at(-1)!;
           const verdict = item.thread.comments.length === 1 ? "sem_resposta" : last.body.startsWith("Não vou aplicar") ? "recusa" : "ambigua";
-          return [item.thread.id, { theme: "sem-teto", newLabel: null, verdict }];
+          return [item.thread.id, { theme: "sem-teto", newLabel: null, verdict, peopleVerdict: verdict }];
         }),
       );
     },
@@ -101,15 +101,38 @@ describe("classifyWithCache freshness", () => {
     });
   });
 
-  it("without a classifier, keeps the theme of a thread with new replies but not its old verdict", async () => {
+  it("without a classifier, keeps the theme of a thread with new replies but not its old verdicts", async () => {
     await withCacheDir(async (dir) => {
       const answered = thread([comment("bruno", "sem limite"), comment("ana", "na verdade não, fica assim")]);
       const cache = createCache(dir);
-      await cache.saveClassifications({ [answered.id]: legacy("aceite") });
+      await cache.saveClassifications({ [answered.id]: { ...legacy("aceite"), peopleVerdict: "aceite" } });
 
       const options = { classifier: null, cache, batchSize: 30, concurrency: 1, reclassify: false, log: () => {} };
       const { classifications } = await classifyWithCache([pullRequest(1, [answered])], options);
-      assert.deepEqual(classifications.get(answered.id), { ...legacy("aceite"), verdict: "ambigua" });
+      assert.deepEqual(classifications.get(answered.id), { ...legacy("aceite"), verdict: "ambigua", peopleVerdict: "ambigua" });
+    });
+  });
+
+  it("reclassifies an entry without a people-only verdict only where bots and people both replied", async () => {
+    await withCacheDir(async (dir) => {
+      const botReply = () => comment("coderabbitai", "Corrigido.", { authorIsBot: true });
+      const mixed = thread([comment("bruno", "sem limite"), comment("ana", "vou verificar"), botReply()]);
+      const people = thread([comment("bruno", "sem limite"), comment("ana", REFUSAL)]);
+      const bots = thread([comment("bruno", "sem limite"), botReply()]);
+      const quiet = thread([comment("bruno", "sem limite")]);
+      const threads = [mixed, people, bots, quiet];
+      const cache = createCache(dir);
+      await cache.saveClassifications(Object.fromEntries(threads.map((item) => [item.id, { ...legacy("ambigua"), replies: repliesFingerprint(item) }])));
+
+      const calls: string[][] = [];
+      const options = { classifier: verdictClassifier(calls), cache, batchSize: 30, concurrency: 1, reclassify: false, log: () => {} };
+      const { classifications } = await classifyWithCache([pullRequest(1, threads)], options);
+      assert.deepEqual(calls, [[mixed.id]], "only there can the verdict over people's replies differ from the full one");
+      assert.equal(classifications.get(mixed.id)!.peopleVerdict, "ambigua");
+
+      calls.length = 0;
+      await classifyWithCache([pullRequest(1, threads)], options);
+      assert.deepEqual(calls, [], "classified once, the entry stays valid");
     });
   });
 });
