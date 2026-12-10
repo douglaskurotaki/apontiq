@@ -50,4 +50,14 @@ $ apontiq scan --since ontem
 apontiq: --since inválido: "ontem". Use 90d, 6w, 6m, 1y ou AAAA-MM-DD.
 ```
 
-Por enquanto, seguem o idioma o help geral, o `--help` de cada comando, os erros de leitura dos argumentos (comando ou opção desconhecidos, opção sem valor ou com valor que ela não recebe e argumento inesperado), a validação dos valores (como `--max-prs 0` ou `--since ontem`), os erros que todos os comandos compartilham (`.apontiq.json` inválido, sem token do GitHub, limite da API, repositório ou PR não encontrado, HEAD destacado), o progresso e os erros do classificador e as linhas de progresso e o relatório do `scan`. O resto da saída continua em pt-BR. Os identificadores são os mesmos nos dois idiomas: os estados e os slugs de tema no `--json`, o commit status `apontiq/fechamento` e as chaves e valores do `.apontiq.json`.
+Por enquanto, seguem o idioma:
+
+- o help geral e o `--help` de cada comando;
+- os erros de leitura dos argumentos (comando ou opção desconhecidos, opção sem valor ou com valor que ela não recebe e argumento inesperado) e a validação dos valores (como `--max-prs 0` ou `--since ontem`);
+- os erros que todos os comandos compartilham (`.apontiq.json` inválido, sem token do GitHub, limite da API, repositório ou PR não encontrado, HEAD destacado);
+- o progresso e os erros do classificador;
+- as linhas de progresso e o relatório do `scan`;
+- o [`init`](/pt-BR/comandos/init#idioma), que escreve no idioma a saída, a skill e o bloco do AGENTS.md;
+- os briefs do `preflight` e do `resolve`, com os erros deles e as mensagens e os próximos passos do `--run`.
+
+As linhas de progresso que o `resolve` divide com o `status` e o resto da saída continuam em pt-BR. Os identificadores são os mesmos nos dois idiomas: os estados e os slugs de tema no `--json`, o commit status `apontiq/fechamento` e as chaves e valores do `.apontiq.json`.
