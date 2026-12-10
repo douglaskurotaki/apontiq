@@ -77,6 +77,16 @@ describe("GitHub rate limit", () => {
     }
   });
 
+  it("takes a secondary limit's reset from retry-after, not from the primary window", async () => {
+    const before = Date.now();
+    const response = new Response("{}", { status: 403, headers: { ...WINDOW_LEFT, "retry-after": "120" } });
+    const error = await rejection(createRest("tok", serving(response))("GET", "/x"));
+    const after = Date.now();
+    assert.equal(error.name, "GitHubRateLimitError");
+    const resetAt = error.resetAt?.getTime() ?? 0;
+    assert.ok(resetAt >= before + 120_000 && resetAt <= after + 120_000, `resetAt ${error.resetAt?.toISOString()} is not 120s from now`);
+  });
+
   it("leaves a GraphQL 403 that is not a rate limit as it was", async () => {
     const error = await rejection(createGraphQL("tok", serving(new Response("Resource not accessible by integration", { status: 403, headers: WINDOW_LEFT })))("query{}", {}));
     assert.equal(error.name, "GitHubError");

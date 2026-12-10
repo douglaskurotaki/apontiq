@@ -32,12 +32,17 @@ export class GitHubRateLimitError extends GitHubError {
   }
 }
 
-/** `x-ratelimit-reset` (epoch seconds), else `retry-after` (seconds from now). */
+/** `retry-after`: seconds from now. */
+function retryAfterAt(headers: Headers): Date | undefined {
+  const retryAfter = Number(headers.get("retry-after"));
+  return retryAfter > 0 ? new Date(Date.now() + retryAfter * 1000) : undefined;
+}
+
+/** `x-ratelimit-reset` (epoch seconds, the primary window's), else `retry-after`. */
 function resetAtOf(headers: Headers): Date | undefined {
   const reset = Number(headers.get("x-ratelimit-reset"));
   if (reset > 0) return new Date(reset * 1000);
-  const retryAfter = Number(headers.get("retry-after"));
-  return retryAfter > 0 ? new Date(Date.now() + retryAfter * 1000) : undefined;
+  return retryAfterAt(headers);
 }
 
 /** The primary limit: GitHub answers 403 or 429 with no requests left in the window. */
@@ -50,8 +55,9 @@ export function primaryRateLimit(response: Response): GitHubRateLimitError | und
 /** The secondary limit: 403 or 429 with `retry-after`. */
 export function secondaryRateLimit(response: Response): GitHubRateLimitError | undefined {
   const refused = response.status === 403 || response.status === 429;
-  if (!refused || !(Number(response.headers.get("retry-after")) > 0)) return undefined;
-  return new GitHubRateLimitError(resetAtOf(response.headers), response.status);
+  const resetAt = retryAfterAt(response.headers);
+  if (!refused || !resetAt) return undefined;
+  return new GitHubRateLimitError(resetAt, response.status);
 }
 
 /**
