@@ -28,19 +28,19 @@ jobs:
   fechamento:
     runs-on: ubuntu-latest
     steps:
-      - uses: douglaskurotaki/apontiq@v0.1.2
+      - uses: douglaskurotaki/apontiq@v0.2.0
         with:
-          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
-For a team repository, the Claude API key in `anthropic-api-key` is the better choice, from the first version after 0.1.2 on: `@v0.1.2` does not know that input yet and, with the key alone, runs `--no-classify`. See [Which credential to use](#which-credential-to-use).
+The Claude API key is the choice for a team repository. In a personal repository, the Claude Code subscription token in `claude-code-oauth-token` works too. See [Which credential to use](#which-credential-to-use). Up to 0.1.2, the Action only took the subscription token: an older version given only the key runs `--no-classify`.
 
 ## Pin the version
 
-The Action does not download Apontiq from npm: it runs the source at its own ref. With `@v0.1.2`, it runs the 0.1.2 code, because the release workflow only publishes a tag that matches the version in `package.json`. Version tags (`vX.Y.Z`) do not move: the repository blocks deleting or moving them. From 0.1.2 on, the log starts with the version that ran (0.1.2 itself writes it in Portuguese; see [Language](#language)):
+The Action does not download Apontiq from npm: it runs the source at its own ref. With `@v0.2.0`, it runs the 0.2.0 code, because the release workflow only publishes a tag that matches the version in `package.json`. Version tags (`vX.Y.Z`) do not move: the repository blocks deleting or moving them. From 0.1.2 on, the log starts with the version that ran (in the [language](#language) of the job from 0.2.0 on; 0.1.2 writes it in Portuguese):
 
 ```text
-Apontiq 0.1.2, running the source in /home/runner/work/_actions/douglaskurotaki/apontiq/v0.1.2.
+Apontiq 0.2.0, running the source in /home/runner/work/_actions/douglaskurotaki/apontiq/v0.2.0.
 ```
 
 To pin to a commit, use the full SHA instead of the tag and keep the version in a comment:
@@ -75,10 +75,10 @@ From 1.0 on, the `v1` tag will follow the latest 1.x.y version: with `@v1`, the 
 
 | Input | Default | What it does |
 |---|---|---|
-| `anthropic-api-key` | — | Claude API key, for a team repository, from the first version after 0.1.2 on. With it, new threads are classified by `claude -p` with `--classifier-auth api-key`, billed to the key's account, unless the job env turns on `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY`, which Claude Code puts ahead of the key (the log names the variable). It wins over `claude-code-oauth-token` |
+| `anthropic-api-key` | — | Claude API key, for a team repository, from 0.2.0 on. With it, new threads are classified by `claude -p` with `--classifier-auth api-key`, billed to the key's account, unless the job env turns on `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY`, which Claude Code puts ahead of the key (the log names the variable). It wins over `claude-code-oauth-token` |
 | `claude-code-oauth-token` | — | Claude Code subscription token, for a personal repository. With it, new threads are classified by `claude -p` on that subscription. Without it or the key, the Action runs with `--no-classify` |
 | `model` | `haiku` | Model used for classification |
-| `language` | `en` | Language of the commit status description and of the job log: `en` or `pt-BR`, from the first version after 0.1.2 on (see [Language](#language)) |
+| `language` | `en` | Language of the commit status description and of the job log: `en` or `pt-BR`, from 0.2.0 on (see [Language](#language)) |
 | `github-token` | <code v-pre>${{ github.token }}</code> | Token that posts the status |
 | `pull-request` | PR number from the event | Only change it to call the Action outside PR events |
 
@@ -88,7 +88,7 @@ The `language` input sets the language of the commit status description and of t
 
 ```yaml
         with:
-          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           language: pt-BR
 ```
 
@@ -97,7 +97,7 @@ apontiq/fechamento · failure · 1 severe pending · 3 pending · 2 decided     
 apontiq/fechamento · failure · 1 grave pendente · 3 pendentes · 2 decididos  # language: pt-BR
 ```
 
-Up to 0.1.2, the Action always wrote in Portuguese. From the first version after 0.1.2 on, it writes in English unless you pass `language: pt-BR`, so updating changes the description your team sees on each PR. Only the description changes: the context, `apontiq/fechamento`, and the state (`success` or `failure`) are the same in both languages, so a branch protection rule that requires the status keeps working.
+Up to 0.1.2, the Action always wrote in Portuguese. From 0.2.0 on, it writes in English unless you pass `language: pt-BR`, so updating changes the description your team sees on each PR. Only the description changes: the context, `apontiq/fechamento`, and the state (`success` or `failure`) are the same in both languages, so a branch protection rule that requires the status keeps working.
 
 ## Permissions
 
@@ -124,7 +124,7 @@ The mode comes from the inputs, not from `classifier.auth` in `.apontiq.json`: o
 
 1. In the [Claude Console](https://platform.claude.com), create a key for this repository.
 2. In the repository, open **Settings → Secrets and variables → Actions → New repository secret**, name it `ANTHROPIC_API_KEY`, and paste the key.
-3. In the workflow, replace the `claude-code-oauth-token` line with the `anthropic-api-key` input, taking the `ANTHROPIC_API_KEY` secret. The input arrives in the first version after 0.1.2: pin the Action to that version.
+3. In the workflow, pass the `anthropic-api-key` input with the `ANTHROPIC_API_KEY` secret, as in the workflow at the top of this page, on `@v0.2.0` or later: the input does not exist up to 0.1.2.
 
 For several repositories, an organization-level secret avoids one copy per repository.
 

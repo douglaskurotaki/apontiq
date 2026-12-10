@@ -4,6 +4,8 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-10
+
 ### Adicionado
 
 - Classificação por chave de API, por opção explícita: `"classifier": { "auth": "api-key" }` no `.apontiq.json` ou `--classifier-auth api-key` no `scan`, no `status` e no `resolve`. O classificador usa a `ANTHROPIC_API_KEY` ou a conta do Bedrock, do Vertex ou do Foundry do ambiente (no Codex, `CODEX_API_KEY` ou `OPENAI_API_KEY`), e o comando para antes de qualquer chamada quando não há credencial. O padrão continua a assinatura, e o agente do `--run` nunca recebe a chave (ADR-0010).
@@ -97,7 +99,8 @@ Primeira versão no npm: `npm install -g apontiq`. Licença MIT. Publicada da m�
 - O portão do `apontiq/fechamento` falha fechado: o `status`, o `resolve` e o `reply` leem todas as páginas de threads, de comentários de cada thread e de commits do PR (um "Corrigido em <sha>" no 21º comentário ou o SHA de um commit antigo passam a contar). Com classificador, `status --post` publica `failure` quando alguma thread ficou sem tema (lote que falhou, id que o modelo pulou), diz quantas na descrição e sai com código 1. O `scan` mantém os cortes por PR e avisa no relatório quantos PRs tinham mais threads, comentários ou commits do que ele lê.
 - `apontiq reply` avisa e para quando a thread já está corrigida ou recusada; `--force` responde mesmo assim, e o `--dry-run` mostra o aviso. Thread resolvida ou desatualizada sem registro passa sem `--force`: a resposta é o registro que falta, e o push da correção desatualiza a thread antes do `reply --sha`. No brief do `resolve`, a thread duplicata leva "duplicata de `<id>`".
 
-[Não lançado]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.2...HEAD
+[Não lançado]: https://github.com/douglaskurotaki/apontiq/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/douglaskurotaki/apontiq/releases/tag/v0.1.0
