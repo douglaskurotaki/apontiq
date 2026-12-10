@@ -5,7 +5,7 @@ From zero to your first PR with every finding decided.
 ## Requirements
 
 - Node 24 or newer.
-- Read access to the repository on GitHub: a [`gh`](https://cli.github.com) login or `GH_TOKEN`/`GITHUB_TOKEN`.
+- Access to the repository on GitHub: a [`gh`](https://cli.github.com) login or `GH_TOKEN`/`GITHUB_TOKEN`. Read access is enough for `scan`, `preflight` and `status`. `reply` and `status --post` write to the PR, so the token also needs write access to pull requests (`reply`) and to commit statuses (`status --post`).
 - To classify: [Claude Code](https://claude.com/claude-code) logged in with your account (the default, `claude -p`, Pro or Max subscription) or [Codex CLI](https://github.com/openai/codex) logged in with ChatGPT (`--classifier codex`, `codex exec`). Either way, it uses your subscription, not API credits.
 - `git`: `preflight`, `init` and the team rules read the local clone.
 
