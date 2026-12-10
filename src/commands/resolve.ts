@@ -54,12 +54,19 @@ Não resolve threads. Um PR mergeado não tem o que resolver.
   --classifier <nome>  claude ou codex (padrão: .apontiq.json ou claude)
   --model <modelo>     haiku, sonnet, opus... no claude (padrão: sonnet);
                        no codex é opcional (padrão: o do próprio codex)
+  --classifier-auth <modo>
+                       subscription ou api-key (padrão: .apontiq.json ou
+                       subscription); api-key classifica com a chave do ambiente
+                       (ANTHROPIC_API_KEY, Bedrock ou Vertex; no codex,
+                       CODEX_API_KEY ou OPENAI_API_KEY)
   --no-classify        só o fechamento mecânico e o cache, sem chamar o classificador
   --json               saída em JSON (formato estável, schemaVersion 2)
   --run [claude|codex] entrega o brief ao agente (claude -p ou codex exec), que
                        só edita os arquivos; commit, push e os \`apontiq reply\`
                        ficam com você, e o comando imprime os próximos passos
-                       (padrão do agente: run.agent do .apontiq.json, ou claude)
+                       (padrão do agente: run.agent do .apontiq.json, ou claude);
+                       o agente roda pela assinatura e nunca recebe chave de API,
+                       nem com --classifier-auth api-key
 `;
 
 export const resolveCommand: Command = {
@@ -76,6 +83,7 @@ export const resolveCommand: Command = {
         repo: { type: "string" },
         classifier: { type: "string" },
         model: { type: "string" },
+        "classifier-auth": { type: "string" },
         classify: { type: "boolean", default: true },
         json: { type: "boolean", default: false },
       },
@@ -84,9 +92,9 @@ export const resolveCommand: Command = {
     if (run.run !== undefined && values.json) throw new Error("--run não combina com --json.");
 
     const repo = await resolveRepo(values.repo, context);
-    const number = await resolvePullRequestNumber(positionals[0], repo, context);
     const config = await resolveConfig(context);
     const classifier = resolveClassifier(values, config, context.env);
+    const number = await resolvePullRequestNumber(positionals[0], repo, context);
 
     const brief = await runResolve(
       { repo, number, batchSize: 30, concurrency: 2, graveThemes: config.graveThemes },

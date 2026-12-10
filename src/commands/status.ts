@@ -116,6 +116,11 @@ scan: só threads novas chamam o classificador.
   --classifier <nome>  claude ou codex (padrão: .apontiq.json ou claude)
   --model <modelo>     haiku, sonnet, opus... no claude (padrão: sonnet);
                        no codex é opcional (padrão: o do próprio codex)
+  --classifier-auth <modo>
+                       subscription ou api-key (padrão: .apontiq.json ou
+                       subscription); api-key classifica com a chave do ambiente
+                       (ANTHROPIC_API_KEY, Bedrock ou Vertex; no codex,
+                       CODEX_API_KEY ou OPENAI_API_KEY)
   --no-classify        só o fechamento mecânico e o cache, sem chamar o classificador
   --json               saída em JSON (formato estável, schemaVersion 2)
   --post               publica o commit status apontiq/fechamento no head do PR
@@ -137,6 +142,7 @@ export const statusCommand: Command = {
         repo: { type: "string" },
         classifier: { type: "string" },
         model: { type: "string" },
+        "classifier-auth": { type: "string" },
         classify: { type: "boolean", default: true },
         json: { type: "boolean", default: false },
         post: { type: "boolean", default: false },
@@ -149,9 +155,9 @@ export const statusCommand: Command = {
     if (values["dry-run"] && !values.post) throw new Error("--dry-run só vale junto com --post.");
 
     const repo = await resolveRepo(values.repo, context);
-    const number = await resolvePullRequestNumber(positionals[0], repo, context);
     const config = values["config-file"] ? parseConfigText(await readFile(values["config-file"], "utf8")) : await resolveConfig(context);
     const classifier = resolveClassifier(values, config, context.env);
+    const number = await resolvePullRequestNumber(positionals[0], repo, context);
 
     const report = await runStatus(
       { repo, number, batchSize: 30, concurrency: 2, graveThemes: config.graveThemes, requireOpen: values.post },

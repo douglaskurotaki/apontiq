@@ -91,6 +91,11 @@ por regra, a fatia do tema antes e depois de ela entrar.
   --classifier <nome>  claude ou codex (padrão: .apontiq.json ou claude)
   --model <modelo>     haiku, sonnet, opus... no claude (padrão: sonnet);
                        no codex é opcional (padrão: o do próprio codex)
+  --classifier-auth <modo>
+                       subscription ou api-key (padrão: .apontiq.json ou
+                       subscription); api-key classifica com a chave do ambiente
+                       (ANTHROPIC_API_KEY, Bedrock ou Vertex; no codex,
+                       CODEX_API_KEY ou OPENAI_API_KEY)
   --batch-size <n>     threads por chamada ao classificador (padrão: 30)
   --concurrency <n>    chamadas em paralelo (padrão: 2)
   --reclassify         classifica de novo, mesmo o que já está no cache
@@ -113,6 +118,7 @@ export const scanCommand: Command = {
         "max-prs": { type: "string" },
         classifier: { type: "string" },
         model: { type: "string" },
+        "classifier-auth": { type: "string" },
         "batch-size": { type: "string" },
         concurrency: { type: "string" },
         reclassify: { type: "boolean", default: false },
