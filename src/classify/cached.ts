@@ -13,6 +13,12 @@ export interface CachedClassifyOptions {
   batchSize: number;
   concurrency: number;
   reclassify: boolean;
+  /**
+   * The caller reads `peopleVerdict` (the scan's Placar dos revisores). Only then
+   * does an entry without it count as stale: `status` must not depend on a
+   * classifier call for a field it never reads.
+   */
+  needsPeopleVerdict?: boolean;
   log: (line: string) => void;
 }
 
@@ -49,8 +55,9 @@ function lacksPeopleVerdict(cached: CachedClassification, thread: ReviewThread, 
 
 /**
  * Classifies the threads of `prs` that the per-repo cache lacks, holds for an
- * older taxonomy, holds for older replies or holds without a people-only
- * verdict they need, and returns every classification available for them.
+ * older taxonomy, holds for older replies or, with `needsPeopleVerdict`, holds
+ * without a people-only verdict they need, and returns every classification
+ * available for them.
  */
 export async function classifyWithCache(prs: readonly PullRequest[], options: CachedClassifyOptions): Promise<CachedClassifyResult> {
   const cache = await options.cache.loadClassifications();
@@ -58,7 +65,10 @@ export async function classifyWithCache(prs: readonly PullRequest[], options: Ca
   for (const pr of prs) {
     for (const thread of pr.threads) {
       const cached = cache[thread.id];
-      const stale = cached?.taxonomyVersion !== TAXONOMY_VERSION || repliesChanged(cached, thread) || lacksPeopleVerdict(cached, thread, pr.author);
+      const stale =
+        cached?.taxonomyVersion !== TAXONOMY_VERSION ||
+        repliesChanged(cached, thread) ||
+        (options.needsPeopleVerdict === true && lacksPeopleVerdict(cached, thread, pr.author));
       if (options.reclassify || stale) pending.push({ thread, prAuthor: pr.author });
     }
   }

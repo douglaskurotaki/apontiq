@@ -18,7 +18,7 @@ const REPO = { owner: "acme", name: "api" };
 const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 1, graveThemes: [] };
 const REFUSAL = "Não vou aplicar: o limite vem do gateway.";
 
-function openPr(replies: Array<[string, string]>): PullRequestNode {
+function openPr(replies: Array<[string, string, string?]>): PullRequestNode {
   return {
     ...prNode(7, "2026-12-01T00:00:00Z", [threadNode("T_LIMIT", [["bruno", "sem limite"], ...replies])]),
     state: "OPEN",
@@ -73,6 +73,20 @@ describe("cached verdicts and new replies", () => {
       assert.deepEqual(calls, [], "same replies, same verdict: the cache answers");
     });
   });
+
+  it("answers from the cache a thread bots and people both replied to, since status never reads the people-only verdict", async () => {
+    await withCacheDir(async (dir) => {
+      const cache = createCache(dir);
+      const cached = { theme: "sem-teto", newLabel: null, verdict: "recusa" as const, classifier: "old:model", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-11-01T00:00:00.000Z" };
+      await cache.saveClassifications({ T_LIMIT: { ...cached, replies: "2:2026-11-01T00:00:00Z" } });
+
+      const calls: string[][] = [];
+      const pr = openPr([["ana", REFUSAL], ["coderabbitai", "Entendido.", "Bot"]]);
+      const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(pr), classifier: verdictClassifier(calls), cache, log: () => {} });
+      assert.deepEqual(calls, [], "a classifier failure here would keep status from posting a closure the cache already has");
+      assert.equal(report.findings[0]!.state, "recusado");
+    });
+  });
 });
 
 describe("classifyWithCache freshness", () => {
@@ -113,7 +127,7 @@ describe("classifyWithCache freshness", () => {
     });
   });
 
-  it("reclassifies an entry without a people-only verdict only where bots and people both replied", async () => {
+  it("for the scan, reclassifies an entry without a people-only verdict only where bots and people both replied", async () => {
     await withCacheDir(async (dir) => {
       const botReply = () => comment("coderabbitai", "Corrigido.", { authorIsBot: true });
       const mixed = thread([comment("bruno", "sem limite"), comment("ana", "vou verificar"), botReply()]);
@@ -125,7 +139,7 @@ describe("classifyWithCache freshness", () => {
       await cache.saveClassifications(Object.fromEntries(threads.map((item) => [item.id, { ...legacy("ambigua"), replies: repliesFingerprint(item) }])));
 
       const calls: string[][] = [];
-      const options = { classifier: verdictClassifier(calls), cache, batchSize: 30, concurrency: 1, reclassify: false, log: () => {} };
+      const options = { classifier: verdictClassifier(calls), cache, batchSize: 30, concurrency: 1, reclassify: false, needsPeopleVerdict: true, log: () => {} };
       const { classifications } = await classifyWithCache([pullRequest(1, threads)], options);
       assert.deepEqual(calls, [[mixed.id]], "only there can the verdict over people's replies differ from the full one");
       assert.equal(classifications.get(mixed.id)!.peopleVerdict, "ambigua");
