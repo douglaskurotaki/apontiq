@@ -171,7 +171,10 @@ The reviewer scorecard is on the `main` branch and ships in the next npm release
 
 ```bash
 git clone https://github.com/douglaskurotaki/apontiq && cd apontiq && npm ci
-npm run dev -- scan --repo owner/name --since 2026-09-11 --no-classify --json --out owner__name.json
+STUDY="$(mktemp -d)"
+npm run dev -- scan --repo owner/name --since 2026-09-11 --no-classify --json --out "$STUDY/owner__name.json"
 ```
+
+The report goes to a folder outside the clone, so that the raw output never lands in a repository ([ADR-0004](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0004-dados-de-review-fora-do-repositorio.md)).
 
 Each JSON has `closureByKind` (the closure per kind of reviewer) and `reviewerScorecard` (one row per bot, plus the peers and the PR author, with `findings`, `closure`, `resolvedChangedLine`, `resolvedUnchanged` and `changedCode`). The pooled shares are the sum of those counts over the repositories, divided by the sum of threads. "No human reply" comes from the cached PRs (`$APONTIQ_CACHE_DIR/<owner>/<name>/pull-requests/`): a thread whose comments after the first are all from bots, or that has none. "Marked resolved with no reply from any person" is the subset of those threads with `isResolved` set. The median repository takes each repository's share first, then the median of the shares.
