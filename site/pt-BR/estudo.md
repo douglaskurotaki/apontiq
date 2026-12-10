@@ -1,10 +1,10 @@
 # Estudo aberto: o que acontece com os achados de review em repositórios públicos
 
-O Apontiq rodou o próprio `scan`, sem classificador, em 24 repositórios públicos ativos que recebem review de bots, e contou o que aconteceu com cada thread de review até o merge do PR. Esta página traz o método, a lista dos repositórios, os números agregados e como reproduzi-los. O que pode e o que não pode ser publicado está no [ADR-0012](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0012-estudo-aberto.md).
+O Apontiq rodou o próprio `scan`, sem classificador, em 24 repositórios públicos ativos que recebem review de bots, e contou o que tinha acontecido com cada thread de review dos PRs mergeados quando o `scan` rodou. Esta página traz o método, a lista dos repositórios, os números agregados e como reproduzi-los. O que pode e o que não pode ser publicado está no [ADR-0012](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0012-estudo-aberto.md).
 
 ## O que medimos
 
-Para cada PR mergeado criado na janela, o `apontiq scan --no-classify` lê as threads de review (um comentário ancorado numa linha do diff, mais as respostas) e dá a cada thread um estado no merge, só por sinais mecânicos:
+Para cada PR mergeado criado na janela, o `apontiq scan --no-classify` lê as threads de review (um comentário ancorado numa linha do diff, mais as respostas) e dá a cada thread um estado, como o GitHub o mostrava quando o `scan` rodou, só por sinais mecânicos:
 
 | Estado | Sinal |
 |---|---|
@@ -150,7 +150,7 @@ Outras 15 contas de bot abriram 2.740 threads em menos de 3 repositórios. Elas 
 - Os bots abriram 80% das threads de review.
 - 44% das threads de bots foram marcadas como resolvidas sem nenhuma pessoa escrever nada, e 68% não tiveram resposta de pessoa nenhuma. Nas threads de colegas, as fatias são 28% e 42%.
 - Pelo sinal mecânico, 54% das threads de bots mudaram o código, contra 72% das threads de colegas. 25% das threads de bots foram resolvidas com a linha intacta, contra 18% das de colegas.
-- 21% das threads de bots e 10% das de colegas chegaram ao merge ignoradas: nenhuma correção citada, não resolvidas e com a linha intacta.
+- 21% das threads de bots e 10% das de colegas ainda estavam ignoradas quando o `scan` rodou: nenhuma correção citada, não resolvidas e com a linha intacta.
 - Só 14% das threads de bots têm uma resposta que cita o commit da correção. Uma decisão escrita só em palavras, como uma recusa ou uma correção descrita sem commit, depende do classificador e não entra nesta conta.
 
 ## Limites
@@ -160,7 +160,7 @@ Outras 15 contas de bot abriram 2.740 threads em menos de 3 repositórios. Elas 
 - **Sem classificador.** A recusa com motivo (`recusado`), os temas graves e a repetição do mesmo achado por dois revisores dependem do classificador e ficam fora deste estudo. Uma recusa aparece aqui como resolvida ou ignorada.
 - **O que o `scan` lê.** As 100 primeiras threads, os 20 primeiros comentários de cada thread e os 100 últimos commits de cada PR. Só PRs mergeados: um PR fechado sem merge fica de fora.
 - **24 repositórios que usam bots de review.** O universo saiu de PRs que bots revisaram nas duas semanas antes do estudo, então os números descrevem repositórios que usam bots de review, não o código aberto em geral.
-- **90 dias.** Uma janela, lida uma vez. Uma thread resolvida depois do `scan` não aparece.
+- **90 dias, lidos uma vez.** O estado é o que o GitHub mostrava quando o `scan` rodou: uma resposta ou uma resolução feita depois do merge conta, e uma feita depois do `scan` não.
 - **Código aberto público não é time de empresa.** Mantenedores, contribuidores de fora e hábitos de review mudam, e cada repositório configura os bots do seu jeito (caminhos, limiares, plano). A linha de um bot mistura essas configurações.
 - **Repositório grande pesa mais.** As fatias somadas são dominadas pelos repositórios com mais threads. A mediana entre os repositórios aparece ao lado.
 - **A linha de um bot fala do time tanto quanto do bot.** Ela descreve o que esses repositórios fizeram com os achados do bot, não a qualidade do bot.

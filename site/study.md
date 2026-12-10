@@ -1,10 +1,10 @@
 # Open study: what happens to review findings in public repositories
 
-Apontiq ran its own `scan`, without the classifier, on 24 active public repositories that get review from bots, and counted what happened to each review thread by the time its PR was merged. This page has the method, the list of repositories, the aggregate numbers and how to reproduce them. What can be published, and what cannot, is in [ADR-0012](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0012-estudo-aberto.md).
+Apontiq ran its own `scan`, without the classifier, on 24 active public repositories that get review from bots, and counted what had happened to each review thread of the merged PRs when the scan ran. This page has the method, the list of repositories, the aggregate numbers and how to reproduce them. What can be published, and what cannot, is in [ADR-0012](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0012-estudo-aberto.md).
 
 ## What we measured
 
-For each merged PR created in the window, `apontiq scan --no-classify` reads the review threads (a comment anchored to a line of the diff, plus its replies) and gives each thread one state at merge, from mechanical signals only:
+For each merged PR created in the window, `apontiq scan --no-classify` reads the review threads (a comment anchored to a line of the diff, plus its replies) and gives each thread one state, as GitHub showed it when the scan ran, from mechanical signals only:
 
 | State | Signal |
 |---|---|
@@ -150,7 +150,7 @@ Another 15 bot accounts opened 2,740 threads in fewer than 3 repositories. They 
 - Bots opened 80% of the review threads.
 - 44% of the bot threads were marked resolved with no person writing anything, and 68% got no reply from a person at all. For peer threads, the shares are 28% and 42%.
 - By the mechanical signal, 54% of the bot threads changed the code, against 72% of the peer threads. 25% of the bot threads were resolved with the line unchanged, against 18% of the peer threads.
-- 21% of the bot threads and 10% of the peer threads reached the merge ignored: no fix cited, not resolved and the line untouched.
+- 21% of the bot threads and 10% of the peer threads were still ignored when the scan ran: no fix cited, not resolved and the line untouched.
 - Only 14% of the bot threads have a reply that cites the fixing commit. A decision written only in words, such as a refusal or a fix described without a commit, needs the classifier and is not counted here.
 
 ## Limits
@@ -160,7 +160,7 @@ Another 15 bot accounts opened 2,740 threads in fewer than 3 repositories. They 
 - **No classifier.** A refusal with a reason (`recusado`), the severe themes and the repetition of the same finding by two reviewers need the classifier, and are out of this study. A refusal shows up here as resolved or ignored.
 - **What the scan reads.** The first 100 threads, the first 20 comments of each thread and the last 100 commits of each PR. Only merged PRs: a PR closed without merge is out.
 - **24 repositories that use review bots.** The pool came from PRs that bots reviewed in the two weeks before the study, so the numbers describe repositories that use review bots, not open source in general.
-- **90 days.** One window, read once. A thread resolved after the scan is not seen.
+- **90 days, read once.** The state is the one GitHub showed when the scan ran: a reply or a resolution made after the merge counts, and one made after the scan does not.
 - **Public open source is not a company team.** Maintainers, outside contributors and review habits differ, and each repository configures its bots in its own way (paths, thresholds, plan). A bot's row mixes those setups.
 - **Big repositories weigh more.** The pooled shares are dominated by the repositories with the most threads. The median across repositories is shown next to them.
 - **A bot's row is about the team as much as the bot.** It describes what these repositories did with the bot's findings, not how good the bot is.
