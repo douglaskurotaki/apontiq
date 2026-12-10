@@ -4,6 +4,8 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ## [Não lançado]
 
+## [0.1.2] - 2026-12-10
+
 ### Adicionado
 
 - Identidade visual: símbolo (um "a" cuja haste é um check), logo, banners para os temas claro e escuro e prévia social, em `.github/assets/brand/`.
@@ -12,12 +14,13 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`, formulários de issue (bug e sugestão) e template de PR.
 - O log da GitHub Action começa com a versão do Apontiq que rodou e o caminho da fonte.
 - Placar dos revisores no diagnóstico do `scan` (markdown e campo `reviewerScorecard` no `--json`): uma linha por bot, pelo login, e as pessoas agrupadas em colegas e autor do PR, sem nome, com a fatia de cada fechamento, o resolvido sem registro separado entre linha alterada e sem mudança, a coluna "mudou o código" e, com classificador, a fatia em tema grave e a de graves ignorados. Resposta de bot não conta como resposta de ninguém.
+- Quando o `claude -p` ou o `codex exec` falha por autenticação (sem login, login não lido, sessão expirada, chave de API pedida), o `scan` e o `status` param no primeiro lote com uma mensagem que diz a causa e o próximo passo (`claude` ou `codex login`, ou `--no-classify`). Os outros erros de lote seguem como antes.
 
 ### Mudado
 
 - README só com o essencial: o que é, como funciona, instalação, começo rápido, comandos, configuração, dados e privacidade e roadmap. A referência completa foi para o site.
 - `package.json`: `description` nova, `homepage` no site de documentação e `author` com URL.
-- Os exemplos da GitHub Action no README e no site usam a tag da versão (`@v0.1.1`) em vez de `@main`. O site mostra como fixar pelo SHA do commit e como vai funcionar a tag `v1`.
+- Os exemplos da GitHub Action no README e no site usam a tag da versão (`@v0.1.2`) em vez de `@main`. O site mostra como fixar pelo SHA do commit e como vai funcionar a tag `v1`.
 - A GitHub Action fixa pelo SHA completo as actions que usa por dentro (`actions/setup-node` e `actions/cache`).
 - O site de documentação fica em inglês na raiz e em pt-BR em `/pt-BR/`, com seletor de idioma em cada página. Os endereços antigos (`/comandos/scan`, `/guia/comecar`) levam à página em pt-BR.
 - O README e a `description` do pacote no npm passam para inglês. O README em pt-BR fica em `README.pt-BR.md`, e cada um tem um link para o outro no topo.
@@ -62,6 +65,7 @@ Primeira versão no npm: `npm install -g apontiq`. Licença MIT. Publicada da m�
 - O portão do `apontiq/fechamento` falha fechado: o `status`, o `resolve` e o `reply` leem todas as páginas de threads, de comentários de cada thread e de commits do PR (um "Corrigido em <sha>" no 21º comentário ou o SHA de um commit antigo passam a contar). Com classificador, `status --post` publica `failure` quando alguma thread ficou sem tema (lote que falhou, id que o modelo pulou), diz quantas na descrição e sai com código 1. O `scan` mantém os cortes por PR e avisa no relatório quantos PRs tinham mais threads, comentários ou commits do que ele lê.
 - `apontiq reply` avisa e para quando a thread já está corrigida ou recusada; `--force` responde mesmo assim, e o `--dry-run` mostra o aviso. Thread resolvida ou desatualizada sem registro passa sem `--force`: a resposta é o registro que falta, e o push da correção desatualiza a thread antes do `reply --sha`. No brief do `resolve`, a thread duplicata leva "duplicata de `<id>`".
 
-[Não lançado]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.1...HEAD
+[Não lançado]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/douglaskurotaki/apontiq/releases/tag/v0.1.0
