@@ -55,7 +55,13 @@ export function childEnv(env: NodeJS.ProcessEnv, keep?: ModelCli): NodeJS.Proces
 
 /** Whether `env` gives `cli` something to authenticate with in place of the subscription login. */
 export function hasApiCredential(env: NodeJS.ProcessEnv, cli: ModelCli): boolean {
-  const value = (key: string) => env[key]?.trim() ?? "";
-  const switchedOn = (key: string) => value(key) !== "" && !/^(0|false|no|off)$/i.test(value(key));
-  return KEYS[cli].some((key) => value(key) !== "") || (cli === "claude" && CLAUDE_CLOUD_SWITCHES.some(switchedOn));
+  return KEYS[cli].some((key) => (env[key]?.trim() ?? "") !== "") || (cli === "claude" && activeCloudSwitch(env) !== undefined);
+}
+
+/** The Claude Code cloud switch turned on in `env`, if any: it takes precedence over every key. */
+export function activeCloudSwitch(env: NodeJS.ProcessEnv): string | undefined {
+  return CLAUDE_CLOUD_SWITCHES.find((key) => {
+    const value = env[key]?.trim() ?? "";
+    return value !== "" && !/^(0|false|no|off)$/i.test(value);
+  });
 }

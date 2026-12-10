@@ -1,4 +1,5 @@
 import { tmpdir } from "node:os";
+import { activeCloudSwitch } from "../child-env.ts";
 import { CONFIG_FILE, parseConfigText } from "../config.ts";
 import { parseRepoSlug } from "../github/repo.ts";
 import type { Rest } from "../github/rest.ts";
@@ -138,7 +139,11 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
   if (fromFork) {
     deps.log("PR vindo de um fork: sem secrets e com token somente leitura, o apontiq/fechamento não é publicado. O fechamento aparece só neste log.");
   } else if (hasApiKey) {
-    deps.log(`Classificação pela chave de API (anthropic-api-key)${hasToken ? "; o claude-code-oauth-token fica sem uso" : ""}.`);
+    const cloud = activeCloudSwitch(env);
+    const unused = hasToken ? "; o claude-code-oauth-token fica sem uso" : "";
+    deps.log(cloud
+      ? `Classificação pela conta de nuvem do ${cloud}, que o Claude Code põe na frente da anthropic-api-key${unused}.`
+      : `Classificação pela chave de API (anthropic-api-key)${unused}.`);
   } else if (!hasToken) {
     deps.log("Sem anthropic-api-key nem claude-code-oauth-token: rodando com --no-classify. Os graves não são detectados sem classificação, salvo pela severidade que o bot escreveu; o status traz só as contagens do fechamento mecânico.");
   }

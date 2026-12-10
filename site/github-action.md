@@ -75,7 +75,7 @@ From 1.0 on, the `v1` tag will follow the latest 1.x.y version: with `@v1`, the 
 
 | Input | Default | What it does |
 |---|---|---|
-| `anthropic-api-key` | — | Claude API key, for a team repository. With it, new threads are classified by `claude -p` with `--classifier-auth api-key`, billed to the key's account. It wins over `claude-code-oauth-token` |
+| `anthropic-api-key` | — | Claude API key, for a team repository. With it, new threads are classified by `claude -p` with `--classifier-auth api-key`, billed to the key's account, unless the job env turns on `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY`, which Claude Code puts ahead of the key (the log names the variable). It wins over `claude-code-oauth-token` |
 | `claude-code-oauth-token` | — | Claude Code subscription token, for a personal repository. With it, new threads are classified by `claude -p` on that subscription. Without it or the key, the Action runs with `--no-classify` |
 | `model` | `haiku` | Model used for classification |
 | `github-token` | <code v-pre>${{ github.token }}</code> | Token that posts the status |

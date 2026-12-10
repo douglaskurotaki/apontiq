@@ -54,6 +54,20 @@ describe("runAction", () => {
     }
   });
 
+  it("names the cloud switch, not the key, when the job env puts a cloud provider ahead of the API key", async () => {
+    for (const [name, value] of [["CLAUDE_CODE_USE_BEDROCK", "1"], ["CLAUDE_CODE_USE_VERTEX", "true"]]) {
+      const { calls, logs, deps } = harness();
+      await runAction({ ...BASE_ENV, ANTHROPIC_API_KEY: "sk-ant-api03-x", [name!]: value }, deps);
+      assert.deepEqual(calls[0]!.slice(-4, -2), ["--classifier-auth", "api-key"]);
+      const log = logs.join("\n");
+      assert.match(log, new RegExp(`Classificação pela conta de nuvem do ${name}, que o Claude Code põe na frente da anthropic-api-key`));
+      assert.doesNotMatch(log, /Classificação pela chave de API/);
+    }
+    const { logs, deps } = harness();
+    await runAction({ ...BASE_ENV, ANTHROPIC_API_KEY: "sk-ant-api03-x", CLAUDE_CODE_USE_BEDROCK: "0" }, deps);
+    assert.match(logs.join("\n"), /Classificação pela chave de API \(anthropic-api-key\)/);
+  });
+
   it("falls back to --no-classify and says graves are not detected when neither credential is set", async () => {
     for (const token of [undefined, "", "  "]) {
       const { calls, logs, deps } = harness();

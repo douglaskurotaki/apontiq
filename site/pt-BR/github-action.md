@@ -75,7 +75,7 @@ A partir da 1.0, a tag `v1` vai acompanhar a última versão 1.x.y: com `@v1`, o
 
 | Entrada | Padrão | O que faz |
 |---|---|---|
-| `anthropic-api-key` | — | Chave da Claude API, para repositório de time. Com ela, as threads novas são classificadas pelo `claude -p` com `--classifier-auth api-key`, cobradas na conta da chave. Vence o `claude-code-oauth-token` |
+| `anthropic-api-key` | — | Chave da Claude API, para repositório de time. Com ela, as threads novas são classificadas pelo `claude -p` com `--classifier-auth api-key`, cobradas na conta da chave, a não ser que o ambiente do job ligue o `CLAUDE_CODE_USE_BEDROCK`, o `CLAUDE_CODE_USE_VERTEX` ou o `CLAUDE_CODE_USE_FOUNDRY`, que o Claude Code põe na frente da chave (o log diz qual). Vence o `claude-code-oauth-token` |
 | `claude-code-oauth-token` | — | Token da assinatura do Claude Code, para repositório pessoal. Com ele, as threads novas são classificadas pelo `claude -p` nessa assinatura. Sem ele nem a chave, a Action roda com `--no-classify` |
 | `model` | `haiku` | Modelo usado na classificação |
 | `github-token` | <code v-pre>${{ github.token }}</code> | Token que publica o status |
