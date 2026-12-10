@@ -45,9 +45,9 @@ export interface ReplyResult {
 }
 
 /** The thread's state as `status` would show it, from mechanical signals plus whatever the cache already has. */
-async function statusOf(pr: PullRequest, repo: string, threadId: string, cache: Cache | undefined) {
+async function statusOf(pr: PullRequest, repo: string, threadId: string, cache: Cache | undefined, language: Language) {
   const classifications: Map<string, Classification> = cache
-    ? (await classifyWithCache([pr], { classifier: null, cache, batchSize: 1, concurrency: 1, reclassify: false, log: () => {}, language: "pt-BR" })).classifications
+    ? (await classifyWithCache([pr], { classifier: null, cache, batchSize: 1, concurrency: 1, reclassify: false, log: () => {}, language })).classifications
     : new Map();
   const report = buildStatusReport({ repo, pr, classifications, classifiers: [] });
   return report.findings.find((finding) => finding.threadId === threadId)!;
@@ -79,7 +79,7 @@ export async function runReply(options: ReplyOptions, deps: ReplyDeps): Promise<
   const { thread } = lookup;
   const body = replyBody(decision, language, options.message);
   const findingId = findingShortId(thread.id);
-  const warnings = replyWarnings(await statusOf(pr, repo, thread.id, deps.cache), language);
+  const warnings = replyWarnings(await statusOf(pr, repo, thread.id, deps.cache, language), language);
   const warning = warnings.join(" ");
   if (shaWarning) deps.log(shaWarning);
   if (options.dryRun) {
