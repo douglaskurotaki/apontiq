@@ -46,7 +46,7 @@ After the closure come the ignored severe findings, the reviewer scorecard, the 
 | `--batch-size <n>` | `30` | Threads per classifier call |
 | `--concurrency <n>` | `2` | Calls in parallel |
 | `--reclassify` | — | Classifies again what is already in the cache |
-| `--no-classify` | — | Does not call the classifier; shows only the closure and the reviewer scorecard |
+| `--no-classify` | — | Does not call the classifier; uses only the themes already in the cache |
 | `--json` | — | Report in JSON |
 | `--out <arquivo>` | stdout | Writes the report to a file |
 
@@ -95,7 +95,7 @@ Quanto cada revisor é ouvido. Cada bot tem uma linha, pelo login; as pessoas fi
 - **Closure shares.** They add up to 100% per row: `Corrigido`, `Recusado`, the two halves of resolved without a record, `Alterado sem registro` and `Ignorado`. `Mudou o código` (changed the code) adds up fixed, resolved with the line changed and changed without a record. It is a signal, not proof: the line may have changed for another reason.
 - **Resolved, split in two.** `Resolvido, linha alterada` (resolved, line changed) is a resolved thread that is also outdated: a likely fix. `Resolvido, sem mudança` (resolved, unchanged) is a resolved thread whose line was left as it was: a likely dismissal. It is the strongest mechanical sign of a noisy bot. When a person replied, a cited commit and then the classifier's verdict decide first, so an `aceite` or `recusa` moves the thread to `Corrigido` or `Recusado`.
 - **Bot replies do not count.** A reply written by a bot, the reviewer itself or another one, is nobody's answer: a thread that only bots replied to is decided by the resolved and outdated flags. That is why a bot's shares can differ from the `Bot` row of the closure table, which still reads bot replies through the classifier's verdict.
-- **With the classifier.** `Tema grave` (severe theme) is the share of the reviewer's classified findings that fall in a severe theme, and `Graves ignorados` (severe ignored) is the share of those that reached the merge with no decision. Without classification (`--no-classify`), these two columns are left out, and a line under the table says they depend on the classifier.
+- **With the classifier.** `Tema grave` (severe theme) is the share of the reviewer's classified findings that fall in a severe theme, and `Graves ignorados` (severe ignored) is the share of those that reached the merge with no decision. `--no-classify` does not call the classifier but still reads the themes an earlier run left in the cache, so the two columns show up whenever some finding has a theme. With no finding classified, they are left out, and a line under the table says they depend on the classifier.
 
 In the `--json`, the `reviewerScorecard` field has one entry per row, with counts instead of shares: `reviewer` (the bot's login, or `null` for the people groups), `kind` (`bot`, `peer` or `self`), `findings`, `prs`, `closure` (the count per state, without bot replies, and `total`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave` and `graveIgnored`.
 

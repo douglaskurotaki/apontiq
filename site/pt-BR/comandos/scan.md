@@ -46,7 +46,7 @@ Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o
 | `--batch-size <n>` | `30` | Threads por chamada ao classificador |
 | `--concurrency <n>` | `2` | Chamadas em paralelo |
 | `--reclassify` | — | Classifica de novo o que já está no cache |
-| `--no-classify` | — | Não chama o classificador; mostra só o fechamento e o Placar dos revisores |
+| `--no-classify` | — | Não chama o classificador; usa só os temas que já estão no cache |
 | `--json` | — | Relatório em JSON |
 | `--out <arquivo>` | stdout | Grava o relatório num arquivo |
 
@@ -95,7 +95,7 @@ Quanto cada revisor é ouvido. Cada bot tem uma linha, pelo login; as pessoas fi
 - **Fatias do fechamento.** Somam 100% por linha: corrigido, recusado, as duas metades do resolvido sem registro, alterado sem registro e ignorado. **Mudou o código** soma corrigido, resolvido com a linha alterada e alterado sem registro. É um sinal, não prova: a linha pode ter mudado por outro motivo.
 - **Resolvido, dividido em dois.** *Resolvido, linha alterada* é a thread resolvida que também está desatualizada: provável correção. *Resolvido, sem mudança* é a thread resolvida com a linha intacta: provável dispensa. É o sinal mecânico mais forte de ruído de um bot. Quando uma pessoa respondeu, decidem antes o commit citado e depois o veredito do classificador: um `aceite` ou uma `recusa` levam a thread para corrigido ou recusado.
 - **Resposta de bot não conta.** A resposta escrita por um bot, o próprio revisor ou outro, não é resposta de ninguém: a thread que só bots responderam fica com as flags resolvida e desatualizada. Por isso as fatias de um bot podem diferir da linha Bot do fechamento, que ainda lê as respostas de bot pelo veredito do classificador.
-- **Com classificador.** *Tema grave* é a fatia dos achados classificados do revisor que caiu em tema grave, e *Graves ignorados*, a fatia desses que chegou ao merge sem decisão. Sem classificação (`--no-classify`), essas duas colunas somem, e uma linha abaixo da tabela diz que elas dependem do classificador.
+- **Com classificador.** *Tema grave* é a fatia dos achados classificados do revisor que caiu em tema grave, e *Graves ignorados*, a fatia desses que chegou ao merge sem decisão. O `--no-classify` não chama o classificador, mas ainda lê os temas que uma execução anterior deixou no cache, então as duas colunas aparecem sempre que algum achado tem tema. Sem nenhum achado classificado, elas somem, e uma linha abaixo da tabela diz que dependem do classificador.
 
 No `--json`, o campo `reviewerScorecard` traz uma entrada por linha, com contagens em vez de fatias: `reviewer` (o login do bot, ou `null` nos grupos de pessoas), `kind` (`bot`, `peer` ou `self`), `findings`, `prs`, `closure` (a contagem por estado, sem as respostas de bots, e `total`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave` e `graveIgnored`.
 
