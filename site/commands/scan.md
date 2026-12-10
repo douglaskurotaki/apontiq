@@ -10,6 +10,7 @@ apontiq scan --repo dono/nome --max-prs 100 --model haiku
 apontiq scan --classifier codex       # classifies with Codex instead of Claude
 apontiq scan --classifier-auth api-key   # bills the API key in the environment, not the subscription
 apontiq scan --no-classify            # closure only, without calling the classifier
+apontiq scan --refresh                # ignores the cached PRs and reads the window again
 ```
 
 ```
@@ -33,7 +34,7 @@ Estado de cada achado no merge. **Ignorado**: nenhuma resposta com decisão, thr
 …
 ```
 
-After the closure come the ignored severe findings, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report is in Portuguese; the [output glossary](/commands/#output-glossary) translates its section names and states.
+After the closure come the ignored severe findings, the reviewer scorecard, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report is in Portuguese; the [output glossary](/commands/#output-glossary) translates its section names and states.
 
 ## Options
 
@@ -41,14 +42,15 @@ After the closure come the ignored severe findings, the themes, the predicted re
 |---|---|---|
 | `--repo <dono/nome>` | `origin` remote | Repository to analyze |
 | `--since <janela>` | `6m` | `90d`, `6w`, `6m`, `1y` or `AAAA-MM-DD` |
-| `--max-prs <n>` | all | Limits the PRs read, from newest to oldest |
+| `--max-prs <n>` | all | Uses only the n newest PRs of the window |
+| `--refresh` | — | Ignores the cached PRs and reads the window again from GitHub (see [Cache and resuming](#cache-and-resuming)) |
 | `--classifier <nome>` | `claude` | `claude` (`claude -p`) or `codex` (`codex exec`) |
 | `--model <modelo>` | `sonnet` with claude; Codex's own default with codex | Classifier model (`haiku`, `sonnet`, `opus`… for Claude) |
 | `--classifier-auth <modo>` | `subscription` | `subscription` or `api-key`: with `api-key`, the classifier uses the API key or cloud account in the environment (see [Classifying with an API key](/guide/privacy#api-key-mode)) |
 | `--batch-size <n>` | `30` | Threads per classifier call |
 | `--concurrency <n>` | `2` | Calls in parallel |
 | `--reclassify` | — | Classifies again what is already in the cache |
-| `--no-classify` | — | Does not call the classifier; shows only the closure |
+| `--no-classify` | — | Does not call the classifier; uses only the themes already in the cache |
 | `--json` | — | Report in JSON |
 | `--out <arquivo>` | stdout | Writes the report to a file |
 
@@ -65,6 +67,40 @@ apontiq: O classificador não conseguiu entrar: claude -p sem login válido (Not
 ```
 
 With Codex the next step is `codex login`. With `--classifier-auth api-key`, the message says the CLI rejected the credential in the environment and points at the key (`ANTHROPIC_API_KEY`, or `CODEX_API_KEY`/`OPENAI_API_KEY`) instead of the login; with no credential at all, the scan stops before reading GitHub (see [Classifying with an API key](/guide/privacy#api-key-mode)). The command exits with code 1. What earlier batches already classified stays in the cache. Any other batch error keeps the usual behavior: a later batch that fails is skipped, the log says which one, and the next run tries it again.
+
+## Cache and resuming {#cache-and-resuming}
+
+`scan` saves the merged PRs it reads to the [local cache](/guide/privacy#what-stays-in-the-local-cache) after each page of 20, so it never loses what it already read.
+
+- **Next runs.** A new `scan` starts from the cache and asks GitHub only for what is missing: the PRs merged or updated since the previous scan, by update date, so a PR opened before the last scan and merged after it shows up too; and, when the window goes further back than the cache, the older PRs.
+- **API rate limit.** When GitHub refuses a request for the rate limit, `scan` stops with exit code 1, says how many PRs are already in the cache and when the limit resets (local time), and running the same command again picks up where it stopped. It does not wait for the limit by itself.
+- **What the cache does not see.** Each PR stays as it was read. A late reply or a thread resolved after the merge only comes in if GitHub moved the PR's update date. `--refresh` ignores the cached PRs and reads the whole window again; the classifications stay in the cache.
+
+```bash
+apontiq scan --repo dono/nome --since 60d --no-classify
+```
+
+The log is in Portuguese. Here the rate limit stops the scan after 340 PRs ("GitHub refused the request for the API rate limit. 340 PRs of dono/nome are already in the cache. The limit resets at 15:42. After that, run the same command again: the scan continues where it stopped."):
+
+```
+Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
+  20 PRs lidos (mais antigo: 2026-12-04)
+  …
+  340 PRs lidos (mais antigo: 2026-11-02)
+apontiq: O GitHub recusou a consulta por limite da API. 340 PRs de dono/nome já estão no cache. O limite volta às 15:42. Depois disso, rode o mesmo comando de novo: o scan continua de onde parou.
+```
+
+The same command, after 15:42 ("340 PRs of the window are already in the cache; the scan only fetches what changed or is missing"):
+
+```
+Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
+  340 PRs da janela já estão no cache; o scan busca só o que mudou ou faltou.
+  3 PRs lidos (mergeados ou atualizados desde o último scan)
+  23 PRs lidos (mais antigo: 2026-10-30)
+  …
+```
+
+If a `scan --refresh` stops at the rate limit, the message says how to resume. Once it has saved a page of the new reading, run it again without `--refresh`: with the flag, it would start over from the newest PR. If it stopped before saving any page, run it again with `--refresh`: without the flag, the scan would resume from the old cache and skip the re-read.
 
 ## What the report shows
 
@@ -85,6 +121,33 @@ A SHA closes the finding only when it comes from someone who can vouch for the f
 ### Ignored severe findings
 
 These are the themes of authorization/tenant, secrets or sensitive data, broken contract, race/lock, transaction/side effect, nil/edge case and input validation. The report links each PR where one of them was ignored.
+
+### Reviewer scorecard
+
+How much each reviewer is listened to, in your team's own history. Each bot gets a row, by login. People are grouped into two rows, peers (`Colegas`) and the PR author (`Autor do PR (self-review)`), and never named: the scorecard compares reviewers, it does not rate people. Rows are sorted by number of findings.
+
+```
+## Placar dos revisores
+
+Quanto cada revisor é ouvido. Cada bot tem uma linha, pelo login; as pessoas ficam em dois grupos, colegas e autor do PR, sem nome. Respostas de bots, do próprio revisor ou de outro, não contam como resposta de ninguém, por isso as fatias de um bot podem diferir da linha Bot do Fechamento.
+
+**Resolvido, linha alterada**: thread resolvida e com a linha já mudada, provável correção. **Resolvido, sem mudança**: resolvida com a linha intacta, provável dispensa. **Mudou o código** soma corrigido, resolvido com a linha alterada e alterado sem registro: é um sinal, não prova, porque a linha pode ter mudado por outro motivo. **Tema grave**: fatia dos achados classificados que caiu em tema grave. **Graves ignorados**: fatia dos graves que chegou ao merge sem decisão.
+
+| Revisor | Achados | PRs | Corrigido | Recusado | Resolvido, linha alterada | Resolvido, sem mudança | Alterado sem registro | Ignorado | Mudou o código | Tema grave | Graves ignorados |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `coderabbitai[bot]` | 120 | 48 | 10% | 5% | 18% | 15% | 25% | 27% | 53% | 22% | 35% |
+| Colegas | 96 | 40 | 43% | 11% | 9,4% | 5,2% | 18% | 14% | 70% | 16% | 13% |
+| `copilot-pull-request-reviewer[bot]` | 50 | 31 | 4% | 0% | 6% | 28% | 18% | 44% | 28% | 14% | 71% |
+| Autor do PR (self-review) | 23 | 15 | 26% | 4,3% | 8,7% | 4,3% | 39% | 17% | 74% | 13% | 33% |
+```
+
+- **Findings and PRs.** `Achados` counts the threads the reviewer opened, and `PRs` the merged PRs where they opened at least one.
+- **Closure shares.** They add up to 100% per row: `Corrigido`, `Recusado`, the two halves of resolved without a record, `Alterado sem registro` and `Ignorado`. `Mudou o código` (changed the code) adds up fixed, resolved with the line changed and changed without a record. It is a signal, not proof: the line may have changed for another reason.
+- **Resolved, split in two.** `Resolvido, linha alterada` (resolved, line changed) is a resolved thread that is also outdated: a likely fix. `Resolvido, sem mudança` (resolved, unchanged) is a resolved thread whose line was left as it was: a likely dismissal. It is the strongest mechanical sign of a noisy bot. When a person replied, a cited commit and then the classifier's verdict decide first, so an `aceite` or `recusa` moves the thread to `Corrigido` or `Recusado`.
+- **Bot replies do not count.** A reply written by a bot, the reviewer itself or another one, is nobody's answer: a thread that only bots replied to is decided by the resolved and outdated flags. That is why a bot's shares can differ from the `Bot` row of the closure table, which still reads bot replies through the classifier's verdict.
+- **With the classifier.** `Tema grave` (severe theme) is the share of the reviewer's classified findings that fall in a severe theme, and `Graves ignorados` (severe ignored) is the share of those that reached the merge with no decision. `--no-classify` does not call the classifier but still reads the themes an earlier run left in the cache, so the two columns show up whenever some finding has a theme. With no finding classified, they are left out, and a line under the table says they depend on the classifier.
+
+In the `--json`, the `reviewerScorecard` field has one entry per row, with counts instead of shares: `reviewer` (the bot's login, or `null` for the people groups), `kind` (`bot`, `peer` or `self`), `findings`, `prs`, `closure` (the count per state, without bot replies, and `total`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave` and `graveIgnored`.
 
 ### Themes
 

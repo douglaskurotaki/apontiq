@@ -8,6 +8,9 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 - Classificação por chave de API, por opção explícita: `"classifier": { "auth": "api-key" }` no `.apontiq.json` ou `--classifier-auth api-key` no `scan`, no `status` e no `resolve`. O classificador usa a `ANTHROPIC_API_KEY` ou a conta do Bedrock, do Vertex ou do Foundry do ambiente (no Codex, `CODEX_API_KEY` ou `OPENAI_API_KEY`), e o comando para antes de qualquer chamada quando não há credencial. O padrão continua a assinatura, e o agente do `--run` nunca recebe a chave (ADR-0010).
 - A GitHub Action aceita o input `anthropic-api-key`, recomendado para repositório de time, como alternativa ao `claude-code-oauth-token`, que fica para o repositório pessoal.
+- Placar dos revisores no diagnóstico do `scan` (markdown e campo `reviewerScorecard` no `--json`): uma linha por bot, pelo login, e as pessoas agrupadas em colegas e autor do PR, sem nome, com a fatia de cada fechamento, o resolvido sem registro separado entre linha alterada e sem mudança, a coluna "mudou o código" e, com classificador, a fatia em tema grave e a de graves ignorados. Resposta de bot não conta como resposta de ninguém.
+- Quando o `claude -p` ou o `codex exec` falha por autenticação (sem login, login não lido, sessão expirada, chave de API pedida), o `scan` e o `status` param no primeiro lote com uma mensagem que diz a causa e o próximo passo (`claude` ou `codex login`, ou `--no-classify`). Os outros erros de lote seguem como antes.
+- `scan`: os PRs lidos vão para o cache a cada página, e o `scan` seguinte pede ao GitHub só os PRs mergeados ou atualizados depois do anterior e os que ainda faltam na janela. `--refresh` ignora os PRs do cache e lê a janela de novo.
 
 ### Mudado
 
@@ -24,7 +27,6 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 - GIF de demonstração no README, gravado com o VHS a partir de `.github/assets/demo.tape`, com dados inventados e sem rede.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`, formulários de issue (bug e sugestão) e template de PR.
 - O log da GitHub Action começa com a versão do Apontiq que rodou e o caminho da fonte.
-- Quando o `claude -p` ou o `codex exec` falha por autenticação (sem login, login não lido, sessão expirada, chave de API pedida), o `scan` e o `status` param no primeiro lote com uma mensagem que diz a causa e o próximo passo (`claude` ou `codex login`, ou `--no-classify`). Os outros erros de lote seguem como antes.
 
 ### Mudado
 
@@ -35,9 +37,12 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 - O site de documentação fica em inglês na raiz e em pt-BR em `/pt-BR/`, com seletor de idioma em cada página. Os endereços antigos (`/comandos/scan`, `/guia/comecar`) levam à página em pt-BR.
 - O README e a `description` do pacote no npm passam para inglês. O README em pt-BR fica em `README.pt-BR.md`, e cada um tem um link para o outro no topo.
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` (o texto oficial do Contributor Covenant 2.1) e os formulários de issue passam para inglês. Issues e PRs podem ser escritos em inglês ou em português.
+- O cache de PRs do `scan` passa do arquivo único `pull-requests.json` para um arquivo por PR em `pull-requests/`. O primeiro `scan` desta versão lê a janela de novo e apaga o arquivo antigo; até lá, o `preflight` continua lendo o antigo.
+- O `--max-prs` do `scan` usa os n PRs mais novos da janela, do cache ou do GitHub; num cache vazio, o `scan` lê páginas inteiras de 20 PRs até cobri-los.
 
 ### Corrigido
 
+- No limite da API do GitHub, o `scan` para dizendo quantos PRs já estão no cache e a que horas o limite volta, e rodar o mesmo comando de novo continua de onde parou. Antes, ele saía com a mensagem do GitHub em inglês, sem a hora, e perdia tudo o que tinha lido. Os outros comandos também dizem a que horas o limite volta.
 - O aviso de caminhos sensíveis do `--run` passa a ver os arquivos ignorados pelo git dentro de `.github/`, `.husky/`, `.claude/` e `.codex/`, como o `.claude/settings.local.json` e os hooks do husky em `.husky/_/`, e os hooks do git (`.git/hooks/`, ou a pasta do `core.hooksPath`), inclusive um hook que só ganhou permissão de execução.
 - O texto de comentário que vai ao modelo e o cabeçalho de onde sai a severidade do bot perdem os comentários HTML até não sobrar nenhum. Antes, um comentário montado com pedaços de outro (`<!-<!-- x -->- y -->`) sobrava depois da limpeza.
 

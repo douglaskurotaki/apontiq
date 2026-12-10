@@ -10,6 +10,7 @@ apontiq scan --repo dono/nome --max-prs 100 --model haiku
 apontiq scan --classifier codex       # classifica pelo Codex em vez do Claude
 apontiq scan --classifier-auth api-key   # cobra na chave de API do ambiente, não na assinatura
 apontiq scan --no-classify            # só o fechamento, sem chamar o classificador
+apontiq scan --refresh                # ignora os PRs do cache e lê a janela de novo
 ```
 
 ```
@@ -33,7 +34,7 @@ Estado de cada achado no merge. **Ignorado**: nenhuma resposta com decisão, thr
 …
 ```
 
-Depois do fechamento vêm os achados graves ignorados, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)).
+Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)).
 
 ## Opções
 
@@ -41,14 +42,15 @@ Depois do fechamento vêm os achados graves ignorados, os temas, o review previs
 |---|---|---|
 | `--repo <dono/nome>` | remote `origin` | Repositório analisado |
 | `--since <janela>` | `6m` | `90d`, `6w`, `6m`, `1y` ou `AAAA-MM-DD` |
-| `--max-prs <n>` | todos | Limita os PRs lidos, dos mais novos para os mais antigos |
+| `--max-prs <n>` | todos | Usa só os n PRs mais novos da janela |
+| `--refresh` | — | Ignora os PRs do cache e lê a janela de novo no GitHub (veja [Cache e retomada](#cache-e-retomada)) |
 | `--classifier <nome>` | `claude` | `claude` (`claude -p`) ou `codex` (`codex exec`) |
 | `--model <modelo>` | `sonnet` no claude; o do próprio codex no codex | Modelo do classificador (`haiku`, `sonnet`, `opus`… no Claude) |
 | `--classifier-auth <modo>` | `subscription` | `subscription` ou `api-key`: com `api-key`, o classificador usa a chave de API ou a conta de nuvem do ambiente (veja [Classificar com chave de API](/pt-BR/guia/privacidade#modo-api-key)) |
 | `--batch-size <n>` | `30` | Threads por chamada ao classificador |
 | `--concurrency <n>` | `2` | Chamadas em paralelo |
 | `--reclassify` | — | Classifica de novo o que já está no cache |
-| `--no-classify` | — | Não chama o classificador; mostra só o fechamento |
+| `--no-classify` | — | Não chama o classificador; usa só os temas que já estão no cache |
 | `--json` | — | Relatório em JSON |
 | `--out <arquivo>` | stdout | Grava o relatório num arquivo |
 
@@ -65,6 +67,40 @@ apontiq: O classificador não conseguiu entrar: claude -p sem login válido (Not
 ```
 
 No Codex, o próximo passo é `codex login`. Com `--classifier-auth api-key`, a mensagem diz que a CLI recusou a credencial do ambiente e aponta a chave (`ANTHROPIC_API_KEY`, ou `CODEX_API_KEY`/`OPENAI_API_KEY`) em vez do login; sem credencial nenhuma, o scan para antes de ler o GitHub (veja [Classificar com chave de API](/pt-BR/guia/privacidade#modo-api-key)). O comando sai com código 1. O que os lotes anteriores já classificaram fica no cache. Qualquer outro erro de lote segue como sempre: um lote posterior que falha é pulado, o log diz qual, e a próxima execução tenta de novo.
+
+## Cache e retomada
+
+O `scan` grava no [cache local](/pt-BR/guia/privacidade#o-que-fica-em-cache-local) os PRs mergeados que lê, a cada página de 20, então nunca perde o que já leu.
+
+- **Execuções seguintes.** Um `scan` novo parte do cache e pede ao GitHub só o que falta: os PRs mergeados ou atualizados depois do scan anterior, pela data de atualização, então um PR aberto antes do último scan e mergeado depois também entra; e, quando a janela vai mais para trás que o cache, os PRs mais antigos.
+- **Limite da API.** Quando o GitHub recusa uma consulta por limite de taxa, o `scan` para com código de saída 1, diz quantos PRs já estão no cache e a que horas o limite volta (no horário local), e rodar o mesmo comando de novo continua de onde parou. Ele não espera o limite sozinho.
+- **O que o cache não vê.** Cada PR fica como foi lido. Uma resposta tardia ou uma thread resolvida depois do merge só entra se o GitHub mudar a data de atualização do PR. O `--refresh` ignora os PRs do cache e lê a janela inteira de novo; as classificações continuam no cache.
+
+```bash
+apontiq scan --repo dono/nome --since 60d --no-classify
+```
+
+Aqui o limite da API para o scan depois de 340 PRs:
+
+```
+Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
+  20 PRs lidos (mais antigo: 2026-12-04)
+  …
+  340 PRs lidos (mais antigo: 2026-11-02)
+apontiq: O GitHub recusou a consulta por limite da API. 340 PRs de dono/nome já estão no cache. O limite volta às 15:42. Depois disso, rode o mesmo comando de novo: o scan continua de onde parou.
+```
+
+O mesmo comando, depois das 15:42:
+
+```
+Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
+  340 PRs da janela já estão no cache; o scan busca só o que mudou ou faltou.
+  3 PRs lidos (mergeados ou atualizados desde o último scan)
+  23 PRs lidos (mais antigo: 2026-10-30)
+  …
+```
+
+Se um `scan --refresh` parar no limite, a mensagem diz como retomar. Depois de salvar uma página da nova leitura, rode de novo sem o `--refresh`: com ele, o scan recomeçaria do PR mais novo. Se parou antes de salvar qualquer página, rode de novo com o `--refresh`: sem ele, o scan retomaria do cache antigo e pularia a releitura.
 
 ## O que o relatório mostra
 
@@ -85,6 +121,33 @@ O SHA só fecha o achado quando vem de quem pode afirmar a correção ([ADR-0008
 ### Achados graves ignorados
 
 São os temas de autorização/tenant, segredo ou dado sensível, quebra de contrato, corrida/lock, transação/efeito colateral, nil/caso de borda e validação de entrada. O relatório traz o link de cada PR onde algum deles foi ignorado.
+
+### Placar dos revisores
+
+Quanto cada revisor é ouvido, no histórico do próprio time. Cada bot tem uma linha, pelo login. As pessoas ficam em duas linhas, colegas e autor do PR, sem nome: o placar compara revisores, não avalia pessoas. As linhas vêm na ordem do número de achados.
+
+```
+## Placar dos revisores
+
+Quanto cada revisor é ouvido. Cada bot tem uma linha, pelo login; as pessoas ficam em dois grupos, colegas e autor do PR, sem nome. Respostas de bots, do próprio revisor ou de outro, não contam como resposta de ninguém, por isso as fatias de um bot podem diferir da linha Bot do Fechamento.
+
+**Resolvido, linha alterada**: thread resolvida e com a linha já mudada, provável correção. **Resolvido, sem mudança**: resolvida com a linha intacta, provável dispensa. **Mudou o código** soma corrigido, resolvido com a linha alterada e alterado sem registro: é um sinal, não prova, porque a linha pode ter mudado por outro motivo. **Tema grave**: fatia dos achados classificados que caiu em tema grave. **Graves ignorados**: fatia dos graves que chegou ao merge sem decisão.
+
+| Revisor | Achados | PRs | Corrigido | Recusado | Resolvido, linha alterada | Resolvido, sem mudança | Alterado sem registro | Ignorado | Mudou o código | Tema grave | Graves ignorados |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `coderabbitai[bot]` | 120 | 48 | 10% | 5% | 18% | 15% | 25% | 27% | 53% | 22% | 35% |
+| Colegas | 96 | 40 | 43% | 11% | 9,4% | 5,2% | 18% | 14% | 70% | 16% | 13% |
+| `copilot-pull-request-reviewer[bot]` | 50 | 31 | 4% | 0% | 6% | 28% | 18% | 44% | 28% | 14% | 71% |
+| Autor do PR (self-review) | 23 | 15 | 26% | 4,3% | 8,7% | 4,3% | 39% | 17% | 74% | 13% | 33% |
+```
+
+- **Achados e PRs.** Achados conta as threads que o revisor abriu, e PRs, os PRs mergeados em que ele abriu pelo menos uma.
+- **Fatias do fechamento.** Somam 100% por linha: corrigido, recusado, as duas metades do resolvido sem registro, alterado sem registro e ignorado. **Mudou o código** soma corrigido, resolvido com a linha alterada e alterado sem registro. É um sinal, não prova: a linha pode ter mudado por outro motivo.
+- **Resolvido, dividido em dois.** *Resolvido, linha alterada* é a thread resolvida que também está desatualizada: provável correção. *Resolvido, sem mudança* é a thread resolvida com a linha intacta: provável dispensa. É o sinal mecânico mais forte de ruído de um bot. Quando uma pessoa respondeu, decidem antes o commit citado e depois o veredito do classificador: um `aceite` ou uma `recusa` levam a thread para corrigido ou recusado.
+- **Resposta de bot não conta.** A resposta escrita por um bot, o próprio revisor ou outro, não é resposta de ninguém: a thread que só bots responderam fica com as flags resolvida e desatualizada. Por isso as fatias de um bot podem diferir da linha Bot do fechamento, que ainda lê as respostas de bot pelo veredito do classificador.
+- **Com classificador.** *Tema grave* é a fatia dos achados classificados do revisor que caiu em tema grave, e *Graves ignorados*, a fatia desses que chegou ao merge sem decisão. O `--no-classify` não chama o classificador, mas ainda lê os temas que uma execução anterior deixou no cache, então as duas colunas aparecem sempre que algum achado tem tema. Sem nenhum achado classificado, elas somem, e uma linha abaixo da tabela diz que dependem do classificador.
+
+No `--json`, o campo `reviewerScorecard` traz uma entrada por linha, com contagens em vez de fatias: `reviewer` (o login do bot, ou `null` nos grupos de pessoas), `kind` (`bot`, `peer` ou `self`), `findings`, `prs`, `closure` (a contagem por estado, sem as respostas de bots, e `total`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave` e `graveIgnored`.
 
 ### Temas
 
