@@ -151,7 +151,17 @@ export default withMermaid(
       },
       externalLinkIcon: true,
     },
-    markdown: { codeCopyButtonTitle: "Copy code" },
+    markdown: {
+      codeCopyButtonTitle: "Copy code",
+      // The option is global: the pt-BR pages get their own title when the code block is rendered.
+      config(md) {
+        const fence = md.renderer.rules.fence!;
+        md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+          const html = fence(tokens, idx, options, env, self);
+          return env.relativePath?.startsWith("pt-BR/") ? html.replace('title="Copy code"', 'title="Copiar código"') : html;
+        };
+      },
+    },
     mermaid: { theme: "base" },
     // Served unbundled in dev, mermaid 11 imports the CommonJS fastdom and the page fails to load.
     vite: {
