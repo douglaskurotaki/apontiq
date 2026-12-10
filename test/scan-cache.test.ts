@@ -173,6 +173,22 @@ describe("scan PR cache", () => {
     assert.equal(report!.pullRequests, 9);
   });
 
+  it("keeps the newest snapshot of each PR and never moves the update mark back", async () => {
+    await scan((variables) => history(variables));
+    const cache = createCache(join(base, "acme", "api"));
+    const before = await cache.loadPullRequestHistory();
+
+    // What a slower scan running at the same time read before this one.
+    const stale = pullRequest(6, [], { title: "stale", updatedAt: "2026-11-29T00:00:00Z" });
+    await cache.savePullRequests([stale], { ...before.progress!, updatedThrough: "2026-11-29T00:00:00Z" });
+    await cache.savePullRequests([pullRequest(5, [], { title: "re-read", updatedAt: "2026-11-25T00:00:00Z" })]);
+
+    const after = await cache.loadPullRequestHistory();
+    assert.equal(after.pullRequests.get(6)?.title, "PR 6");
+    assert.equal(after.pullRequests.get(5)?.title, "re-read", "a snapshot of the same update replaces the cached one, as --refresh needs");
+    assert.equal(after.progress?.updatedThrough, "2026-11-30T00:00:00Z");
+  });
+
   it("reads everything again with --refresh", async () => {
     await scan((variables) => history(variables));
 

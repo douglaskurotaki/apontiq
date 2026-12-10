@@ -195,13 +195,24 @@ export function createCache(dir: string) {
     saveRuleClassifications: (cache: RuleClassificationCache) => saveMerged(dir, ruleClassificationsFile, cache),
     /**
      * Writes each PR to its own file, then `progress` when given, so the progress never
-     * claims a PR that is not on disk. Every write is atomic: concurrent scans never leave
-     * a torn file, and the last one to read a PR wins.
+     * claims a PR that is not on disk. Every write is atomic, so concurrent scans never leave
+     * a torn file. A PR is replaced only by a snapshot at least as recent (`updatedAt`), and
+     * `updatedThrough` only moves forward: a slower concurrent scan cannot put an older PR
+     * under a newer watermark.
      */
     async savePullRequests(prs: readonly PullRequest[], progress?: HistoryProgress) {
       await mkdir(pullRequestsDir, { recursive: true });
-      await inChunks(prs, (pr) => writeJsonAtomic(join(pullRequestsDir, `${pr.number}.json`), pr));
-      if (progress) await writeJsonAtomic(progressFile, { version: PROGRESS_VERSION, ...progress });
+      await inChunks(prs, async (pr) => {
+        const file = join(pullRequestsDir, `${pr.number}.json`);
+        const stored = await readJson<PullRequest | null>(file, null);
+        if ((stored?.updatedAt ?? "") > (pr.updatedAt ?? "")) return;
+        await writeJsonAtomic(file, pr);
+      });
+      if (progress) {
+        const stored = validProgress(await readJson<unknown>(progressFile, null));
+        const updatedThrough = stored && stored.updatedThrough > progress.updatedThrough ? stored.updatedThrough : progress.updatedThrough;
+        await writeJsonAtomic(progressFile, { version: PROGRESS_VERSION, ...progress, updatedThrough });
+      }
       await rm(legacyPullRequestsFile, { force: true });
     },
     /** Newest first; null when no scan ever ran for this repository. */

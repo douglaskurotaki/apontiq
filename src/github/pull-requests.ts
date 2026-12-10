@@ -208,6 +208,7 @@ export function toPullRequest(node: PullRequestNode): PullRequest {
     author: node.author?.login ?? GHOST,
     state: node.state,
     createdAt: node.createdAt,
+    updatedAt: node.updatedAt,
     mergedAt: node.mergedAt,
     headRefName: node.headRefName,
     headSha: node.headRefOid.toLowerCase(),
