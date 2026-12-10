@@ -14,7 +14,7 @@ A classificação roda no Claude Code do dev (`claude -p`), ou no Codex (`codex 
 | `preflight`, `reply`, `init` | Nada: não chamam modelo |
 | `preflight --run`, `resolve --run` | O brief vai para o agente do dev, que roda no repositório e lê os arquivos para editar ([`--run`](/pt-BR/comandos/run)) |
 
-O classificador não recebe os arquivos do repositório nem o diff. Um trecho de código escrito no próprio comentário, como um bloco `suggestion` fora de `<details>`, vai junto com o texto. Rodar de novo só manda ao classificador o que ainda não está no cache: threads novas, threads que ganharam ou perderam respostas, e Regras do time novas. O `--reclassify` do `scan` e uma mudança de versão da taxonomia mandam de novo o que já tinha sido classificado.
+O classificador não recebe os arquivos do repositório nem o diff. Um trecho de código escrito no próprio comentário, como um bloco `suggestion` fora de `<details>`, vai junto com o texto. Rodar de novo só manda ao classificador o que ainda não está no cache: threads novas, threads que ganharam ou perderam respostas, e Regras do time novas. A thread com resposta de bot e de pessoa, classificada antes do veredito só sobre as respostas de pessoas existir, vai mais uma vez no próximo `scan`. O `--reclassify` do `scan` e uma mudança de versão da taxonomia mandam de novo o que já tinha sido classificado.
 
 **Por padrão, a conta usada é a assinatura.** O Apontiq tira do ambiente de cada chamada todas as credenciais de API e de nuvem dos dois provedores, para que nada seja cobrado como uso de API ou de nuvem: no Claude, `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` e as variáveis do Bedrock, do Vertex e do Foundry (`CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY` e as credenciais, a região e o projeto que elas usam); no Codex, `OPENAI_API_KEY` e `CODEX_API_KEY`. O login da assinatura (inclusive o `CLAUDE_CODE_OAUTH_TOKEN`) fica. Para cobrar numa chave de API, veja [Classificar com chave de API](#modo-api-key).
 
@@ -57,7 +57,7 @@ O cache fica fora do repositório analisado, por repositório:
 | Arquivo | Conteúdo |
 |---|---|
 | `pull-requests/` | PRs mergeados lidos pelo `scan`, um arquivo por PR (`<número>.json`) com as threads e o texto dos comentários, e o `progress.json`, de onde o próximo `scan` continua. Substitui o `pull-requests.json` único das versões anteriores |
-| `classifications.json` | Tema e veredito de cada thread, com o classificador, a versão da taxonomia e a impressão das respostas |
+| `classifications.json` | Tema e vereditos de cada thread (sobre todas as respostas e só sobre as de pessoas), com o classificador, a versão da taxonomia e a impressão das respostas |
 | `rule-classifications.json` | Tema de cada Regra do time, pelo hash do texto |
 | `preflight-runs.json` | Cada execução do `preflight`: branch, head SHA, base, temas previstos e horário |
 

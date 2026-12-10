@@ -31,6 +31,7 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
 | Variable | What it does |
 |---|---|
 | `GH_TOKEN`, `GITHUB_TOKEN` | GitHub token. Without them, the CLI uses the `gh` login (`gh auth token`) |
+| `APONTIQ_LANG` | Language of the CLI: a `pt*` value gives Brazilian Portuguese, anything else English. Without it, `LC_ALL`, `LC_MESSAGES` and `LANG` decide (see [Language](/commands/#language)) |
 | `APONTIQ_CACHE_DIR` | Cache folder, instead of `~/.cache/apontiq` |
 | `XDG_CACHE_HOME` | Cache base when `APONTIQ_CACHE_DIR` is not set |
 | `ANTHROPIC_API_KEY`, `CODEX_API_KEY`, `OPENAI_API_KEY`, Bedrock, Vertex and Foundry variables | Only with `classifier.auth: "api-key"` (or `--classifier-auth api-key`): the classifier's credential. Otherwise Apontiq removes them from every model and agent call ([Data and privacy](/guide/privacy#api-key-mode)) |
