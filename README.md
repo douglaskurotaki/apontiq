@@ -13,6 +13,7 @@
   <a href="https://github.com/douglaskurotaki/apontiq/actions/workflows/ci.yml"><img alt="Estado do CI" src="https://github.com/douglaskurotaki/apontiq/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/douglaskurotaki/apontiq/blob/main/LICENSE"><img alt="Licença MIT" src="https://img.shields.io/npm/l/apontiq?color=34D399"></a>
   <a href="https://nodejs.org"><img alt="Node 24 ou mais novo" src="https://img.shields.io/node/v/apontiq"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/douglaskurotaki/apontiq"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/douglaskurotaki/apontiq/badge"></a>
 </p>
 
 <p align="center">
@@ -179,7 +180,7 @@ apontiq reply a-94181a2 --refuse "fora do escopo"
 
 ### GitHub Action
 
-Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@main` e o token da assinatura num secret opcional. O workflow completo está em [GitHub Action](https://apontiq.com/github-action).
+Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@v0.1.1` e o token da assinatura num secret opcional. O workflow completo está em [GitHub Action](https://apontiq.com/github-action).
 
 Este repositório usa o próprio Apontiq: o workflow [`apontiq.yml`](https://github.com/douglaskurotaki/apontiq/blob/main/.github/workflows/apontiq.yml) publica o `apontiq/fechamento` em cada PR aberto de uma branch daqui, como no [#108](https://github.com/douglaskurotaki/apontiq/pull/108). Num PR de fork, o fechamento aparece só no log do job, porque o token do workflow é somente leitura.
 
