@@ -17,6 +17,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Mudado
 
+- A GitHub Action se fixa a partir da `v0.2.0`: as tags `v0.1.x` não existem mais no repositório. Um workflow com `@v0.1.2` ou com o SHA dela precisa passar para a `@v0.2.0`. As versões 0.1.x continuam no npm.
 - Fora do modo `api-key`, os classificadores e o agente do `--run` também saem sem `ANTHROPIC_AUTH_TOKEN` e sem as variáveis do Bedrock, do Vertex e do Foundry (`CLAUDE_CODE_USE_BEDROCK` e afins), que antes passavam e cobravam a conta de nuvem no lugar da assinatura. Quem classificava por elas passa a usar `--classifier-auth api-key`.
 - O `status` e o `resolve` validam o classificador antes de procurar o PR da branch no GitHub.
 - O classificador devolve, na mesma chamada, um segundo veredito, só sobre as respostas de pessoas, e o cache o guarda. A seção Fechamento e o `status` continuam com o veredito sobre todas as respostas. No primeiro `scan` depois de atualizar, só as threads com resposta de bot e de pessoa são classificadas de novo, uma vez; com `--no-classify`, o placar decide essas threads pelas flags. O `status` não lê esse veredito e não reclassifica nada por causa dele.
@@ -100,7 +101,7 @@ Primeira versão no npm: `npm install -g apontiq`. Licença MIT. Publicada da m�
 - `apontiq reply` avisa e para quando a thread já está corrigida ou recusada; `--force` responde mesmo assim, e o `--dry-run` mostra o aviso. Thread resolvida ou desatualizada sem registro passa sem `--force`: a resposta é o registro que falta, e o push da correção desatualiza a thread antes do `reply --sha`. No brief do `resolve`, a thread duplicata leva "duplicata de `<id>`".
 
 [Não lançado]: https://github.com/douglaskurotaki/apontiq/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.2...v0.2.0
-[0.1.2]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/douglaskurotaki/apontiq/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/douglaskurotaki/apontiq/releases/tag/v0.1.0
+[0.2.0]: https://github.com/douglaskurotaki/apontiq/releases/tag/v0.2.0
+[0.1.2]: https://www.npmjs.com/package/apontiq/v/0.1.2
+[0.1.1]: https://www.npmjs.com/package/apontiq/v/0.1.1
+[0.1.0]: https://www.npmjs.com/package/apontiq/v/0.1.0

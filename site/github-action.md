@@ -33,11 +33,11 @@ jobs:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
-The Claude API key is the choice for a team repository. In a personal repository, the Claude Code subscription token in `claude-code-oauth-token` works too. See [Which credential to use](#which-credential-to-use). Up to 0.1.2, the Action only took the subscription token: an older version given only the key runs `--no-classify`.
+The Claude API key is the choice for a team repository. In a personal repository, the Claude Code subscription token in `claude-code-oauth-token` works too. See [Which credential to use](#which-credential-to-use).
 
 ## Pin the version
 
-The Action does not download Apontiq from npm: it runs the source at its own ref. With `@v0.2.0`, it runs the 0.2.0 code, because the release workflow only publishes a tag that matches the version in `package.json`. Version tags (`vX.Y.Z`) do not move: the repository blocks deleting or moving them. From 0.1.2 on, the log starts with the version that ran (in the [language](#language) of the job from 0.2.0 on; 0.1.2 writes it in Portuguese):
+The Action does not download Apontiq from npm: it runs the source at its own ref. With `@v0.2.0`, it runs the 0.2.0 code, because the release workflow only publishes a tag that matches the version in `package.json`. Version tags (`vX.Y.Z`) start at `v0.2.0` and do not move: the repository blocks deleting or moving them. The log starts with the version that ran, in the job's [language](#language):
 
 ```text
 Apontiq 0.2.0, running the source in /home/runner/work/_actions/douglaskurotaki/apontiq/v0.2.0.
@@ -52,7 +52,7 @@ To pin to a commit, use the full SHA instead of the tag and keep the version in 
 To find the SHA of another version:
 
 ```bash
-git ls-remote https://github.com/douglaskurotaki/apontiq 'refs/tags/v0.1.1' 'refs/tags/v0.1.1^{}'
+git ls-remote https://github.com/douglaskurotaki/apontiq 'refs/tags/v0.2.0' 'refs/tags/v0.2.0^{}'
 ```
 
 An annotated tag shows up on two lines, and the commit SHA is the one on the line ending in `^{}`: the other one is the tag object. A lightweight tag shows up on a single line, which is already the commit.
@@ -97,7 +97,7 @@ apontiq/fechamento · failure · 1 severe pending · 3 pending · 2 decided     
 apontiq/fechamento · failure · 1 grave pendente · 3 pendentes · 2 decididos  # language: pt-BR
 ```
 
-Up to 0.1.2, the Action always wrote in Portuguese. From 0.2.0 on, it writes in English unless you pass `language: pt-BR`, so updating changes the description your team sees on each PR. Only the description changes: the context, `apontiq/fechamento`, and the state (`success` or `failure`) are the same in both languages, so a branch protection rule that requires the status keeps working.
+The Action writes in English unless you pass `language: pt-BR`. The language changes only the description: the context, `apontiq/fechamento`, and the state (`success` or `failure`) are the same in both languages, so a branch protection rule that requires the status keeps working.
 
 ## Permissions
 
@@ -124,7 +124,7 @@ The mode comes from the inputs, not from `classifier.auth` in `.apontiq.json`: o
 
 1. In the [Claude Console](https://platform.claude.com), create a key for this repository.
 2. In the repository, open **Settings → Secrets and variables → Actions → New repository secret**, name it `ANTHROPIC_API_KEY`, and paste the key.
-3. In the workflow, pass the `anthropic-api-key` input with the `ANTHROPIC_API_KEY` secret, as in the workflow at the top of this page, on `@v0.2.0` or later: the input does not exist up to 0.1.2.
+3. In the workflow, pass the `anthropic-api-key` input with the `ANTHROPIC_API_KEY` secret, as in the workflow at the top of this page.
 
 For several repositories, an organization-level secret avoids one copy per repository.
 
