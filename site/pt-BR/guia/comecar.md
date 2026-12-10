@@ -56,6 +56,8 @@ git add .apontiq.json .claude/skills/apontiq AGENTS.md
 git commit -m "Prepara o repositório para o Apontiq"
 ```
 
+Com o Codex, defina `"classifier": { "provider": "codex" }` no `.apontiq.json` antes do commit. O `--classifier` só vale no comando em que é passado, e sem ele o `status` e o `resolve` classificam as threads novas com o Claude Code ([Configuração](/pt-BR/guia/configuracao)).
+
 **3. Feche o ciclo de um PR.**
 
 ```bash
