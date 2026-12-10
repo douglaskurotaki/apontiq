@@ -6,15 +6,28 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Adicionado
 
-- Placar dos revisores no diagnóstico do `scan` (markdown e campo `reviewerScorecard` no `--json`): uma linha por bot, pelo login, e as pessoas agrupadas em colegas e autor do PR, sem nome, com a fatia de cada fechamento, o resolvido sem registro separado entre linha alterada e sem mudança, a coluna "mudou o código" e, com classificador, a fatia em tema grave e a de graves ignorados. Resposta de bot não conta como resposta de ninguém.
+- Classificação por chave de API, por opção explícita: `"classifier": { "auth": "api-key" }` no `.apontiq.json` ou `--classifier-auth api-key` no `scan`, no `status` e no `resolve`. O classificador usa a `ANTHROPIC_API_KEY` ou a conta do Bedrock, do Vertex ou do Foundry do ambiente (no Codex, `CODEX_API_KEY` ou `OPENAI_API_KEY`), e o comando para antes de qualquer chamada quando não há credencial. O padrão continua a assinatura, e o agente do `--run` nunca recebe a chave (ADR-0010).
+- A GitHub Action aceita o input `anthropic-api-key`, recomendado para repositório de time, como alternativa ao `claude-code-oauth-token`, que fica para o repositório pessoal.
+- Placar dos revisores no diagnóstico do `scan` (markdown e campo `reviewerScorecard` no `--json`): uma linha por bot, pelo login, e as pessoas agrupadas em colegas e autor do PR, sem nome, com a fatia de cada fechamento, o resolvido sem registro separado entre linha alterada e sem mudança, a coluna "mudou o código" e, com classificador, a fatia em tema grave e a de graves ignorados. Resposta de bot não conta como resposta de ninguém, nem no veredito: o placar lê o veredito só sobre as respostas de pessoas.
 - Quando o `claude -p` ou o `codex exec` falha por autenticação (sem login, login não lido, sessão expirada, chave de API pedida), o `scan` e o `status` param no primeiro lote com uma mensagem que diz a causa e o próximo passo (`claude` ou `codex login`, ou `--no-classify`). Os outros erros de lote seguem como antes.
 - `scan`: os PRs lidos vão para o cache a cada página, e o `scan` seguinte pede ao GitHub só os PRs mergeados ou atualizados depois do anterior e os que ainda faltam na janela. `--refresh` ignora os PRs do cache e lê a janela de novo.
 
 ### Mudado
 
+- Fora do modo `api-key`, os classificadores e o agente do `--run` também saem sem `ANTHROPIC_AUTH_TOKEN` e sem as variáveis do Bedrock, do Vertex e do Foundry (`CLAUDE_CODE_USE_BEDROCK` e afins), que antes passavam e cobravam a conta de nuvem no lugar da assinatura. Quem classificava por elas passa a usar `--classifier-auth api-key`.
+- O `status` e o `resolve` validam o classificador antes de procurar o PR da branch no GitHub.
+- O classificador devolve, na mesma chamada, um segundo veredito, só sobre as respostas de pessoas, e o cache o guarda. A seção Fechamento e o `status` continuam com o veredito sobre todas as respostas. No primeiro `scan` depois de atualizar, só as threads com resposta de bot e de pessoa são classificadas de novo, uma vez; com `--no-classify`, o placar decide essas threads pelas flags. O `status` não lê esse veredito e não reclassifica nada por causa dele.
 - O banner do README e a prévia social passam para inglês ("Code review that learns and closes the loop."). O `README.pt-BR.md` mostra o banner em pt-BR, e as páginas do site em `/pt-BR/` usam a prévia social em pt-BR.
 - A CLI escolhe o idioma pelo ambiente: `APONTIQ_LANG`, depois `LC_ALL`, `LC_MESSAGES` e `LANG`. Um locale `pt*` dá pt-BR; qualquer outro, ou nenhum, dá inglês. Por enquanto, seguem o idioma o help geral, o `--help` de cada comando e os erros de leitura dos argumentos (comando ou opção desconhecidos, opção sem valor ou com valor a mais, argumento inesperado); a validação dos valores, como `--max-prs 0`, e o resto da saída continuam em pt-BR. Estados, slugs de tema, `apontiq/fechamento` e as chaves do `.apontiq.json` não mudam com o idioma.
+- O progresso e o relatório do `scan` também seguem o idioma: título, seções, cabeçalhos de tabela, rótulos dos estados e dos tipos de revisor, o Placar dos revisores, as Regras do time e a medição do preflight. Em inglês, os percentuais usam ponto decimal (`3.3%`) e as datas saem como `Dec 7, 2026`; em pt-BR, a saída fica como estava. O `--json` do `scan` é o mesmo nos dois idiomas, e por isso o `teamRules.reason`, quando o histórico das regras não pode ser lido, deixa de ser uma frase em pt-BR e vira um código: `no-local-clone`, com `repo`, ou `git-history-unreadable`, com `root` e `error`.
 - O `init` segue o idioma da CLI: a saída (`created`, `updated`, `unchanged`, `skipped` em inglês), as notas, os erros, a skill `.claude/skills/apontiq/SKILL.md` e o bloco do AGENTS.md. O `.apontiq.json` não muda. Rodar o `init` no outro idioma troca o bloco do AGENTS.md no lugar, sem duplicar, e pula a skill a não ser com `--force`, dizendo em que idioma ela está.
+- O cache de PRs do `scan` passa do arquivo único `pull-requests.json` para um arquivo por PR em `pull-requests/`. O primeiro `scan` desta versão lê a janela de novo e apaga o arquivo antigo; até lá, o `preflight` continua lendo o antigo.
+- O `--max-prs` do `scan` usa os n PRs mais novos da janela, do cache ou do GitHub; num cache vazio, o `scan` lê páginas inteiras de 20 PRs até cobri-los.
+
+### Corrigido
+
+- No limite da API do GitHub, o `scan` para dizendo quantos PRs já estão no cache e a que horas o limite volta, e rodar o mesmo comando de novo continua de onde parou. Antes, ele saía com a mensagem do GitHub em inglês, sem a hora, e perdia tudo o que tinha lido. Os outros comandos também dizem a que horas o limite volta.
+- O `scan`, o `status`, o `resolve` e o `reply` não param mais com "Not Found" quando o e-mail de um commit do PR está ligado a uma conta que o GitHub não devolve mais (suspensa ou apagada). O autor desse commit fica desconhecido, como num e-mail sem conta: só o autor do PR fecha um achado com esse SHA. Os outros erros do GitHub continuam parando o comando.
 
 ## [0.1.2] - 2026-12-10
 
@@ -35,12 +48,9 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 - O site de documentação fica em inglês na raiz e em pt-BR em `/pt-BR/`, com seletor de idioma em cada página. Os endereços antigos (`/comandos/scan`, `/guia/comecar`) levam à página em pt-BR.
 - O README e a `description` do pacote no npm passam para inglês. O README em pt-BR fica em `README.pt-BR.md`, e cada um tem um link para o outro no topo.
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` (o texto oficial do Contributor Covenant 2.1) e os formulários de issue passam para inglês. Issues e PRs podem ser escritos em inglês ou em português.
-- O cache de PRs do `scan` passa do arquivo único `pull-requests.json` para um arquivo por PR em `pull-requests/`. O primeiro `scan` desta versão lê a janela de novo e apaga o arquivo antigo; até lá, o `preflight` continua lendo o antigo.
-- O `--max-prs` do `scan` usa os n PRs mais novos da janela, do cache ou do GitHub; num cache vazio, o `scan` lê páginas inteiras de 20 PRs até cobri-los.
 
 ### Corrigido
 
-- No limite da API do GitHub, o `scan` para dizendo quantos PRs já estão no cache e a que horas o limite volta, e rodar o mesmo comando de novo continua de onde parou. Antes, ele saía com a mensagem do GitHub em inglês, sem a hora, e perdia tudo o que tinha lido. Os outros comandos também dizem a que horas o limite volta.
 - O aviso de caminhos sensíveis do `--run` passa a ver os arquivos ignorados pelo git dentro de `.github/`, `.husky/`, `.claude/` e `.codex/`, como o `.claude/settings.local.json` e os hooks do husky em `.husky/_/`, e os hooks do git (`.git/hooks/`, ou a pasta do `core.hooksPath`), inclusive um hook que só ganhou permissão de execução.
 - O texto de comentário que vai ao modelo e o cabeçalho de onde sai a severidade do bot perdem os comentários HTML até não sobrar nenhum. Antes, um comentário montado com pedaços de outro (`<!-<!-- x -->- y -->`) sobrava depois da limpeza.
 
