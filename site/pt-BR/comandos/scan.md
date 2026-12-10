@@ -86,7 +86,7 @@ Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
   …
 ```
 
-Se um `scan --refresh` parar no limite, rode de novo sem o `--refresh`: com ele, o scan recomeçaria do PR mais novo.
+Se um `scan --refresh` parar no limite, a mensagem diz como retomar. Depois de salvar uma página da nova leitura, rode de novo sem o `--refresh`: com ele, o scan recomeçaria do PR mais novo. Se parou antes de salvar qualquer página, rode de novo com o `--refresh`: sem ele, o scan retomaria do cache antigo e pularia a releitura.
 
 ## O que o relatório mostra
 

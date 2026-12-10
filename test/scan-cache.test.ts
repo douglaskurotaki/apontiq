@@ -143,6 +143,17 @@ describe("scan PR cache", () => {
     assert.match(logs.at(-1)!, /sem `--refresh`/);
   });
 
+  it("keeps --refresh in the hint when the rate limit stops it before the first page is saved", async () => {
+    await scan((variables) => history(variables));
+
+    const { code, logs } = await scan(() => rateLimited(), ["--refresh"]);
+
+    assert.equal(code, 1);
+    assert.match(logs.at(-1)!, /não chegou a salvar nenhuma página/);
+    assert.match(logs.at(-1)!, /rode o mesmo comando de novo, com o `--refresh`/);
+    assert.doesNotMatch(logs.at(-1)!, /sem `--refresh`/);
+  });
+
   it("uses only the newest cached PRs under --max-prs, without walking further back", async () => {
     await scan((variables) => history(variables));
 

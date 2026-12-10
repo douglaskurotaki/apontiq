@@ -86,7 +86,7 @@ Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
   …
 ```
 
-If a `scan --refresh` stops at the rate limit, run it again without `--refresh`: with the flag, it would start over from the newest PR.
+If a `scan --refresh` stops at the rate limit, the message says how to resume. Once it has saved a page of the new reading, run it again without `--refresh`: with the flag, it would start over from the newest PR. If it stopped before saving any page, run it again with `--refresh`: without the flag, the scan would resume from the old cache and skip the re-read.
 
 ## What the report shows
 

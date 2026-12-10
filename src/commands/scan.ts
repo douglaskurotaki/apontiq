@@ -46,9 +46,15 @@ function cachedCount(count: number, repo: string): string {
   return `${prCount(count)} de ${repo} ${count === 1 ? "já está" : "já estão"} no cache.`;
 }
 
-function rateLimitStop(repo: string, cached: number, resetAt: Date | undefined, refresh: boolean): string {
-  const again = refresh ? "rode o mesmo comando sem `--refresh`" : "rode o mesmo comando de novo";
-  return `O GitHub recusou a consulta por limite da API. ${cachedCount(cached, repo)} ${formatResetTime(resetAt)} Depois disso, ${again}: o scan continua de onde parou.`;
+/**
+ * Until a `--refresh` saves its first checkpoint, the progress on disk is the old one:
+ * resuming without the flag would bring back the old PRs and skip the re-read.
+ */
+function rateLimitStop(repo: string, cached: number, resetAt: Date | undefined, refresh: "no" | "unsaved" | "saved"): string {
+  const stop = `O GitHub recusou a consulta por limite da API. ${refresh === "unsaved" ? "O `--refresh` não chegou a salvar nenhuma página." : cachedCount(cached, repo)} ${formatResetTime(resetAt)}`;
+  if (refresh === "unsaved") return `${stop} Depois disso, rode o mesmo comando de novo, com o \`--refresh\`.`;
+  const again = refresh === "saved" ? "rode o mesmo comando sem `--refresh`" : "rode o mesmo comando de novo";
+  return `${stop} Depois disso, ${again}: o scan continua de onde parou.`;
 }
 
 /** The merged PRs of the window: the cached ones plus what GitHub has beyond them, saved page by page. */
@@ -57,11 +63,15 @@ async function mergedPullRequests(options: ScanOptions, deps: ScanDeps): Promise
   const history: PullRequestHistory = options.refresh ? { pullRequests: new Map(), progress: null } : await deps.cache.loadPullRequestHistory();
   const cached = pullRequestsInWindow(history, options.since).length;
   if (cached > 0) deps.log(`  ${prCount(cached)} da janela ${cached === 1 ? "já está" : "já estão"} no cache; o scan busca só o que mudou ou faltou.`);
+  let checkpointSaved = false;
   try {
     await syncMergedHistory(deps.graphql, options.repo, history, {
       since: options.since,
       maxPrs: options.maxPrs,
-      save: (prs, progress) => deps.cache.savePullRequests(prs, progress),
+      save: async (prs, progress) => {
+        await deps.cache.savePullRequests(prs, progress);
+        if (progress) checkpointSaved = true;
+      },
       onPage: (order, read, oldest) =>
         deps.log(
           order === "UPDATED_AT"
@@ -71,7 +81,8 @@ async function mergedPullRequests(options: ScanOptions, deps: ScanDeps): Promise
     });
   } catch (error) {
     if (error instanceof GitHubRateLimitError) {
-      throw new Error(rateLimitStop(repo, pullRequestsInWindow(history, options.since).length, error.resetAt, options.refresh ?? false));
+      const refresh = !options.refresh ? "no" : checkpointSaved ? "saved" : "unsaved";
+      throw new Error(rateLimitStop(repo, pullRequestsInWindow(history, options.since).length, error.resetAt, refresh));
     }
     throw error;
   }
