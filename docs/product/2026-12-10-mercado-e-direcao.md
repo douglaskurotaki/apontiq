@@ -24,7 +24,7 @@
 - **Bots repetem o que já foi recusado:** o Copilot reabre os mesmos pontos a cada push ([discussão no GitHub](https://github.com/orgs/community/discussions/189767), 2026-03) e o Bugbot volta a apontar achados já dispensados ([fórum do Cursor](https://forum.cursor.com/t/bugbot-should-filter-out-previously-resolved-dismissed-issues/147748)).
 - **Vários bots no mesmo PR:** o Bun roda CodeRabbit, GitHub Code Review e Claude Code Review nos mesmos PRs, e outro time desligou o review por IA por causa do ruído ([Pragmatic Engineer](https://newsletter.pragmaticengineer.com/p/what-is-happening-with-code-reviews), 2026-09).
 
-Isso bate com o piloto do desenho do MVP: 30% das threads sem resposta (41% nas de bots) e regras escritas no CLAUDE.md que não reduziram o tema delas.
+Isso bate com o piloto do [desenho do MVP](2026-12-06-apontiq-v2-mvp.md): muitas threads sem resposta, mais nas de bots, e regras escritas no CLAUDE.md que não reduziram o tema delas.
 
 Uma rodada exploratória do `scan`, sem classificador, em nove repositórios públicos ativos que recebem review de bots repetiu o padrão do piloto. Os números ficam fora deste repositório (ADR-0004; a #135 propõe publicá-los). Três coisas apareceram:
 
