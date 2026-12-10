@@ -43,7 +43,7 @@ O universo é o conjunto dos repositórios desses PRs.
 
 O percurso para em 24 repositórios.
 
-**Scan.** Cada repositório rodou `apontiq scan --repo <dono/nome> --since 2026-09-11 --no-classify --json`. Um `scan` que parou no limite da API rodou de novo depois que o limite voltou e continuou de onde tinha parado. Um repositório cujo `scan` não terminou por outro motivo foi trocado pelo próximo do percurso.
+**Scan.** Cada repositório rodou `apontiq scan --repo <dono/nome> --since 2026-09-11 --no-classify --json`. Um `scan` que parou no limite da API rodou de novo depois que o limite voltou e continuou de onde tinha parado. Um repositório cujo `scan` não terminasse por outro motivo seria trocado pelo próximo do percurso.
 
 ## Os repositórios
 

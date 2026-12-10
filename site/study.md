@@ -43,7 +43,7 @@ The pool is the set of repositories of those PRs.
 
 The walk stops at 24 repositories.
 
-**Scan.** Each repository ran `apontiq scan --repo <owner/name> --since 2026-09-11 --no-classify --json`. A scan that stopped at the API rate limit was run again after the reset, and continued where it stopped. A repository whose scan could not finish for another reason was replaced by the next one of the walk.
+**Scan.** Each repository ran `apontiq scan --repo <owner/name> --since 2026-09-11 --no-classify --json`. A scan that stopped at the API rate limit was run again after the reset, and continued where it stopped. A repository whose scan could not finish for another reason would be replaced by the next one of the walk.
 
 ## The repositories
 
