@@ -5,7 +5,10 @@ contact_links:
     about: Como usar, configurar ou interpretar um resultado. Pergunte nas Discussions.
   - name: Ideia ainda sem forma
     url: https://github.com/douglaskurotaki/apontiq/discussions/categories/ideas
-    about: Para conversar antes de virar sugestão. Mostre também como você usa, em Show and tell.
+    about: Para conversar antes de virar sugestão.
+  - name: Mostre como usa
+    url: https://github.com/douglaskurotaki/apontiq/discussions/categories/show-and-tell
+    about: Seu workflow, o diagnóstico do seu time ou um jeito de usar que não está na documentação.
   - name: Documentação
     url: https://apontiq.com/
     about: Comandos, configuração, GitHub Action e o que vai para o modelo.
