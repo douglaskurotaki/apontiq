@@ -8,6 +8,19 @@ const MARKDOWN_IMAGE = /!\[[^\]]*\]\([^)]*\)[ \t]*/g;
 const EMPTY_SUB = /<sub\b[^>]*>\s*<\/sub>[ \t]*/gi;
 const SUGGESTION_FENCE = /^[ \t]*```(?:suggestion|diff)[^\n]*\n[\s\S]*?\n[ \t]*```[ \t]*$/gm;
 
+/**
+ * `text` without any match of `pattern`, removed until none is left: a single
+ * pass turns `<!-<!-- x -->- y -->` into `<!-- y -->`.
+ */
+export function removeAll(text: string, pattern: RegExp): string {
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(pattern, "");
+  } while (text !== previous);
+  return text;
+}
+
 export interface CleanOptions {
   /**
    * Keep the fenced `suggestion`/`diff` code of a `<details>` block whose
@@ -19,7 +32,7 @@ export interface CleanOptions {
 
 function summaryOf(inner: string): string {
   const match = inner.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i);
-  return (match?.[1] ?? "").replace(/<[^>]*>/g, "").trim();
+  return removeAll(match?.[1] ?? "", /<[^>]*>/g).trim();
 }
 
 function suggestionsIn(inner: string): string {
@@ -36,7 +49,7 @@ function suggestionsIn(inner: string): string {
  * Only `keepSuggestions` lets a code suggestion through.
  */
 export function cleanCommentText(body: string, limit: number, options: CleanOptions = {}): string {
-  let text = body.replace(AGENT_PROMPT_REGION, "").replace(/<!--[\s\S]*?-->/g, "");
+  let text = removeAll(body.replace(AGENT_PROMPT_REGION, ""), /<!--[\s\S]*?-->/g);
   let previous: string;
   do {
     previous = text;

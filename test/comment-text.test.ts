@@ -50,6 +50,12 @@ describe("cleanCommentText", () => {
     );
   });
 
+  it("removes HTML comments until none is left, even one assembled from the pieces of another", () => {
+    const text = cleanCommentText("Antes <!-<!-- x -->- montado --> depois", 1000);
+    assert.doesNotMatch(text, /<!--|montado/);
+    assert.match(text, /^Antes\s+depois$/);
+  });
+
   it("leaves a plain human comment as it is, whitespace aside", () => {
     assert.equal(
       cleanCommentText("Esse `find` faz N+1 dentro do loop.  \r\nUse `includes(:items)`.\n", 1000),
