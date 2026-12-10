@@ -81,8 +81,8 @@ npm ci && npm run build && npm link
 ## Requirements
 
 - Node 24 or newer.
-- Read access to the repository on GitHub: a [`gh`](https://cli.github.com) login or `GH_TOKEN`/`GITHUB_TOKEN`.
-- To classify: [Claude Code](https://claude.com/claude-code) logged in with your subscription (the default) or [Codex CLI](https://github.com/openai/codex) logged in with ChatGPT (`--classifier codex`).
+- Access to the repository on GitHub: a [`gh`](https://cli.github.com) login or `GH_TOKEN`/`GITHUB_TOKEN`. Read access is enough, except for `reply` and `status --post`, which write to the PR.
+- To classify: [Claude Code](https://claude.com/claude-code) logged in with your subscription (the default) or [Codex CLI](https://github.com/openai/codex) logged in with ChatGPT (`--classifier codex`, or `"classifier": { "provider": "codex" }` in `.apontiq.json` for every command).
 
 ## Quick start
 

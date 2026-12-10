@@ -81,8 +81,8 @@ npm ci && npm run build && npm link
 ## Requisitos
 
 - Node 24 ou mais novo.
-- Acesso de leitura ao repositório no GitHub: login do [`gh`](https://cli.github.com) ou `GH_TOKEN`/`GITHUB_TOKEN`.
-- Para classificar: [Claude Code](https://claude.com/claude-code) logado com a sua assinatura (padrão) ou [Codex CLI](https://github.com/openai/codex) logado com o ChatGPT (`--classifier codex`).
+- Acesso ao repositório no GitHub: login do [`gh`](https://cli.github.com) ou `GH_TOKEN`/`GITHUB_TOKEN`. Leitura basta, menos para o `reply` e o `status --post`, que escrevem no PR.
+- Para classificar: [Claude Code](https://claude.com/claude-code) logado com a sua assinatura (padrão) ou [Codex CLI](https://github.com/openai/codex) logado com o ChatGPT (`--classifier codex`, ou `"classifier": { "provider": "codex" }` no `.apontiq.json` para todos os comandos).
 
 ## Começo rápido
 
