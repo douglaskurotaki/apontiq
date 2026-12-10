@@ -55,7 +55,7 @@ Sem prova de ausência, mas sem nenhum exemplo encontrado:
 
 - **Sinal e ruído por revisor, neutro:** o quanto cada revisor, humano ou bot, é ouvido no histórico do próprio time. Cada fornecedor mede só a si, e a única comparação entre fornecedores publicada (a do Cursor, em repositórios públicos) põe o Cursor em primeiro.
 - **O mesmo achado vindo de fornecedores diferentes**, contado uma vez só.
-- **Um portão que falha fechado em achado grave resolvido em silêncio**, com o registro de SHA ou motivo de cada decisão. A regra nativa do GitHub ("Require conversation resolution") é binária e aceita o clique em "Resolve" como decisão.
+- **Um portão que falha fechado em achado grave resolvido em silêncio**, com o registro de SHA ou motivo de cada decisão. A regra nativa do GitHub ("Require conversation resolution") é binária e aceita o clique em "Resolve" como decisão. O portão do Apontiq também não faz isso hoje: ele só falha com grave pendente, e um grave resolvido sem resposta conta como resolvido sem registro, que passa.
 - **Antes e depois do commit que adicionou uma regra** ao CLAUDE.md ou ao AGENTS.md. O Qodo chega perto, mas mede só os achados dele, numa janela móvel.
 
 ## 3. O Apontiq hoje, pilar por pilar
@@ -85,7 +85,7 @@ Sem prova de ausência, mas sem nenhum exemplo encontrado:
 
 **Não virar revisor, não subir servidor agora, não pivotar.** Estreitar para o que é neutro e ninguém faz, e tirar o atrito de chegar lá.
 
-**Posicionamento:** o Apontiq mede todos os revisores do seu time, humanos e bots, no seu próprio histórico, e garante que nada grave chega ao merge sem uma decisão registrada. Nenhum revisor vai te dar esse placar sobre si mesmo.
+**Posicionamento:** o Apontiq mede todos os revisores do seu time, humanos e bots, no seu próprio histórico, e mantém o `apontiq/fechamento` em falha enquanto houver achado grave pendente. Nenhum revisor vai te dar esse placar sobre si.
 
 Em uma frase para a capa: **"Which of your reviewers is worth listening to?"**
 
