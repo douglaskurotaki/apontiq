@@ -1,11 +1,11 @@
 ---
 layout: home
 title: Apontiq
-titleTemplate: The review that learns and closes
+titleTemplate: Code review that learns and closes the loop
 
 hero:
   name: Apontiq
-  text: The review that learns and closes.
+  text: Code review that learns and closes the loop.
   tagline: Reads your repository's code review history, predicts what reviewers will flag and tracks every PR finding until it has a decision.
   image:
     src: /mark.svg
