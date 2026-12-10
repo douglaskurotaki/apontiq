@@ -82,7 +82,7 @@ npm ci && npm run build && npm link
 
 - Node 24 or newer.
 - Access to the repository on GitHub: a [`gh`](https://cli.github.com) login or `GH_TOKEN`/`GITHUB_TOKEN`. Read access is enough, except for `reply` and `status --post`, which write to the PR.
-- To classify: [Claude Code](https://claude.com/claude-code) logged in with your subscription (the default) or [Codex CLI](https://github.com/openai/codex) logged in with ChatGPT (`--classifier codex`, or `"classifier": { "provider": "codex" }` in `.apontiq.json` for every command).
+- To classify: [Claude Code](https://claude.com/claude-code) logged in with your subscription (the default) or [Codex CLI](https://github.com/openai/codex) logged in with ChatGPT (`--classifier codex`, or `"classifier": { "provider": "codex" }` in `.apontiq.json` for every command). Without a subscription, `--classifier-auth api-key` (or `"auth": "api-key"` under `classifier`) classifies with an API key or a Bedrock, Vertex or Foundry account from the environment, billed to it.
 
 ## Quick start
 
@@ -183,7 +183,7 @@ apontiq reply a-94181a2 --refuse "fora do escopo"
 
 ### GitHub Action
 
-Publishes `apontiq/fechamento` on every PR, with nothing installed on the team's machines, using `uses: douglaskurotaki/apontiq@v0.1.2` and the subscription token in an optional secret. The full workflow is in [GitHub Action](https://apontiq.com/github-action).
+Publishes `apontiq/fechamento` on every PR, with nothing installed on the team's machines, using `uses: douglaskurotaki/apontiq@v0.1.2` and, in an optional secret, a Claude API key (for a team repository) or the subscription token (for a personal one). The full workflow is in [GitHub Action](https://apontiq.com/github-action).
 
 This repository uses Apontiq itself: the [`apontiq.yml`](https://github.com/douglaskurotaki/apontiq/blob/main/.github/workflows/apontiq.yml) workflow publishes `apontiq/fechamento` on every PR opened from a branch in this repository, as in [#108](https://github.com/douglaskurotaki/apontiq/pull/108). On a PR from a fork, the closure shows up only in the job log, because the workflow token is read-only.
 
@@ -208,7 +208,7 @@ The cache lives outside the repository, in `~/.cache/apontiq/<owner>/<name>` (or
 - **What goes to the model.** To classify, `scan`, `status` and `resolve` send your Claude Code (or Codex) the file path and the text of each thread: the opening comment and the 3 most recent replies, without the login of whoever wrote them. Inside a clone, `scan` also sends the text of the team rules. The repository's files and the diff do not go, but a code snippet written in the comment itself, outside `<details>`, goes along with the text. With `--no-classify`, nothing goes out for classification, but the brief of a `--run` still goes to the agent.
 - **What stays in the local cache.** In `~/.cache/apontiq/<owner>/<name>`: the PRs read, the classification of each thread and of each rule, and the log of `preflight` runs. Nothing is written to the analyzed repository, except by `init`, by the agent of a `--run` and by `scan --out`, which writes the report wherever you tell it to.
 - **Which account the CLI publishes as.** Only `status --post` and `reply` write to GitHub, through the account of the token in use (`GH_TOKEN`, `GITHUB_TOKEN` or the `gh` login). In the GitHub Action, the status is published as `github-actions[bot]`.
-- **What never goes out.** API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY`) and GitHub tokens are removed from the environment of the model and the agent: the account used is always the subscription, and comment text cannot reach GitHub.
+- **What never goes out.** API keys and cloud credentials (`ANTHROPIC_API_KEY`, the Bedrock, Vertex and Foundry variables, `OPENAI_API_KEY`, `CODEX_API_KEY`) and GitHub tokens are removed from the environment of the model and the agent: by default the account used is the subscription, and comment text cannot reach GitHub. Only with `--classifier-auth api-key` does the classifier keep its own provider's key; the `--run` agent never gets one.
 
 For company repositories, check first whether you may send the review text to Anthropic or OpenAI. The details are in [Data and privacy](https://apontiq.com/guide/privacy).
 

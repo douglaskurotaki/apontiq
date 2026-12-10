@@ -82,7 +82,7 @@ npm ci && npm run build && npm link
 
 - Node 24 ou mais novo.
 - Acesso ao repositório no GitHub: login do [`gh`](https://cli.github.com) ou `GH_TOKEN`/`GITHUB_TOKEN`. Leitura basta, menos para o `reply` e o `status --post`, que escrevem no PR.
-- Para classificar: [Claude Code](https://claude.com/claude-code) logado com a sua assinatura (padrão) ou [Codex CLI](https://github.com/openai/codex) logado com o ChatGPT (`--classifier codex`, ou `"classifier": { "provider": "codex" }` no `.apontiq.json` para todos os comandos).
+- Para classificar: [Claude Code](https://claude.com/claude-code) logado com a sua assinatura (padrão) ou [Codex CLI](https://github.com/openai/codex) logado com o ChatGPT (`--classifier codex`, ou `"classifier": { "provider": "codex" }` no `.apontiq.json` para todos os comandos). Sem assinatura, o `--classifier-auth api-key` (ou `"auth": "api-key"` dentro de `classifier`) classifica com a chave de API ou a conta do Bedrock, do Vertex ou do Foundry que estiver no ambiente, cobrado nela.
 
 ## Começo rápido
 
@@ -183,7 +183,7 @@ apontiq reply a-94181a2 --refuse "fora do escopo"
 
 ### GitHub Action
 
-Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@v0.1.2` e o token da assinatura num secret opcional. O workflow completo está em [GitHub Action](https://apontiq.com/pt-BR/github-action).
+Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@v0.1.2` e, num secret opcional, uma chave da Claude API (para repositório de time) ou o token da assinatura (para repositório pessoal). O workflow completo está em [GitHub Action](https://apontiq.com/pt-BR/github-action).
 
 Este repositório usa o próprio Apontiq: o workflow [`apontiq.yml`](https://github.com/douglaskurotaki/apontiq/blob/main/.github/workflows/apontiq.yml) publica o `apontiq/fechamento` em cada PR aberto de uma branch daqui, como no [#108](https://github.com/douglaskurotaki/apontiq/pull/108). Num PR de fork, o fechamento aparece só no log do job, porque o token do workflow é somente leitura.
 
@@ -208,7 +208,7 @@ O cache fica fora do repositório, em `~/.cache/apontiq/<dono>/<nome>` (ou em `$
 - **O que vai para o modelo.** Para classificar, o `scan`, o `status` e o `resolve` mandam ao seu Claude Code (ou Codex) o caminho do arquivo e o texto de cada thread: o comentário de abertura e as 3 respostas mais recentes, sem o login de quem escreveu. Dentro de um clone, o `scan` manda também o texto das Regras do time. Os arquivos do repositório e o diff não vão, mas um trecho de código escrito no próprio comentário, fora de `<details>`, vai junto com o texto. Com `--no-classify`, nada vai para classificar, mas o brief de um `--run` vai para o agente do mesmo jeito.
 - **O que fica no cache local.** Em `~/.cache/apontiq/<dono>/<nome>`: os PRs lidos, a classificação de cada thread e de cada regra, e o registro das execuções do `preflight`. Nada é gravado no repositório analisado, a não ser pelo `init`, pelo agente de um `--run` e pelo `scan --out`, que grava o relatório onde você indicar.
 - **Em nome de quem a CLI publica.** Só o `status --post` e o `reply` escrevem no GitHub, pela conta do token em uso (`GH_TOKEN`, `GITHUB_TOKEN` ou o login do `gh`). Na GitHub Action, o status sai como `github-actions[bot]`.
-- **O que nunca sai.** Chaves de API (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CODEX_API_KEY`) e tokens do GitHub saem do ambiente do modelo e do agente: a conta é sempre a assinatura, e o texto dos comentários não alcança o GitHub.
+- **O que nunca sai.** Chaves de API e credenciais de nuvem (`ANTHROPIC_API_KEY`, as variáveis do Bedrock, do Vertex e do Foundry, `OPENAI_API_KEY`, `CODEX_API_KEY`) e tokens do GitHub saem do ambiente do modelo e do agente: por padrão a conta é a assinatura, e o texto dos comentários não alcança o GitHub. Só com `--classifier-auth api-key` o classificador mantém a chave do próprio provedor; o agente do `--run` nunca recebe uma.
 
 Para repositórios da empresa, confirme antes se pode enviar o texto do review à Anthropic ou à OpenAI. O detalhe está em [Dados e privacidade](https://apontiq.com/pt-BR/guia/privacidade).
 

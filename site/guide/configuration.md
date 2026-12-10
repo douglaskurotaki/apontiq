@@ -16,6 +16,7 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
 |---|---|---|
 | `classifier.provider` | `claude` | `claude` or `codex` |
 | `classifier.model` | `sonnet` with claude; codex's own default with codex | Classifier model |
+| `classifier.auth` | `subscription` | `subscription` (the Claude Code or Codex login) or `api-key`: the classifier uses the API key or cloud account in the environment, billed to it (see [Data and privacy](/guide/privacy#api-key-mode)) |
 | `graveThemes` | `[]` | Themes this team also treats as severe, on top of the taxonomy's |
 | `check.mode` | `aviso` | `aviso` (warning) or `bloqueio` (blocking), for the closure check |
 | `preflight.window` | `90d` | History window for `preflight` (the `--window` flag takes precedence) |
@@ -32,6 +33,7 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
 | `GH_TOKEN`, `GITHUB_TOKEN` | GitHub token. Without them, the CLI uses the `gh` login (`gh auth token`) |
 | `APONTIQ_CACHE_DIR` | Cache folder, instead of `~/.cache/apontiq` |
 | `XDG_CACHE_HOME` | Cache base when `APONTIQ_CACHE_DIR` is not set |
+| `ANTHROPIC_API_KEY`, `CODEX_API_KEY`, `OPENAI_API_KEY`, Bedrock, Vertex and Foundry variables | Only with `classifier.auth: "api-key"` (or `--classifier-auth api-key`): the classifier's credential. Otherwise Apontiq removes them from every model and agent call ([Data and privacy](/guide/privacy#api-key-mode)) |
 
 ## Cache
 

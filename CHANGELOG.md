@@ -4,8 +4,15 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ## [Não lançado]
 
+### Adicionado
+
+- Classificação por chave de API, por opção explícita: `"classifier": { "auth": "api-key" }` no `.apontiq.json` ou `--classifier-auth api-key` no `scan`, no `status` e no `resolve`. O classificador usa a `ANTHROPIC_API_KEY` ou a conta do Bedrock, do Vertex ou do Foundry do ambiente (no Codex, `CODEX_API_KEY` ou `OPENAI_API_KEY`), e o comando para antes de qualquer chamada quando não há credencial. O padrão continua a assinatura, e o agente do `--run` nunca recebe a chave (ADR-0010).
+- A GitHub Action aceita o input `anthropic-api-key`, recomendado para repositório de time, como alternativa ao `claude-code-oauth-token`, que fica para o repositório pessoal.
+
 ### Mudado
 
+- Fora do modo `api-key`, os classificadores e o agente do `--run` também saem sem `ANTHROPIC_AUTH_TOKEN` e sem as variáveis do Bedrock, do Vertex e do Foundry (`CLAUDE_CODE_USE_BEDROCK` e afins), que antes passavam e cobravam a conta de nuvem no lugar da assinatura. Quem classificava por elas passa a usar `--classifier-auth api-key`.
+- O `status` e o `resolve` validam o classificador antes de procurar o PR da branch no GitHub.
 - O banner do README e a prévia social passam para inglês ("Code review that learns and closes the loop."). O `README.pt-BR.md` mostra o banner em pt-BR, e as páginas do site em `/pt-BR/` usam a prévia social em pt-BR.
 
 ## [0.1.2] - 2026-12-10
