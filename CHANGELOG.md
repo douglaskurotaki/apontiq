@@ -14,6 +14,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 - O banner do README e a prévia social passam para inglês ("Code review that learns and closes the loop."). O `README.pt-BR.md` mostra o banner em pt-BR, e as páginas do site em `/pt-BR/` usam a prévia social em pt-BR.
 - A CLI escolhe o idioma pelo ambiente: `APONTIQ_LANG`, depois `LC_ALL`, `LC_MESSAGES` e `LANG`. Um locale `pt*` dá pt-BR; qualquer outro, ou nenhum, dá inglês. Por enquanto, seguem o idioma o help geral, o `--help` de cada comando e os erros de leitura dos argumentos (comando ou opção desconhecidos, opção sem valor ou com valor a mais, argumento inesperado); a validação dos valores, como `--max-prs 0`, e o resto da saída continuam em pt-BR. Estados, slugs de tema, `apontiq/fechamento` e as chaves do `.apontiq.json` não mudam com o idioma.
+- O `reply` escreve a resposta no idioma da CLI: `Fixed in <sha>.` e `Won't apply: <motivo>` em inglês, `Corrigido em <sha>.` e `Não vou aplicar: <motivo>` em pt-BR. Os avisos e erros dele seguem o mesmo idioma. O `status` e a guarda de thread já decidida do `reply` reconhecem as duas formas: o SHA fecha o achado qualquer que seja a frase, e a recusa, nas duas línguas, segue pelo veredito do classificador.
 
 ## [0.1.2] - 2026-12-10
 

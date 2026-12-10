@@ -51,7 +51,7 @@ $ APONTIQ_LANG=pt-BR apontiq scan --bogus
 apontiq: Opção desconhecida: --bogus. Veja apontiq scan --help.
 ```
 
-For now, the general help, each command's `--help` and the argument parsing errors follow the language: an unknown command or option, an option missing its value or given one it does not take, and an unexpected argument. The checks on values (such as `--max-prs 0` or `--since yesterday`) and the rest of the output are still in Portuguese. Identifiers stay the same in both languages: the states and theme slugs in `--json`, the `apontiq/fechamento` commit status and the keys and values of `.apontiq.json`.
+For now, the general help, each command's `--help`, the argument parsing errors (an unknown command or option, an option missing its value or given one it does not take, and an unexpected argument) and [`reply`](/commands/reply#language-of-the-reply) (the reply it posts on GitHub, its warnings and its errors) follow the language. The checks on values (such as `--max-prs 0` or `--since yesterday`) and the rest of the output are still in Portuguese. Identifiers stay the same in both languages: the states and theme slugs in `--json`, the `apontiq/fechamento` commit status and the keys and values of `.apontiq.json`.
 
 ## Output glossary {#output-glossary}
 
@@ -94,5 +94,4 @@ The terms below appear in the CLI output in Portuguese. JSON keys are in English
 | `Próximos passos`, `caminhos sensíveis` | next steps, sensitive paths | `--run` |
 | `corrigir`, `recusar` | fix, refuse: the agent's decision for each id | `--run` |
 | `criado`, `atualizado`, `sem mudança`, `pulado` | created, updated, unchanged, skipped | `init` |
-| `Corrigido em <sha>.`, `Não vou aplicar: <motivo>` | Fixed in `<sha>`., I won't apply this: `<reason>` | `reply` |
 | `<comando>`, `[opções]`, `<dono/nome>`, `<nome>`, `<modelo>`, `<janela>`, `<arquivo>`, `<motivo>`, `AAAA-MM-DD` | command, options, owner/name, name, model, window, file, reason, YYYY-MM-DD | the options tables, and `--help` in Portuguese |
