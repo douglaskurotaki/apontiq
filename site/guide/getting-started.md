@@ -54,11 +54,12 @@ The report is in Brazilian Portuguese, like all CLI output for now; the [output 
 ```bash
 apontiq init --dry-run      # shows what it will create
 apontiq init
+# with Codex: set "classifier": { "provider": "codex" } in .apontiq.json now
 git add .apontiq.json .claude/skills/apontiq AGENTS.md
 git commit -m "Prepara o repositório para o Apontiq"
 ```
 
-With Codex, set `"classifier": { "provider": "codex" }` in `.apontiq.json` before the commit. `--classifier` only applies to the command it is passed to, and without it `status` and `resolve` classify new threads with Claude Code ([Configuration](/guide/configuration)).
+With Codex, edit `.apontiq.json` before `git add`, as the comment says, so the setting goes into the commit for every clone. `--classifier` only applies to the command it is passed to, and without it `status` and `resolve` classify new threads with Claude Code ([Configuration](/guide/configuration)).
 
 **3. Close the loop on a PR.**
 
