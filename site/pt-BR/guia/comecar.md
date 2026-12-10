@@ -45,6 +45,8 @@ cd ~/codigo/meu-repo
 apontiq scan --model haiku --out diagnostico.md
 ```
 
+Com o Codex no lugar do Claude Code, troque o classificador e tire o `--model haiku`, que é um modelo do Claude: `apontiq scan --classifier codex --out diagnostico.md`.
+
 **2. Prepare o repositório para os agentes.** Cria o `.apontiq.json`, a skill do Claude Code e um bloco no AGENTS.md. Versione os três.
 
 ```bash
