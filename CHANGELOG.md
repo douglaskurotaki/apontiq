@@ -16,6 +16,10 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 - O banner do README e a prévia social passam para inglês ("Code review that learns and closes the loop."). O `README.pt-BR.md` mostra o banner em pt-BR, e as páginas do site em `/pt-BR/` usam a prévia social em pt-BR.
 - A CLI escolhe o idioma pelo ambiente: `APONTIQ_LANG`, depois `LC_ALL`, `LC_MESSAGES` e `LANG`. Um locale `pt*` dá pt-BR; qualquer outro, ou nenhum, dá inglês. Por enquanto, seguem o idioma o help geral, o `--help` de cada comando e os erros de leitura dos argumentos (comando ou opção desconhecidos, opção sem valor ou com valor a mais, argumento inesperado); a validação dos valores, como `--max-prs 0`, e o resto da saída continuam em pt-BR. Estados, slugs de tema, `apontiq/fechamento` e as chaves do `.apontiq.json` não mudam com o idioma.
 
+### Corrigido
+
+- O `scan`, o `status`, o `resolve` e o `reply` não param mais com "Not Found" quando o e-mail de um commit do PR está ligado a uma conta que o GitHub não devolve mais (suspensa ou apagada). O autor desse commit fica desconhecido, como num e-mail sem conta: só o autor do PR fecha um achado com esse SHA. Os outros erros do GitHub continuam parando o comando.
+
 ## [0.1.2] - 2026-12-10
 
 ### Adicionado
