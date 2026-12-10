@@ -69,10 +69,10 @@ apontiq status --post                 # publica o commit status apontiq/fechamen
 
 Com a skill do `init`, o Claude Code roda o `preflight`, o `resolve` e o `reply` sozinho. Num repositório com poucos PRs mergeados, o `preflight` diz que ainda não há histórico para prever temas; o resto funciona igual.
 
-**4. Opcional: a Action.** Para publicar o `apontiq/fechamento` em cada PR sem rodar nada na máquina, copie o workflow da [GitHub Action](/github-action).
+**4. Opcional: a Action.** Para publicar o `apontiq/fechamento` em cada PR sem rodar nada na máquina, copie o workflow da [GitHub Action](/pt-BR/github-action).
 
 ## Próximos passos
 
-- [Como funciona](/guia/como-funciona): o ciclo, os estados de um achado e o que é grave.
-- [Comandos](/comandos/): a referência de cada comando, com opções e exemplos de saída.
-- [Dados e privacidade](/guia/privacidade): o que vai ao modelo, o que fica em cache e em nome de quem a CLI publica no GitHub.
+- [Como funciona](/pt-BR/guia/como-funciona): o ciclo, os estados de um achado e o que é grave.
+- [Comandos](/pt-BR/comandos/): a referência de cada comando, com opções e exemplos de saída.
+- [Dados e privacidade](/pt-BR/guia/privacidade): o que vai ao modelo, o que fica em cache e em nome de quem a CLI publica no GitHub.
