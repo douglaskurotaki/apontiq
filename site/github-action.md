@@ -47,11 +47,13 @@ Para fixar pelo commit, use o SHA completo no lugar da tag e deixe a versão num
       - uses: douglaskurotaki/apontiq@1c9bce14697bbf75b89ac1a1bc2bf6734cd36dd2 # v0.1.1
 ```
 
-As tags são anotadas, então o SHA do commit é o da linha terminada em `^{}`:
+Para achar o SHA de outra versão:
 
 ```bash
-git ls-remote https://github.com/douglaskurotaki/apontiq 'refs/tags/v0.1.1^{}'
+git ls-remote https://github.com/douglaskurotaki/apontiq 'refs/tags/v0.1.1' 'refs/tags/v0.1.1^{}'
 ```
+
+Uma tag anotada aparece em duas linhas, e o SHA do commit é o da linha terminada em `^{}`: a outra é o objeto da tag. Uma tag leve aparece numa linha só, que já é o commit.
 
 Com o Dependabot para `github-actions` no repositório do time, as atualizações chegam como PR, e ele troca a tag ou o SHA junto com o comentário da versão:
 
