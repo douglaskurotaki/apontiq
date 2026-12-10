@@ -18,6 +18,7 @@ Não entram:
 
 Detalhes:
 - **Número por bot só com o bot em 3 ou mais repositórios.** Um bot conta num repositório quando abriu pelo menos uma thread na janela. Com menos de 3, o número do bot é, na prática, o de um ou dois repositórios.
+- **Repositório de conta pessoal.** O endereço `dono/nome` de um repositório de conta pessoal traz o login de uma pessoa. Ele entra só na lista do método, como endereço do projeto, e nunca ao lado de um número.
 - **Mediana entre repositórios é agregado; mínimo e máximo não.** O mínimo e o máximo são o número de um repositório só.
 - **Critério antes de rodar.** Os repositórios saem de um procedimento mecânico, escrito antes das buscas e publicado com os números, para ninguém poder dizer que foram escolhidos a dedo.
 - **A exceção do ADR-0004 continua.** O diagnóstico do próprio Apontiq segue no README e no site, como antes.
