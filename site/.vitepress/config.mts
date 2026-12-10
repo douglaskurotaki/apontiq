@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type DefaultTheme } from "vitepress";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { GROUP_TITLES, oldAddress, PAGES, redirectHtml, type Group } from "./pages.ts";
@@ -153,7 +154,12 @@ export default withMermaid(
     markdown: { codeCopyButtonTitle: "Copy code" },
     mermaid: { theme: "base" },
     // Served unbundled in dev, mermaid 11 imports the CommonJS fastdom and the page fails to load.
-    vite: { optimizeDeps: { include: ["mermaid"] } },
+    vite: {
+      optimizeDeps: { include: ["mermaid"] },
+      resolve: {
+        alias: [{ find: /^\.{1,2}\/composables\/langs$/, replacement: fileURLToPath(new URL("./theme/langs.ts", import.meta.url)) }],
+      },
+    },
     // GitHub Pages has no server redirects: each old pt-BR address gets a static page pointing to its new place.
     buildEnd(siteConfig) {
       for (const page of PAGES) {
@@ -163,6 +169,9 @@ export default withMermaid(
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, redirectHtml(page.pt));
       }
+      // The alias above matches an import path inside the default theme; if an update renames it, the menu falls back to swapping the prefix.
+      const html = readFileSync(join(siteConfig.outDir, "guide/getting-started.html"), "utf8");
+      if (!html.includes('href="/pt-BR/guia/comecar"')) throw new Error("the language menu no longer links a page to its translation");
     },
   }),
 );

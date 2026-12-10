@@ -68,7 +68,7 @@ In the classifier prompt (and in the team rules prompt), each comment's text is 
 
 ## On Apontiq itself {#on-apontiq-itself}
 
-CodeRabbit reviews the Apontiq repository, and every finding gets a decision through `apontiq reply`, with the fix's SHA or the reason for the refusal. The `scan` run on December 10, 2026 read 51 merged PRs, 9 of them with review threads:
+CodeRabbit reviews the Apontiq repository, and every finding gets a reply in its thread with the decision: the fix's SHA or the reason for the refusal. The `scan` run on December 10, 2026 read 51 merged PRs, 9 of them with review threads:
 
 | Reviewer | Threads | Fixed | Refused | Resolved without a record | Changed without a record | Ignored |
 |---|---|---|---|---|---|---|

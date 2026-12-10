@@ -45,6 +45,22 @@ export function fileOf(route: string): string {
   return route.endsWith("/") ? `${path}index.md` : `${path}.md`;
 }
 
+/** Route of the page built from `relativePath` (VitePress's path of the source file under site/). */
+export function routeOf(relativePath: string): string {
+  return `/${relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "")}`;
+}
+
+/**
+ * Route of the same page in `lang`, for the language menu. VitePress's own
+ * menu keeps the path and swaps the prefix, which misses here because the
+ * slugs differ between the languages (/guide/getting-started, /pt-BR/guia/comecar).
+ */
+export function translationOf(relativePath: string, lang: "en" | "pt"): string | null {
+  const route = routeOf(relativePath);
+  const page = PAGES.find((candidate) => candidate.en === route || candidate.pt === route);
+  return page ? page[lang] : null;
+}
+
 /**
  * Old address of a pt-BR page (before the English site moved pt-BR under
  * /pt-BR/), when it differs from the English page's address. The home page

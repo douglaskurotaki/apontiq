@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
-import { fileOf, oldAddress, PAGES, redirectHtml } from "../site/.vitepress/pages.ts";
+import { fileOf, oldAddress, PAGES, redirectHtml, translationOf } from "../site/.vitepress/pages.ts";
 
 const SITE = new URL("../site/", import.meta.url);
 
@@ -24,6 +24,16 @@ describe("site pages", () => {
   it("has no page outside the table, so none lacks the other language", () => {
     const listed = new Set(PAGES.flatMap((page) => [fileOf(page.en), fileOf(page.pt)]));
     assert.deepEqual(markdownFiles(SITE).filter((file) => !listed.has(file)), []);
+  });
+
+  it("links each page to the same page in the other language, though the slugs differ", () => {
+    assert.equal(translationOf("guide/getting-started.md", "pt"), "/pt-BR/guia/comecar");
+    assert.equal(translationOf("pt-BR/guia/comecar.md", "en"), "/guide/getting-started");
+    assert.equal(translationOf("commands/index.md", "pt"), "/pt-BR/comandos/");
+    assert.equal(translationOf("pt-BR/index.md", "en"), "/");
+    assert.equal(translationOf("index.md", "pt"), "/pt-BR/");
+    assert.equal(translationOf("pt-BR/github-action.md", "en"), "/github-action");
+    assert.equal(translationOf("pt-BR/rascunho.md", "en"), null);
   });
 
   it("keeps the old pt-BR address of each page whose English slug differs", () => {
