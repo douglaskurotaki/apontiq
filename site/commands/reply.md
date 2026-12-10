@@ -28,7 +28,7 @@ Buscando o PR #1 de dono/nome…
 Corrigido em 3f9c2ab.
 ```
 
-`status` recognizes both forms, so replies in both languages can share a thread, on a team where each person runs the CLI in their own language. The SHA closes the finding whatever the sentence around it ([ADR-0011](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0011-idioma-da-cli.md)), and a refusal, in either language, goes through the classifier's verdict.
+`status` recognizes both forms, so replies in both languages can share a thread, on a team where each person runs the CLI in their own language. The SHA closes the finding whatever sentence surrounds it ([ADR-0011](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0011-idioma-da-cli.md)), and a refusal without a SHA, in either language, goes through the classifier's verdict. The SHA comes first: a reason that cites a commit of the PR, written by the PR author or the commit's author, closes the finding as fixed even in a `--refuse` ([ADR-0008](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0008-sha-so-fecha-pelo-autor.md)).
 
 ## Options
 
