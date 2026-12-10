@@ -110,7 +110,7 @@ Em uma frase para a capa: **"Which of your reviewers is worth listening to?"**
 
 ## 6. Como saber se deu certo
 
-Sem telemetria (o Apontiq não manda nada para fora). Os sinais vêm de fora:
+O Apontiq não tem telemetria: não coleta nada sobre o uso. Com a classificação ligada, o texto dos comentários vai ao modelo pelo Claude Code ou pelo Codex de quem roda, e o `--no-classify` evita esse envio. Os sinais de uso vêm de fora:
 
 - **Ativação:** um `scan` completo, em inglês, em menos de 5 minutos, sem classificador, num repositório que a pessoa não clonou.
 - **Uso:** repositórios públicos com `uses: douglaskurotaki/apontiq` num workflow (busca de código no GitHub), issues abertas por gente de fora, estrelas.
