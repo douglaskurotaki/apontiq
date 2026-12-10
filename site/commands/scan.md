@@ -9,6 +9,7 @@ apontiq scan --since 90d --out diagnostico.md
 apontiq scan --repo dono/nome --max-prs 100 --model haiku
 apontiq scan --classifier codex       # classifies with Codex instead of Claude
 apontiq scan --no-classify            # closure only, without calling the classifier
+apontiq scan --refresh                # ignores the cached PRs and reads the window again
 ```
 
 ```
@@ -40,7 +41,8 @@ After the closure come the ignored severe findings, the themes, the predicted re
 |---|---|---|
 | `--repo <dono/nome>` | `origin` remote | Repository to analyze |
 | `--since <janela>` | `6m` | `90d`, `6w`, `6m`, `1y` or `AAAA-MM-DD` |
-| `--max-prs <n>` | all | Limits the PRs read, from newest to oldest |
+| `--max-prs <n>` | all | Uses only the n newest PRs of the window |
+| `--refresh` | — | Ignores the cached PRs and reads the window again from GitHub (see [Cache and resuming](#cache-and-resuming)) |
 | `--classifier <nome>` | `claude` | `claude` (`claude -p`) or `codex` (`codex exec`) |
 | `--model <modelo>` | `sonnet` with claude; Codex's own default with codex | Classifier model (`haiku`, `sonnet`, `opus`… for Claude) |
 | `--batch-size <n>` | `30` | Threads per classifier call |
@@ -51,6 +53,40 @@ After the closure come the ignored severe findings, the themes, the predicted re
 | `--out <arquivo>` | stdout | Writes the report to a file |
 
 For a sense of timing: 80 PRs from a large public repository gave 289 threads, classified in about 1 minute. Inside a clone, the first run also links the team rules to themes (see [Team rules](#team-rules)), and that part is the slowest: a few hundred rules take a few minutes, with progress in the log (`Regras: 40/180`). The result stays in the cache, so later runs skip this step.
+
+## Cache and resuming {#cache-and-resuming}
+
+`scan` saves the merged PRs it reads to the [local cache](/guide/privacy#what-stays-in-the-local-cache) after each page of 20, so it never loses what it already read.
+
+- **Next runs.** A new `scan` starts from the cache and asks GitHub only for what is missing: the PRs merged or updated since the previous scan, by update date, so a PR opened before the last scan and merged after it shows up too; and, when the window goes further back than the cache, the older PRs.
+- **API rate limit.** When GitHub refuses a request for the rate limit, `scan` stops with exit code 1, says how many PRs are already in the cache and when the limit resets (local time), and running the same command again picks up where it stopped. It does not wait for the limit by itself.
+- **What the cache does not see.** Each PR stays as it was read. A late reply or a thread resolved after the merge only comes in if GitHub moved the PR's update date. `--refresh` ignores the cached PRs and reads the whole window again; the classifications stay in the cache.
+
+```bash
+apontiq scan --repo dono/nome --since 60d --no-classify
+```
+
+The log is in Portuguese. Here the rate limit stops the scan after 340 PRs ("GitHub refused the request for the API rate limit. 340 PRs of dono/nome are already in the cache. The limit resets at 15:42. After that, run the same command again: the scan continues where it stopped."):
+
+```
+Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
+  20 PRs lidos (mais antigo: 2026-12-04)
+  …
+  340 PRs lidos (mais antigo: 2026-11-02)
+apontiq: O GitHub recusou a consulta por limite da API. 340 PRs de dono/nome já estão no cache. O limite volta às 15:42. Depois disso, rode o mesmo comando de novo: o scan continua de onde parou.
+```
+
+The same command, after 15:42 ("340 PRs of the window are already in the cache; the scan only fetches what changed or is missing"):
+
+```
+Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
+  340 PRs da janela já estão no cache; o scan busca só o que mudou ou faltou.
+  3 PRs lidos (mergeados ou atualizados desde o último scan)
+  23 PRs lidos (mais antigo: 2026-10-30)
+  …
+```
+
+If a `scan --refresh` stops at the rate limit, run it again without `--refresh`: with the flag, it would start over from the newest PR.
 
 ## What the report shows
 
