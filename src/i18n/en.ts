@@ -187,6 +187,9 @@ At the root of the git repository (works from any subfolder):
 Running it again only updates the AGENTS.md block. The output says, for each
 file, whether it was created, updated, skipped or left unchanged.
 
+The skill and the block are written in the CLI's language. Running it in the
+other language swaps the AGENTS.md block and skips the skill, unless --force.
+
   --force     overwrites the skill with the default version
   --dry-run   shows what would change, without writing anything
 `,

@@ -182,6 +182,9 @@ Na raiz do repositório git (funciona de qualquer subpasta):
 Rodar de novo atualiza só o bloco do AGENTS.md. A saída diz, para cada
 arquivo, se foi criado, atualizado, pulado ou ficou sem mudança.
 
+A skill e o bloco saem no idioma da CLI. Rodar no outro idioma troca o bloco
+do AGENTS.md e pula a skill, a não ser com --force.
+
   --force     sobrescreve a skill com a versão padrão
   --dry-run   mostra o que mudaria, sem gravar nada
 `,
