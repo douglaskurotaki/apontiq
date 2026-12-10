@@ -68,7 +68,7 @@ No prompt do classificador (e no das Regras do time), o texto de cada comentári
 
 ## No próprio Apontiq
 
-O repositório do Apontiq é revisado pelo CodeRabbit, e cada achado recebe uma decisão pelo `apontiq reply`, com o SHA da correção ou o motivo da recusa. O `scan` de 10/12/2026 leu 51 PRs mergeados, 9 deles com threads de review:
+O repositório do Apontiq é revisado pelo CodeRabbit, e cada achado recebe uma resposta na thread com a decisão: o SHA da correção ou o motivo da recusa. O `scan` de 10/12/2026 leu 51 PRs mergeados, 9 deles com threads de review:
 
 | Revisor | Threads | Corrigido | Recusado | Resolvido sem registro | Alterado sem registro | Ignorado |
 |---|---|---|---|---|---|---|
