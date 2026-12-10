@@ -35,7 +35,7 @@ O universo é o conjunto dos repositórios desses PRs.
 
 **Percurso.** Nessa ordem, um repositório entra quando passa por todas as verificações, nesta ordem:
 
-1. Público, não arquivado e não é fork. Ficam de fora os repositórios do mantenedor do Apontiq e das organizações com que ele trabalha.
+1. Público, não arquivado e não é fork. Ficam de fora os repositórios do mantenedor do Apontiq e das organizações com que o mantenedor trabalha.
 2. De 60 a 1.000 PRs mergeados criados na janela (contagem da busca `repo:<dono/nome> is:pr is:merged created:>=2026-09-11`). O piso deixa os repositórios ativos; o teto deixa os do tamanho de um time e mantém o estudo dentro da cota da API do GitHub.
 3. Pelo menos 5 pessoas diferentes (contas que não são bots) foram autoras de PRs mergeados criados na janela, contadas nos 100 mais recentes.
 4. Um bot abriu pelo menos uma thread de review num dos 50 PRs mergeados mais recentes criados na janela, lendo as 10 primeiras threads de cada PR.
@@ -58,7 +58,7 @@ As buscas rodaram em 2026-12-10 e trouxeram 3.000 PRs de 1.500 repositórios. O 
 | A linguagem já tinha 5 repositórios | 72 |
 | O dono já tinha um repositório | 6 |
 
-Nenhum repositório do mantenedor ou das organizações dele estava no universo. Os 24 repositórios, listados só para o estudo poder ser reproduzido (nenhum número desta página é de um deles):
+Nenhum repositório do mantenedor ou das organizações com que o mantenedor trabalha estava no universo. Os 24 repositórios, listados só para o estudo poder ser reproduzido (nenhum número desta página é de um deles):
 
 | Repositório | Linguagem principal |
 |---|---|

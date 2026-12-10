@@ -35,7 +35,7 @@ The pool is the set of repositories of those PRs.
 
 **Walk.** In that order, a repository enters when it passes every check, in this order:
 
-1. Public, not archived and not a fork. Repositories of the Apontiq maintainer and of the organizations he works with are left out.
+1. Public, not archived and not a fork. Repositories of the Apontiq maintainer and of the organizations the maintainer works with are left out.
 2. At least 60 and at most 1,000 merged PRs created in the window (search count `repo:<owner/name> is:pr is:merged created:>=2026-09-11`). The floor keeps active repositories; the ceiling keeps team-sized ones and the study within the GitHub API budget.
 3. At least 5 different people (accounts that are not bots) authored merged PRs created in the window, counted over the 100 most recent ones.
 4. A bot opened at least one review thread in one of the 50 most recent merged PRs created in the window, reading the first 10 threads of each PR.
