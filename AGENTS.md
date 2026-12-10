@@ -76,7 +76,7 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
   - só sobrescreve a skill com `--force`;
   - mantém idempotente o bloco entre `<!-- apontiq:start -->` e `<!-- apontiq:end -->` do AGENTS.md que ele gera.
 - O `--run` do `preflight` e do `resolve` só edita a árvore de trabalho. Nada de push, resposta no GitHub, bypass de permissão ou ferramenta que execute código (ADR-0006).
-- Todo processo filho de modelo ou agente recebe o ambiente de `childEnv` (`src/child-env.ts`). Ele sai sem chaves de API, para a assinatura pagar (ADR-0002), e sem tokens do GitHub.
+- Todo processo filho de modelo ou agente recebe o ambiente de `childEnv` (`src/child-env.ts`). Ele sai sem tokens do GitHub e sem as credenciais de API e de nuvem dos dois provedores, para a assinatura pagar (ADR-0002). A única exceção é o classificador no modo `api-key` (`classifier.auth` ou `--classifier-auth`), que mantém só as do próprio provedor (ADR-0010). O agente do `--run` nunca recebe chave, em nenhum modo.
 - No fechamento, o sinal mecânico vem primeiro (ADR-0005):
   - Um SHA de commit do PR fecha o achado só quando a resposta vem do autor do PR ou do autor do commit (ADR-0008). O SHA citado por um bot nunca fecha o achado; a resposta do bot ainda passa pelo veredito do classificador.
   - Sem SHA válido, decide o veredito do classificador.
@@ -107,6 +107,7 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
 - **Commit:** frase curta em inglês, no imperativo (`Let reply record a decision on resolved threads`). Rode `npm run typecheck` e `npm test` antes de cada commit.
 - **Título do PR:** `[#N] tipo: frase em inglês` (`[#77] fix: let reply record a decision on threads resolved without one`).
 - **Corpo do PR:** em pt-BR. Começa com `Closes #N` (ou `Refs #N`, quando o PR não fecha a issue) e segue com `## Por que`, `## O que muda`, `## Como revisar` e `## Verificação`. O merge é por squash.
+- **Review do CodeRabbit:** ele revisa o PR uma vez, quando o PR abre. Quando uma correção vai além do que o achado pediu, comente `@coderabbitai review` no PR para pedir outra rodada. A configuração dele fica no painel do CodeRabbit.
 - **Docs:**
   - Uma mudança de comportamento atualiza a página do comando nas duas línguas (`site/commands/` e `site/pt-BR/comandos/`), com exemplo de comando e de saída, e os dois READMEs (`README.md` e `README.pt-BR.md`) quando muda o essencial (o que o comando faz, instalação, requisitos, privacidade).
   - Se o usuário vê a mudança, ela ganha uma linha em `## [Não lançado]` no `CHANGELOG.md`.

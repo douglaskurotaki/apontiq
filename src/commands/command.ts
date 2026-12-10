@@ -2,7 +2,16 @@ import { hooksDir, runAgent, snapshotWorktree, streamCommand, type RunAgent, typ
 import { touchedSensitivePaths } from "../domain/sensitive-paths.ts";
 import { sensitivePathsWarning } from "../report/run-mode.ts";
 import type { Classifier } from "../classify/classifier.ts";
-import { createClassifier, createRuleClassifier, isClassifierProvider, type ClassifierProvider } from "../classify/factory.ts";
+import {
+  CLASSIFIER_AUTHS,
+  CLASSIFIER_PROVIDERS,
+  createClassifier,
+  createRuleClassifier,
+  isClassifierAuth,
+  isClassifierProvider,
+  type ClassifierAuth,
+  type ClassifierProvider,
+} from "../classify/factory.ts";
 import type { RuleClassifier } from "../classify/rules.ts";
 import { loadConfig, type ApontiqConfig } from "../config.ts";
 import { currentBranch, git, repoRoot, type Git } from "../git.ts";
@@ -12,7 +21,8 @@ import { findOpenPullRequestForBranch } from "../github/pull-requests.ts";
 import { parseRepoSlug, repoFromGitRemote } from "../github/repo.ts";
 import type { RepoRef } from "../domain/types.ts";
 import type { Messages } from "../i18n/en.ts";
-import { resolveLanguage, type Language } from "../i18n/language.ts";
+import { messagesFor, resolveLanguage, type Language } from "../i18n/language.ts";
+import { LocalizedError } from "../i18n/localized-error.ts";
 
 /** Process-level effects a command may use. Tests swap any of them. */
 export interface CommandContext {
@@ -64,40 +74,47 @@ export function positiveInt(value: string | undefined, flag: string): number | u
 export function positiveInt(value: string | undefined, flag: string, fallback?: number): number | undefined {
   if (value === undefined) return fallback;
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) throw new Error(`${flag} precisa ser um inteiro positivo.`);
+  if (!Number.isInteger(parsed) || parsed < 1) throw new LocalizedError((messages) => messages.flags.positiveInteger(flag));
   return parsed;
 }
 
 export interface ClassifierFlags {
   classifier?: string;
   model?: string;
+  "classifier-auth"?: string;
   /** false with `--no-classify`. */
   classify: boolean;
 }
 
-/** `--classifier`/`--model` over `.apontiq.json`; null with `--no-classify`. The provider is validated either way. */
+/**
+ * `--classifier`/`--model`/`--classifier-auth` over `.apontiq.json`; null with
+ * `--no-classify`. Provider and auth are validated either way; the credential of
+ * `api-key` mode only when a classifier is built.
+ */
 export function resolveClassifier(flags: ClassifierFlags, config: ApontiqConfig, env: NodeJS.ProcessEnv): Classifier | null {
-  const { provider, model } = classifierChoice(flags, config);
-  return flags.classify ? createClassifier(provider, model, env) : null;
+  const { provider, model, auth } = classifierChoice(flags, config);
+  return flags.classify ? createClassifier(provider, model, env, auth) : null;
 }
 
-/** Same provider and model as `resolveClassifier`, for mapping Regras do time to themes. */
+/** Same provider, model and auth as `resolveClassifier`, for mapping Regras do time to themes. */
 export function resolveRuleClassifier(flags: ClassifierFlags, config: ApontiqConfig, env: NodeJS.ProcessEnv): RuleClassifier | null {
-  const { provider, model } = classifierChoice(flags, config);
-  return flags.classify ? createRuleClassifier(provider, model, env) : null;
+  const { provider, model, auth } = classifierChoice(flags, config);
+  return flags.classify ? createRuleClassifier(provider, model, env, auth) : null;
 }
 
-function classifierChoice(flags: ClassifierFlags, config: ApontiqConfig): { provider: ClassifierProvider; model: string | undefined } {
+function classifierChoice(flags: ClassifierFlags, config: ApontiqConfig): { provider: ClassifierProvider; model: string | undefined; auth: ClassifierAuth } {
   const provider = flags.classifier ?? config.classifier.provider;
-  if (!isClassifierProvider(provider)) throw new Error(`--classifier precisa ser claude ou codex, recebi "${provider}".`);
+  if (!isClassifierProvider(provider)) throw new LocalizedError((messages) => messages.flags.oneOf("--classifier", CLASSIFIER_PROVIDERS, provider));
   // A model from .apontiq.json belongs to its own provider; drop it when --classifier switches.
   const model = flags.model ?? (provider === config.classifier.provider ? config.classifier.model : undefined);
-  return { provider, model };
+  const auth = flags["classifier-auth"] ?? config.classifier.auth ?? "subscription";
+  if (!isClassifierAuth(auth)) throw new LocalizedError((messages) => messages.flags.oneOf("--classifier-auth", CLASSIFIER_AUTHS, auth));
+  return { provider, model, auth };
 }
 
 /** `--repo` when given, else the GitHub remote `origin` of the working directory. */
 export async function resolveRepo(repoFlag: string | undefined, context: CommandContext): Promise<RepoRef> {
-  return repoFlag ? parseRepoSlug(repoFlag) : repoFromGitRemote(context.cwd);
+  return repoFlag ? parseRepoSlug(repoFlag) : repoFromGitRemote(context.cwd, context.git);
 }
 
 /** `.apontiq.json` of the repository containing the working directory. */
@@ -105,16 +122,20 @@ export async function resolveConfig(context: CommandContext): Promise<ApontiqCon
   return loadConfig(await repoRoot(context.git, context.cwd));
 }
 
-/** The PR number given as argument, else the open PR of the current branch. */
-export async function resolvePullRequestNumber(arg: string | undefined, repo: RepoRef, context: CommandContext, missing = "Passe o número do PR."): Promise<number> {
+/**
+ * The PR number given as argument, else the open PR of the current branch. `missing`
+ * tells how to pass the PR when the branch has none; the default is the argument.
+ */
+export async function resolvePullRequestNumber(arg: string | undefined, repo: RepoRef, context: CommandContext, missing?: string): Promise<number> {
+  const { flags } = messagesFor(context.language);
   if (arg !== undefined) {
     const number = Number(arg.replace(/^#/, ""));
-    if (!Number.isInteger(number) || number < 1) throw new Error(`Número de PR inválido: "${arg}".`);
+    if (!Number.isInteger(number) || number < 1) throw new Error(flags.invalidPullRequest(arg));
     return number;
   }
   const branch = await currentBranch(context.git, context.cwd);
   const number = await findOpenPullRequestForBranch(await context.graphql(), repo, branch);
-  if (number === null) throw new Error(`Nenhum PR aberto para a branch "${branch}". ${missing}`);
+  if (number === null) throw new Error(flags.noOpenPullRequest(branch, missing ?? flags.passPullRequest));
   return number;
 }
 
@@ -129,16 +150,17 @@ export function resolveRunAgent(flag: RunAgent | true | undefined, config: Apont
  * for the dev: the agent only edits; commit, push and replies stay with the dev (ADR-0006).
  */
 export async function runBriefWithAgent(agent: RunAgent, brief: string, nextSteps: string, context: CommandContext): Promise<number> {
+  const t = messagesFor(context.language).run;
   const root = await repoRoot(context.git, context.cwd);
-  if (!root) throw new Error("--run edita a árvore de trabalho: rode o comando dentro de um clone do repositório.");
-  context.log(`Executando o brief com o ${agent} em ${root}. Ele só edita arquivos; nada é enviado ao GitHub.`);
+  if (!root) throw new Error(t.notInClone);
+  context.log(t.running(agent, root));
   const hooks = await hooksDir(context.git, root);
   const before = await snapshotWorktree(context.git, root, hooks);
-  const code = await runAgent({ agent, brief, root }, { spawn: context.spawnAgent, env: context.env });
+  const code = await runAgent({ agent, brief, root }, { spawn: context.spawnAgent, env: context.env, language: context.language });
   const touched = touchedSensitivePaths(before, await snapshotWorktree(context.git, root, hooks), hooks);
-  if (touched.length > 0) context.log(sensitivePathsWarning(touched));
+  if (touched.length > 0) context.log(sensitivePathsWarning(touched, context.language));
   if (code !== 0) {
-    context.log(`O ${agent} terminou com código ${code}. Revise as mudanças antes de seguir.`);
+    context.log(t.agentFailed(agent, code));
     return code;
   }
   context.stdout(nextSteps);

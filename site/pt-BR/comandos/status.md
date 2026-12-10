@@ -45,6 +45,7 @@ Temas por claude-code:haiku.
 | `--repo <dono/nome>` | remote `origin` | Repositório |
 | `--classifier <nome>` | `claude` | `claude` ou `codex` |
 | `--model <modelo>` | como no scan | Modelo do classificador |
+| `--classifier-auth <modo>` | `subscription` | `subscription` ou `api-key`, como no [`scan`](/pt-BR/comandos/scan#opcoes) |
 | `--no-classify` | — | Só o fechamento mecânico e o que já está no cache |
 | `--json` | — | Saída em JSON, formato estável |
 | `--post` | — | Publica o commit status `apontiq/fechamento` no head do PR (veja [Commit status](#post)) |
@@ -57,7 +58,14 @@ $ apontiq status 42 --post
 apontiq: O classificador não conseguiu entrar: claude -p sem login válido (Not logged in · Please run /login). Rode `claude` para entrar com a sua assinatura, ou use `--no-classify` para seguir só com o fechamento mecânico.
 ```
 
-No Codex, o próximo passo é `codex login`. Qualquer outro erro de lote segue como descrito em [Commit status](#post): a thread fica sem tema e o status falha fechado.
+No Codex, o próximo passo é `codex login`. Com `--classifier-auth api-key`, a mensagem aponta a chave em vez do login, e sem credencial no ambiente o `status` para antes de ler o GitHub:
+
+```
+$ apontiq status 42 --classifier-auth api-key
+apontiq: A classificação por chave de API não achou credencial no ambiente: defina a `ANTHROPIC_API_KEY` (ou `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` ou `CLAUDE_CODE_USE_FOUNDRY` com as credenciais da nuvem), ou use `--classifier-auth subscription` para classificar pela assinatura.
+```
+
+Qualquer outro erro de lote segue como descrito em [Commit status](#post): a thread fica sem tema e o status falha fechado.
 
 ## Como o status decide
 
@@ -107,7 +115,7 @@ Status publicado em a1b2c3d: apontiq/fechamento · failure · 1 thread sem tema 
 - Só PR aberto: num PR mergeado ou fechado não há o que proteger, e o comando recusa com uma mensagem.
 - `--dry-run` mostra o estado e a descrição sem chamar a API.
 - Um novo push muda o head do PR, e o status anterior fica para trás. Rode o comando de novo depois de cada push ou de cada decisão.
-- O PR é lido inteiro (todas as threads, todos os comentários de cada thread e todos os commits), então um "Corrigido em `<sha>`" num comentário tardio ou o SHA de um commit antigo contam.
+- O PR é lido inteiro (todas as threads, todos os comentários de cada thread e todos os commits), então um "Corrigido em `<sha>`" ou "Fixed in `<sha>`" num comentário tardio ou o SHA de um commit antigo contam.
 - Sem tema (`--no-classify` e cache vazio), o grave por tema não é detectado (o grave por severidade do bot continua valendo) e o status pode sair `success`. O comando avisa quando isso acontece.
 
 ### Aviso ou bloqueio

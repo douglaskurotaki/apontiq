@@ -45,6 +45,7 @@ Temas por claude-code:haiku.
 | `--repo <dono/nome>` | `origin` remote | Repository |
 | `--classifier <nome>` | `claude` | `claude` or `codex` |
 | `--model <modelo>` | same as `scan` | Classifier model |
+| `--classifier-auth <modo>` | `subscription` | `subscription` or `api-key`, as in [`scan`](/commands/scan#options) |
 | `--no-classify` | — | Only the mechanical closure and what is already in the cache |
 | `--json` | — | JSON output, stable format |
 | `--post` | — | Publishes the `apontiq/fechamento` (closure) commit status on the PR's head (see [Commit status](#post)) |
@@ -54,10 +55,17 @@ If `claude -p` or `codex exec` fails because of authentication (not logged in, l
 
 ```
 $ apontiq status 42 --post
-apontiq: O classificador não conseguiu entrar: claude -p sem login válido (Not logged in · Please run /login). Rode `claude` para entrar com a sua assinatura, ou use `--no-classify` para seguir só com o fechamento mecânico.
+apontiq: The classifier could not sign in: claude -p has no valid login (Not logged in · Please run /login). Run `claude` to sign in with your subscription, or use `--no-classify` to continue with the mechanical closure only.
 ```
 
-With Codex the next step is `codex login`. Any other batch error keeps the behavior described in [Commit status](#post): the thread is left without a theme and the status fails closed.
+With Codex the next step is `codex login`. With `--classifier-auth api-key`, the message points at the key instead of the login, and with no credential in the environment `status` stops before reading GitHub:
+
+```
+$ apontiq status 42 --classifier-auth api-key
+apontiq: Classifying with an API key found no credential in the environment: set `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY` with the cloud credentials), or use `--classifier-auth subscription` to classify on the subscription.
+```
+
+Any other batch error keeps the behavior described in [Commit status](#post): the thread is left without a theme and the status fails closed.
 
 ## How status decides
 
@@ -107,7 +115,7 @@ Status publicado em a1b2c3d: apontiq/fechamento · failure · 1 thread sem tema 
 - Open PRs only: a merged or closed PR has nothing left to protect, and the command refuses with a message.
 - `--dry-run` shows the state and the description without calling the API.
 - A new push changes the PR's head, and the previous status is left behind. Run the command again after each push or each decision.
-- The whole PR is read (every thread, every comment in each thread and every commit), so a "Corrigido em `<sha>`" (fixed in) in a late comment or the SHA of an old commit counts.
+- The whole PR is read (every thread, every comment in each thread and every commit), so a "Fixed in `<sha>`" or "Corrigido em `<sha>`" reply in a late comment or the SHA of an old commit counts.
 - Without themes (`--no-classify` and an empty cache), severe findings by theme are not detected (severe findings by bot severity still are) and the status may come out `success`. The command warns you when this happens.
 
 ### Warning or blocking {#warning-or-blocking}

@@ -8,6 +8,7 @@ apontiq scan                          # últimos 6 meses do remote origin
 apontiq scan --since 90d --out diagnostico.md
 apontiq scan --repo dono/nome --max-prs 100 --model haiku
 apontiq scan --classifier codex       # classifica pelo Codex em vez do Claude
+apontiq scan --classifier-auth api-key   # cobra na chave de API do ambiente, não na assinatura
 apontiq scan --no-classify            # só o fechamento, sem chamar o classificador
 apontiq scan --refresh                # ignora os PRs do cache e lê a janela de novo
 ```
@@ -33,7 +34,7 @@ Estado de cada achado no merge. **Ignorado**: nenhuma resposta com decisão, thr
 …
 ```
 
-Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)).
+Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
 
 ## Opções
 
@@ -45,6 +46,7 @@ Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o
 | `--refresh` | — | Ignora os PRs do cache e lê a janela de novo no GitHub (veja [Cache e retomada](#cache-e-retomada)) |
 | `--classifier <nome>` | `claude` | `claude` (`claude -p`) ou `codex` (`codex exec`) |
 | `--model <modelo>` | `sonnet` no claude; o do próprio codex no codex | Modelo do classificador (`haiku`, `sonnet`, `opus`… no Claude) |
+| `--classifier-auth <modo>` | `subscription` | `subscription` ou `api-key`: com `api-key`, o classificador usa a chave de API ou a conta de nuvem do ambiente (veja [Classificar com chave de API](/pt-BR/guia/privacidade#modo-api-key)) |
 | `--batch-size <n>` | `30` | Threads por chamada ao classificador |
 | `--concurrency <n>` | `2` | Chamadas em paralelo |
 | `--reclassify` | — | Classifica de novo o que já está no cache |
@@ -64,7 +66,7 @@ Classificando 289 threads em 10 lote(s) com claude-code:sonnet…
 apontiq: O classificador não conseguiu entrar: claude -p sem login válido (Not logged in · Please run /login). Rode `claude` para entrar com a sua assinatura, ou use `--no-classify` para seguir só com o fechamento mecânico.
 ```
 
-No Codex, o próximo passo é `codex login`. O comando sai com código 1. O que os lotes anteriores já classificaram fica no cache. Qualquer outro erro de lote segue como sempre: um lote posterior que falha é pulado, o log diz qual, e a próxima execução tenta de novo.
+No Codex, o próximo passo é `codex login`. Com `--classifier-auth api-key`, a mensagem diz que a CLI recusou a credencial do ambiente e aponta a chave (`ANTHROPIC_API_KEY`, ou `CODEX_API_KEY`/`OPENAI_API_KEY`) em vez do login; sem credencial nenhuma, o scan para antes de ler o GitHub (veja [Classificar com chave de API](/pt-BR/guia/privacidade#modo-api-key)). O comando sai com código 1. O que os lotes anteriores já classificaram fica no cache. Qualquer outro erro de lote segue como sempre: um lote posterior que falha é pulado, o log diz qual, e a próxima execução tenta de novo.
 
 ## Cache e retomada
 
@@ -161,7 +163,7 @@ Lista os temas que aparecem pelo menos 2× mais num diretório do que no reposit
 
 ## Regras do time
 
-A seção mostra as regras que o time escreveu para os agentes e se o tema delas caiu no review depois. Vem depois do review previsto, e só aparece completa quando o scan roda dentro de um clone local do repositório analisado (o remote `origin` precisa ser o mesmo do `--repo`). Fora do clone, a seção diz que precisa dele, e o resto do relatório sai igual.
+A seção mostra as regras que o time escreveu para os agentes e se o tema delas caiu no review depois. Vem depois do review previsto, e só aparece completa quando o scan roda dentro de um clone local do repositório analisado (o remote `origin` precisa ser o mesmo do `--repo`). Fora do clone, a seção diz que precisa dele, e o resto do relatório sai igual. No `--json`, o `teamRules` fica `{ "available": false, "reason": "no-local-clone", "repo": "dono/nome" }`; quando o git não consegue ler o histórico, o `reason` é `git-history-unreadable`, com `root` e `error`.
 
 A mesma regra escrita em dois arquivos (AGENTS.md e CLAUDE.md) conta como duas regras, cada uma com a própria data de entrada e de remoção: apagá-la de um arquivo não a remove do outro. O histórico é lido com prefixos `a/` e `b/` fixos, então o `diff.noprefix` da configuração do dev não atrapalha.
 

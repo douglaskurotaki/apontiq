@@ -58,7 +58,7 @@ async function withCacheDir(fn: (dir: string) => Promise<void>): Promise<void> {
   }
 }
 
-const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 2 };
+const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 2, language: "pt-BR" as const };
 
 describe("bot severity in status", () => {
   it("makes the top severity grave regardless of theme; the theme alone still decides the rest", async () => {
@@ -146,7 +146,7 @@ describe("bot severity in resolve", () => {
       assert.deepEqual(p0.severity, { level: "maxima", label: "máxima (P0)" });
       assert.deepEqual(p0.threads[0]!.severity, p0.severity);
       assert.equal(brief.items.find((item) => item.threads[0]!.threadId === "T_HUMAN")!.severity, null);
-      assert.match(renderResolveMarkdown(brief), /### \d+\. \*\*GRAVE\*\* · `sem-teto` · severidade máxima \(P0\)/);
+      assert.match(renderResolveMarkdown(brief, "pt-BR"), /### \d+\. \*\*GRAVE\*\* · `sem-teto` · severidade máxima \(P0\)/);
     });
   });
 });

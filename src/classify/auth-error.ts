@@ -1,4 +1,5 @@
 import { ClassifierError } from "./classifier.ts";
+import type { ClassifierAuth } from "./factory.ts";
 
 export type AuthProvider = "claude" | "codex";
 
@@ -30,18 +31,20 @@ function authLine(provider: AuthProvider, outputs: readonly (string | undefined)
   return lines.find((line) => SIGNALS[provider].some((signal) => signal.test(line))) ?? null;
 }
 
-const NEXT_STEP: Record<AuthProvider, string> = {
-  claude: "Rode `claude` para entrar com a sua assinatura, ou use `--no-classify` para seguir só com o fechamento mecânico.",
-  codex: "Rode `codex login` para entrar com a sua conta do ChatGPT, ou use `--no-classify` para seguir só com o fechamento mecânico.",
-};
-
 /**
- * The pt-BR error for a call that failed on authentication, quoting the CLI's own
- * line as the cause; null when the output carries no authentication signal.
+ * The error for a call that failed on authentication, quoting the CLI's own line as
+ * the cause, as it came, and the next step; null when the output carries no
+ * authentication signal.
  */
-export function authFailure(provider: AuthProvider, ...outputs: (string | undefined)[]): ClassifierAuthError | null {
-  const line = authLine(provider, outputs);
-  if (line === null) return null;
+export function authFailure(provider: AuthProvider, auth: ClassifierAuth, ...outputs: (string | undefined)[]): ClassifierAuthError | null {
+  const found = authLine(provider, outputs);
+  if (found === null) return null;
   const tool = provider === "claude" ? "claude -p" : "codex exec";
-  return new ClassifierAuthError(`O classificador não conseguiu entrar: ${tool} sem login válido (${line.trim().slice(0, 300)}). ${NEXT_STEP[provider]}`);
+  const line = found.trim().slice(0, 300);
+  return new ClassifierAuthError(({ classifier }) => classifier.signInFailed(tool, auth, line, classifier.signInNextStep[provider][auth]));
+}
+
+/** The error for `api-key` mode with nothing in the env to authenticate with, raised before any call. */
+export function missingApiCredential(provider: AuthProvider): ClassifierAuthError {
+  return new ClassifierAuthError(({ classifier }) => classifier.missingCredential[provider]);
 }

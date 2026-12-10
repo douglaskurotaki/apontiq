@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
-import { childEnv } from "../child-env.ts";
-import { authFailure } from "./auth-error.ts";
+import { childEnv, hasApiCredential } from "../child-env.ts";
+import { authFailure, missingApiCredential } from "./auth-error.ts";
 import { ClassifierError, parseItems, type Classifier } from "./classifier.ts";
+import type { ClassifierAuth } from "./factory.ts";
 import { buildBatchPrompt, OUTPUT_SCHEMA, SYSTEM_PROMPT } from "./prompt.ts";
 import { buildRulePrompt, parseRuleItems, RULE_OUTPUT_SCHEMA, RULE_SYSTEM_PROMPT, type RuleClassifier } from "./rules.ts";
 
@@ -41,6 +42,8 @@ export const runCommand: RunCommand = (bin, args, input, options) =>
 export interface ClaudeCodeOptions {
   model: string;
   effort?: string;
+  /** "api-key" keeps the Claude credentials of `env` in the child; the default keeps only the subscription login. */
+  auth?: ClassifierAuth;
   bin?: string;
   timeoutMs?: number;
   env?: NodeJS.ProcessEnv;
@@ -54,13 +57,19 @@ interface ClaudeResult {
   structured_output?: { itens?: unknown };
 }
 
-/** One isolated `claude -p` call with a system prompt and a JSON schema; returns the structured `itens`. */
+/**
+ * One isolated `claude -p` call with a system prompt and a JSON schema; returns the
+ * structured `itens`. Throws right away in `api-key` mode when `env` has no credential.
+ */
 function structuredCall(options: ClaudeCodeOptions): (systemPrompt: string, schema: unknown, input: string) => Promise<unknown> {
   const bin = options.bin ?? "claude";
   const run = options.run ?? runCommand;
   const effort = options.effort ?? "low";
+  const auth = options.auth ?? "subscription";
+  const source = options.env ?? process.env;
 
-  const env = childEnv(options.env ?? process.env, ["ANTHROPIC_API_KEY"]);
+  if (auth === "api-key" && !hasApiCredential(source, "claude")) throw missingApiCredential("claude");
+  const env = childEnv(source, auth === "api-key" ? "claude" : undefined);
 
   return async (systemPrompt, schema, input) => {
     const args = [
@@ -81,7 +90,7 @@ function structuredCall(options: ClaudeCodeOptions): (systemPrompt: string, sche
       result = await run(bin, args, input, { env, cwd: tmpdir(), timeoutMs: options.timeoutMs ?? 300_000 });
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      if (code === "ENOENT") throw new ClassifierError("Não achei o `claude` no PATH. Instale o Claude Code e rode `claude` uma vez para entrar com a sua conta.");
+      if (code === "ENOENT") throw new ClassifierError(({ classifier }) => classifier.notInstalled.claude);
       throw error;
     }
 
@@ -89,11 +98,14 @@ function structuredCall(options: ClaudeCodeOptions): (systemPrompt: string, sche
     try {
       parsed = JSON.parse(result.stdout) as ClaudeResult;
     } catch {
-      const detail = (result.stderr || result.stdout).trim().slice(0, 500);
-      throw authFailure("claude", result.stderr, result.stdout) ?? new ClassifierError(`claude -p terminou com código ${result.code}: ${detail || "sem saída"}`);
+      const { code, stderr, stdout } = result;
+      const detail = (stderr || stdout).trim().slice(0, 500);
+      throw authFailure("claude", auth, stderr, stdout) ?? new ClassifierError(({ classifier }) => classifier.exited("claude -p", code, detail));
     }
     if (parsed.is_error || !parsed.structured_output) {
-      throw authFailure("claude", parsed.result, result.stderr) ?? new ClassifierError(`claude -p falhou (${parsed.subtype ?? "erro"}): ${(parsed.result ?? "").slice(0, 500)}`);
+      const { subtype } = parsed;
+      const detail = (parsed.result ?? "").slice(0, 500);
+      throw authFailure("claude", auth, parsed.result, result.stderr) ?? new ClassifierError(({ classifier }) => classifier.failed("claude -p", subtype, detail));
     }
     return parsed.structured_output.itens;
   };
@@ -101,7 +113,8 @@ function structuredCall(options: ClaudeCodeOptions): (systemPrompt: string, sche
 
 /**
  * Classifies through the developer's own Claude Code login (`claude -p`), so a
- * Pro/Max subscription pays for it instead of API credits.
+ * Pro/Max subscription pays for it instead of API credits; in `api-key` mode, through
+ * the key or cloud account in the env (ADR-0010).
  */
 export function createClaudeCodeClassifier(options: ClaudeCodeOptions): Classifier {
   const call = structuredCall(options);

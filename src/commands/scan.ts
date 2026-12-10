@@ -9,6 +9,7 @@ import type { Git } from "../git.ts";
 import { formatResetTime, GitHubRateLimitError, type GraphQL } from "../github/graphql.ts";
 import { pullRequestsInWindow, syncMergedHistory } from "../github/merged-history.ts";
 import { formatRepo } from "../github/repo.ts";
+import { messagesFor, type Language } from "../i18n/language.ts";
 import { buildReport, toRows, type ScanReport } from "../report/aggregate.ts";
 import { renderMarkdown } from "../report/markdown.ts";
 import { buildTeamRulesSection, datedThemes } from "../report/team-rules.ts";
@@ -35,26 +36,9 @@ export interface ScanDeps {
   classifier: Classifier | null;
   cache: Cache;
   log: (message: string) => void;
+  language: Language;
   /** Reads the Regras do time from the clone at `cwd`. Absent leaves the section out. */
   rules?: { git: Git; cwd: string; classifier: RuleClassifier | null };
-}
-
-const prCount = (count: number) => (count === 1 ? "1 PR" : `${count} PRs`);
-
-function cachedCount(count: number, repo: string): string {
-  if (count === 0) return `Nenhum PR de ${repo} está no cache ainda.`;
-  return `${prCount(count)} de ${repo} ${count === 1 ? "já está" : "já estão"} no cache.`;
-}
-
-/**
- * Until a `--refresh` saves its first checkpoint, the progress on disk is the old one:
- * resuming without the flag would bring back the old PRs and skip the re-read.
- */
-function rateLimitStop(repo: string, cached: number, resetAt: Date | undefined, refresh: "no" | "unsaved" | "saved"): string {
-  const stop = `O GitHub recusou a consulta por limite da API. ${refresh === "unsaved" ? "O `--refresh` não chegou a salvar nenhuma página." : cachedCount(cached, repo)} ${formatResetTime(resetAt)}`;
-  if (refresh === "unsaved") return `${stop} Depois disso, rode o mesmo comando de novo, com o \`--refresh\`.`;
-  const again = refresh === "saved" ? "rode o mesmo comando sem `--refresh`" : "rode o mesmo comando de novo";
-  return `${stop} Depois disso, ${again}: o scan continua de onde parou.`;
 }
 
 /** The merged PRs of the window: the cached ones plus what GitHub has beyond them, saved page by page. */
@@ -62,7 +46,9 @@ async function mergedPullRequests(options: ScanOptions, deps: ScanDeps): Promise
   const repo = formatRepo(options.repo);
   const history: PullRequestHistory = options.refresh ? { pullRequests: new Map(), progress: null } : await deps.cache.loadPullRequestHistory();
   const cached = pullRequestsInWindow(history, options.since).length;
-  if (cached > 0) deps.log(`  ${prCount(cached)} da janela ${cached === 1 ? "já está" : "já estão"} no cache; o scan busca só o que mudou ou faltou.`);
+  const messages = messagesFor(deps.language);
+  const t = messages.scan;
+  if (cached > 0) deps.log(`  ${t.cachedInWindow(cached)}`);
   let checkpointSaved = false;
   try {
     await syncMergedHistory(deps.graphql, options.repo, history, {
@@ -73,16 +59,12 @@ async function mergedPullRequests(options: ScanOptions, deps: ScanDeps): Promise
         if (progress) checkpointSaved = true;
       },
       onPage: (order, read, oldest) =>
-        deps.log(
-          order === "UPDATED_AT"
-            ? `  ${prCount(read)} ${read === 1 ? "lido" : "lidos"} (mergeados ou atualizados desde o último scan)`
-            : `  ${prCount(read)} ${read === 1 ? "lido" : "lidos"} (mais antigo: ${oldest?.slice(0, 10)})`,
-        ),
+        deps.log(`  ${order === "UPDATED_AT" ? t.readSinceLastScan(read) : t.readBack(read, oldest?.slice(0, 10) ?? "")}`),
     });
   } catch (error) {
     if (error instanceof GitHubRateLimitError) {
       const refresh = !options.refresh ? "no" : checkpointSaved ? "saved" : "unsaved";
-      throw new Error(rateLimitStop(repo, pullRequestsInWindow(history, options.since).length, error.resetAt, refresh));
+      throw new Error(t.rateLimited(repo, pullRequestsInWindow(history, options.since).length, formatResetTime(error.resetAt, messages), refresh));
     }
     throw error;
   }
@@ -91,7 +73,7 @@ async function mergedPullRequests(options: ScanOptions, deps: ScanDeps): Promise
 
 export async function runScan(options: ScanOptions, deps: ScanDeps): Promise<ScanReport> {
   const repo = formatRepo(options.repo);
-  deps.log(`Buscando PRs mergeados de ${repo} criados desde ${options.since.toISOString().slice(0, 10)}…`);
+  deps.log(messagesFor(deps.language).scan.fetching(repo, options.since.toISOString().slice(0, 10)));
   const prs = await mergedPullRequests(options, deps);
 
   const { classifications, classifiers } = await classifyWithCache(prs, {
@@ -102,6 +84,7 @@ export async function runScan(options: ScanOptions, deps: ScanDeps): Promise<Sca
     reclassify: options.reclassify,
     needsPeopleVerdict: true,
     log: deps.log,
+    language: deps.language,
   });
 
   const report = buildReport({
@@ -118,7 +101,7 @@ export async function runScan(options: ScanOptions, deps: ScanDeps): Promise<Sca
 
   const loaded = await loadTeamRules(
     { repo: options.repo, cwd: deps.rules.cwd, reclassify: options.reclassify, window: { since: options.since, until: options.until } },
-    { git: deps.rules.git, classifier: deps.rules.classifier, cache: deps.cache, log: deps.log },
+    { git: deps.rules.git, classifier: deps.rules.classifier, cache: deps.cache, log: deps.log, language: deps.language },
   );
   const teamRules = buildTeamRulesSection(loaded, { since: options.since, until: options.until, threads: datedThemes(prs, classifications) });
   return { ...report, teamRules };
@@ -136,6 +119,7 @@ export const scanCommand: Command = {
         "max-prs": { type: "string" },
         classifier: { type: "string" },
         model: { type: "string" },
+        "classifier-auth": { type: "string" },
         "batch-size": { type: "string" },
         concurrency: { type: "string" },
         reclassify: { type: "boolean", default: false },
@@ -169,14 +153,15 @@ export const scanCommand: Command = {
         classifier,
         cache: createCache(cacheDir(repo, context.env)),
         log: context.log,
+        language: context.language,
         rules: { git: context.git, cwd: context.cwd, classifier: ruleClassifier },
       },
     );
 
-    const output = values.json ? `${JSON.stringify(report, null, 2)}\n` : renderMarkdown(report);
+    const output = values.json ? `${JSON.stringify(report, null, 2)}\n` : renderMarkdown(report, context.language);
     if (values.out) {
       await writeFile(values.out, output, "utf8");
-      context.log(`Relatório gravado em ${values.out}`);
+      context.log(messagesFor(context.language).scan.reportWritten(values.out));
     } else {
       context.stdout(output);
     }

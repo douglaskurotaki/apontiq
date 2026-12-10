@@ -1,5 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import type { Messages } from "../i18n/en.ts";
+import { LocalizedError, type LocalizedText } from "../i18n/localized-error.ts";
 
 /** One item of a GraphQL response's `errors`. */
 export interface GraphQLErrorItem {
@@ -19,21 +21,21 @@ export interface QueryOptions {
 
 export type GraphQL = <T>(query: string, variables: Record<string, unknown>, options?: QueryOptions) => Promise<T>;
 
-export class GitHubError extends Error {
+/** A string is GitHub's own text, the same in every language. */
+export class GitHubError extends LocalizedError {
   override name = "GitHubError";
   /** HTTP status, when the error comes from a REST response. */
   status?: number;
 
-  constructor(message: string, status?: number) {
-    super(message);
+  constructor(text: LocalizedText | string, status?: number) {
+    super(text);
     this.status = status;
   }
 }
 
 /** Hour and minute in the machine's time zone, without the day: GitHub's limit window is one hour. */
-export function formatResetTime(resetAt: Date | undefined): string {
-  if (!resetAt) return "O limite costuma voltar em até uma hora.";
-  return `O limite volta às ${resetAt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.`;
+export function formatResetTime(resetAt: Date | undefined, messages: Messages): string {
+  return resetAt ? messages.github.resetsAt(resetAt) : messages.github.resetsWithinAnHour;
 }
 
 /** GitHub refused the request for the rate limit, primary (no requests left) or secondary (retry-after). */
@@ -43,7 +45,7 @@ export class GitHubRateLimitError extends GitHubError {
   resetAt?: Date;
 
   constructor(resetAt: Date | undefined, status?: number) {
-    super(`O GitHub recusou a consulta por limite da API. ${formatResetTime(resetAt)} Rode o comando de novo depois disso.`, status);
+    super((messages) => messages.github.rateLimited(formatResetTime(resetAt, messages)), status);
     this.resetAt = resetAt;
   }
 }
@@ -76,15 +78,28 @@ export function secondaryRateLimit(response: Response): GitHubRateLimitError | u
   return new GitHubRateLimitError(resetAt, response.status);
 }
 
+/** GitHub's wording for a rate limit, with or without the headers that say so (#173). */
+const RATE_LIMIT_MESSAGE = /secondary rate limit|rate limit (?:already )?exceeded/i;
+
 /**
- * The secondary limit GitHub sends with no `retry-after` and requests left in the window:
- * only its message tells it from a 403 for permissions. `x-ratelimit-reset` is the primary
- * window's, not this limit's, so the reset time stays unknown.
+ * The limit GitHub sends with no `retry-after` and requests left in the window: only its
+ * message tells it from a 403 for permissions. `x-ratelimit-reset` is the primary window's,
+ * not this limit's, so the reset time stays unknown.
  */
 export function secondaryRateLimitByMessage(response: Response, body: string): GitHubRateLimitError | undefined {
   const refused = response.status === 403 || response.status === 429;
-  if (!refused || !/secondary rate limit/i.test(body)) return undefined;
+  if (!refused || !RATE_LIMIT_MESSAGE.test(body)) return undefined;
   return new GitHubRateLimitError(undefined, response.status);
+}
+
+/**
+ * A GraphQL answer whose errors say the rate limit was hit: `RATE_LIMITED`, or only the
+ * message. The reset header counts only when it is the primary window that ran out.
+ */
+function graphqlRateLimit(errors: readonly GraphQLErrorItem[] | undefined, headers: Headers): GitHubRateLimitError | undefined {
+  if (!errors?.some((error) => error.type === "RATE_LIMITED" || RATE_LIMIT_MESSAGE.test(error.message))) return undefined;
+  const primaryExhausted = errors.some((error) => error.type === "RATE_LIMITED") || headers.get("x-ratelimit-remaining") === "0";
+  return new GitHubRateLimitError(primaryExhausted ? resetAtOf(headers) : undefined);
 }
 
 const execFileAsync = promisify(execFile);
@@ -102,7 +117,7 @@ export async function resolveGitHubToken(
   } catch {
     // falls through to the error below
   }
-  throw new GitHubError("Sem token do GitHub. Defina GH_TOKEN ou rode `gh auth login`.");
+  throw new GitHubError((messages) => messages.github.noToken);
 }
 
 interface GraphQLResponse<T> {
@@ -145,27 +160,28 @@ export function createGraphQL(
       if (primary) throw primary;
       const secondary = secondaryRateLimit(response);
       if (RETRYABLE_STATUS.has(response.status) || secondary) {
-        lastError = secondary ?? new GitHubError(`GitHub respondeu ${response.status}`);
+        lastError = secondary ?? new GitHubError((messages) => messages.github.answered(response.status));
         const retryAfter = Number(response.headers.get("retry-after"));
         await sleep(retryAfter > 0 ? retryAfter * 1000 : attempt * 2000);
         continue;
       }
-      if (response.status === 401) throw new GitHubError("Token do GitHub inválido ou expirado (401).");
+      if (response.status === 401) throw new GitHubError((messages) => messages.github.invalidToken);
       if (!response.ok) {
         const body = await response.text();
-        throw secondaryRateLimitByMessage(response, body) ?? new GitHubError(`GitHub respondeu ${response.status}: ${body}`);
+        throw secondaryRateLimitByMessage(response, body) ?? new GitHubError((messages) => messages.github.answeredWith(response.status, body));
       }
 
       const payload = (await response.json()) as GraphQLResponse<T>;
-      if (payload.errors?.some((error) => error.type === "RATE_LIMITED")) throw new GitHubRateLimitError(resetAtOf(response.headers));
+      const limited = graphqlRateLimit(payload.errors, response.headers);
+      if (limited) throw limited;
       const { tolerate } = queryOptions;
       const tolerated = payload.data && tolerate && payload.errors?.every(tolerate);
       if (payload.errors?.length && !tolerated) {
         throw new GitHubError(payload.errors.map((error) => error.message).join("; "));
       }
-      if (!payload.data) throw new GitHubError("Resposta do GitHub sem dados.");
+      if (!payload.data) throw new GitHubError((messages) => messages.github.noData);
       return payload.data;
     }
-    throw lastError ?? new GitHubError("Falha ao consultar o GitHub.");
+    throw lastError ?? new GitHubError((messages) => messages.github.failed);
   };
 }
