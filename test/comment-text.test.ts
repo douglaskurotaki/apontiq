@@ -56,6 +56,14 @@ describe("cleanCommentText", () => {
     assert.match(text, /^Antes\s+depois$/);
   });
 
+  it("removes an HTML comment assembled by a later step, like dropping a <details> block or an image", () => {
+    for (const body of ["Antes <!-<details>x</details>- escondido --> depois", "Antes <!-<img src=\"x\">- escondido --> depois"]) {
+      const text = cleanCommentText(body, 1000);
+      assert.doesNotMatch(text, /<!--|escondido/, body);
+      assert.match(text, /^Antes\s+depois$/, body);
+    }
+  });
+
   it("leaves a plain human comment as it is, whitespace aside", () => {
     assert.equal(
       cleanCommentText("Esse `find` faz N+1 dentro do loop.  \r\nUse `includes(:items)`.\n", 1000),

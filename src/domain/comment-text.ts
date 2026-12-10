@@ -6,6 +6,7 @@ const SUGGESTION_SUMMARY = /committable suggestion|suggested (?:fix|change)|suge
 const MARKDOWN_IMAGE = /!\[[^\]]*\]\([^)]*\)[ \t]*/g;
 /** A `<sub>` left with nothing inside once its image is gone; nested ones go in the next pass. */
 const EMPTY_SUB = /<sub\b[^>]*>\s*<\/sub>[ \t]*/gi;
+const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const SUGGESTION_FENCE = /^[ \t]*```(?:suggestion|diff)[^\n]*\n[\s\S]*?\n[ \t]*```[ \t]*$/gm;
 
 /**
@@ -48,8 +49,14 @@ function suggestionsIn(inner: string): string {
  * whitespace normalized, and cut at `limit` without leaving a code fence open.
  * Only `keepSuggestions` lets a code suggestion through.
  */
-export function cleanCommentText(body: string, limit: number, options: CleanOptions = {}): string {
-  let text = removeAll(body.replace(AGENT_PROMPT_REGION, ""), /<!--[\s\S]*?-->/g);
+/**
+ * One pass of every removal of `cleanCommentText`. A removal can join the
+ * pieces around it into something an earlier removal takes out
+ * (`<!-<details>x</details>- y -->`), so the caller repeats it until the
+ * text stops changing.
+ */
+function stripMarkup(text: string, options: CleanOptions): string {
+  text = removeAll(text, HTML_COMMENT);
   let previous: string;
   do {
     previous = text;
@@ -60,16 +67,29 @@ export function cleanCommentText(body: string, limit: number, options: CleanOpti
   text = text
     .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>[ \t]*/gi, "")
     .replace(/<img\b[^>]*>[ \t]*/gi, "")
-    .replace(MARKDOWN_IMAGE, "")
+    .replace(MARKDOWN_IMAGE, "");
+  return removeAll(text, EMPTY_SUB);
+}
+
+/**
+ * Text of a review comment, for every reader (classifier, status, preflight,
+ * resolve): without hidden HTML comments, badge images or `<details>` blocks
+ * (where bots keep agent prompts, committable suggestions and metadata), with
+ * whitespace normalized, and cut at `limit` without leaving a code fence open.
+ * Only `keepSuggestions` lets a code suggestion through.
+ */
+export function cleanCommentText(body: string, limit: number, options: CleanOptions = {}): string {
+  let text = body.replace(AGENT_PROMPT_REGION, "");
+  let previous: string;
+  do {
+    previous = text;
+    text = stripMarkup(text, options);
+  } while (text !== previous);
+  text = text
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]+$/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  do {
-    previous = text;
-    text = text.replace(EMPTY_SUB, "");
-  } while (text !== previous);
-  text = text.replace(/\n{3,}/g, "\n\n").trim();
   if (text.length <= limit) return text;
   const cut = `${text.slice(0, limit)} […]`;
   const fences = cut.match(/^\s*```/gm)?.length ?? 0;
