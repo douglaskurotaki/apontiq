@@ -1,7 +1,7 @@
 # Mercado e direção (dezembro de 2026)
 
 - **Data:** 2026-12-10
-- **Status:** proposta. As decisões da seção 8 são do dono.
+- **Status:** aceita em 2026-12-10, com as decisões da seção 8.
 - **Complementa:** o [desenho do MVP](2026-12-06-apontiq-v2-mvp.md), que continua valendo como registro do que foi construído.
 
 ## 1. Resumo
@@ -125,10 +125,12 @@ Não agora. Se a validação mostrar uso, o caminho do mercado é um relatório 
 
 ## 8. Decisões do dono
 
-1. **Saída da CLI em inglês por padrão**, com pt-BR por variável ou pelo locale? Muda o `--json` só se os estados e slugs mudarem, e a proposta é não mudá-los.
-2. **Chave de API por opção explícita** na classificação? Muda o ADR-0002, que hoje tira a `ANTHROPIC_API_KEY` do ambiente.
-3. **Estudo aberto com números de repositórios públicos?** Muda o ADR-0004, que hoje só permite os números do próprio Apontiq. E retomar a divulgação, que está adiada.
-4. **Quem chamar para as cinco conversas.**
+O dono decidiu em 2026-12-10:
+
+1. **Saída da CLI em inglês por padrão**, com pt-BR por variável ou pelo locale: **sim** (#136). Os estados e os slugs de tema não mudam, então o `--json` também não muda.
+2. **Chave de API por opção explícita** na classificação: **sim** (#129). Um ADR novo atualiza o ADR-0002, que hoje tira a `ANTHROPIC_API_KEY` do ambiente.
+3. **Estudo aberto com números agregados de repositórios públicos**, e retomar a divulgação: **sim** (#135). Um ADR novo atualiza o ADR-0004, que hoje só permite os números do próprio Apontiq.
+4. **Quem chamar para as cinco conversas:** o dono escolhe e faz o contato. O agente prepara o roteiro e uma lista de candidatos (#132).
 
 ## 9. Fontes
 
