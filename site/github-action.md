@@ -30,10 +30,10 @@ jobs:
     steps:
       - uses: douglaskurotaki/apontiq@v0.1.2
         with:
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
 
-In a personal repository, pass the subscription token in `claude-code-oauth-token` instead of the key: see [Which credential to use](#which-credential-to-use).
+For a team repository, the Claude API key in `anthropic-api-key` is the better choice, from the first version after 0.1.2 on: `@v0.1.2` does not know that input yet and, with the key alone, runs `--no-classify`. See [Which credential to use](#which-credential-to-use).
 
 ## Pin the version
 
@@ -75,7 +75,7 @@ From 1.0 on, the `v1` tag will follow the latest 1.x.y version: with `@v1`, the 
 
 | Input | Default | What it does |
 |---|---|---|
-| `anthropic-api-key` | — | Claude API key, for a team repository. With it, new threads are classified by `claude -p` with `--classifier-auth api-key`, billed to the key's account, unless the job env turns on `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY`, which Claude Code puts ahead of the key (the log names the variable). It wins over `claude-code-oauth-token` |
+| `anthropic-api-key` | — | Claude API key, for a team repository, from the first version after 0.1.2 on. With it, new threads are classified by `claude -p` with `--classifier-auth api-key`, billed to the key's account, unless the job env turns on `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY`, which Claude Code puts ahead of the key (the log names the variable). It wins over `claude-code-oauth-token` |
 | `claude-code-oauth-token` | — | Claude Code subscription token, for a personal repository. With it, new threads are classified by `claude -p` on that subscription. Without it or the key, the Action runs with `--no-classify` |
 | `model` | `haiku` | Model used for classification |
 | `github-token` | <code v-pre>${{ github.token }}</code> | Token that posts the status |
@@ -106,7 +106,7 @@ The mode comes from the inputs, not from `classifier.auth` in `.apontiq.json`: o
 
 1. In the [Claude Console](https://platform.claude.com), create a key for this repository.
 2. In the repository, open **Settings → Secrets and variables → Actions → New repository secret**, name it `ANTHROPIC_API_KEY`, and paste the key.
-3. Pass it to the Action with `anthropic-api-key`, as in the workflow at the top of this page.
+3. In the workflow, replace the `claude-code-oauth-token` line with the `anthropic-api-key` input, taking the `ANTHROPIC_API_KEY` secret. The input arrives in the first version after 0.1.2: pin the Action to that version.
 
 For several repositories, an organization-level secret avoids one copy per repository.
 
@@ -114,7 +114,7 @@ For several repositories, an organization-level secret avoids one copy per repos
 
 1. On your machine, with Claude Code installed, run `claude setup-token` and copy the token (`sk-ant-oat01-…`).
 2. In the repository, open **Settings → Secrets and variables → Actions → New repository secret**, name it `CLAUDE_CODE_OAUTH_TOKEN`, and paste the token.
-3. In the workflow, replace the `anthropic-api-key` line with the `claude-code-oauth-token` input, taking the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+3. Pass it to the Action with `claude-code-oauth-token`, as in the workflow at the top of this page.
 
 The token belongs to your account: whoever runs the classification uses up your subscription's limit.
 

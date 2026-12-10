@@ -30,10 +30,10 @@ jobs:
     steps:
       - uses: douglaskurotaki/apontiq@v0.1.2
         with:
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
 
-Num repositório pessoal, passe o token da assinatura em `claude-code-oauth-token` no lugar da chave: veja [Qual credencial usar](#qual-credencial-usar).
+Num repositório de time, a chave da Claude API no `anthropic-api-key` é a melhor escolha, a partir da primeira versão depois da 0.1.2: a `@v0.1.2` ainda não conhece esse input e, só com a chave, roda com `--no-classify`. Veja [Qual credencial usar](#qual-credencial-usar).
 
 ## Fixar a versão
 
@@ -75,7 +75,7 @@ A partir da 1.0, a tag `v1` vai acompanhar a última versão 1.x.y: com `@v1`, o
 
 | Entrada | Padrão | O que faz |
 |---|---|---|
-| `anthropic-api-key` | — | Chave da Claude API, para repositório de time. Com ela, as threads novas são classificadas pelo `claude -p` com `--classifier-auth api-key`, cobradas na conta da chave, a não ser que o ambiente do job ligue o `CLAUDE_CODE_USE_BEDROCK`, o `CLAUDE_CODE_USE_VERTEX` ou o `CLAUDE_CODE_USE_FOUNDRY`, que o Claude Code põe na frente da chave (o log diz qual). Vence o `claude-code-oauth-token` |
+| `anthropic-api-key` | — | Chave da Claude API, para repositório de time, a partir da primeira versão depois da 0.1.2. Com ela, as threads novas são classificadas pelo `claude -p` com `--classifier-auth api-key`, cobradas na conta da chave, a não ser que o ambiente do job ligue o `CLAUDE_CODE_USE_BEDROCK`, o `CLAUDE_CODE_USE_VERTEX` ou o `CLAUDE_CODE_USE_FOUNDRY`, que o Claude Code põe na frente da chave (o log diz qual). Vence o `claude-code-oauth-token` |
 | `claude-code-oauth-token` | — | Token da assinatura do Claude Code, para repositório pessoal. Com ele, as threads novas são classificadas pelo `claude -p` nessa assinatura. Sem ele nem a chave, a Action roda com `--no-classify` |
 | `model` | `haiku` | Modelo usado na classificação |
 | `github-token` | <code v-pre>${{ github.token }}</code> | Token que publica o status |
@@ -106,7 +106,7 @@ O modo vem dos inputs, não do `classifier.auth` do `.apontiq.json`: só o workf
 
 1. No [Claude Console](https://platform.claude.com), crie uma chave para este repositório.
 2. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**, com o nome `ANTHROPIC_API_KEY`, e cole a chave.
-3. Passe a chave à Action com `anthropic-api-key`, como no workflow do início desta página.
+3. No workflow, troque a linha do `claude-code-oauth-token` pelo input `anthropic-api-key`, com o secret `ANTHROPIC_API_KEY`. O input chega na primeira versão depois da 0.1.2: fixe a Action nessa versão.
 
 Para vários repositórios, um secret da organização evita uma cópia por repositório.
 
@@ -114,7 +114,7 @@ Para vários repositórios, um secret da organização evita uma cópia por repo
 
 1. Na sua máquina, com o Claude Code instalado, rode `claude setup-token` e copie o token (`sk-ant-oat01-…`).
 2. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**, com o nome `CLAUDE_CODE_OAUTH_TOKEN`, e cole o token.
-3. No workflow, troque a linha do `anthropic-api-key` pelo input `claude-code-oauth-token`, com o secret `CLAUDE_CODE_OAUTH_TOKEN`.
+3. Passe o token à Action com `claude-code-oauth-token`, como no workflow do início desta página.
 
 O token fica na sua conta: quem roda a classificação gasta o limite da sua assinatura.
 
