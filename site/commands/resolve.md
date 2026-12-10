@@ -46,7 +46,7 @@ Duplicate: the 2 threads below point out the same problem. Decide once and recor
 
 Duplicates become a single item, with every thread in the group; items are grouped by file, severe ones first. Each item has its short id(s), theme, severe mark, `file:line` (the original line when the thread is outdated), the thread link and the comment text, quoted with `>` (with the [comment text cleanup](/guide/how-it-works#comment-text), cut at 1200 characters; ` ```suggestion ` blocks stay, including the code of the committable suggestion that CodeRabbit keeps in a `<details>`, but the prompt for agents does not). A duplicate thread carries "duplicate of" and the id of the thread that leads the group in `status`. On a merged or closed PR, the brief says there is nothing to resolve.
 
-The brief follows the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. That includes the section `--run` adds for the agent, so an English user hands the agent an English brief. The comment text is quoted as the reviewer wrote it, in whatever language that was: it is never translated. The `--json` is the same in both languages. The progress lines `resolve` shares with `status` (fetching the PR, classifying) are still in Portuguese.
+The brief follows the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. That includes the section `--run` adds for the agent, so an English user hands the agent an English brief. The comment text is quoted as the reviewer wrote it, in whatever language that was: it is never translated. The progress lines (fetching the PR, classifying) and the errors follow the language too, and the `--json` is the same in both languages.
 
 ## Options
 
