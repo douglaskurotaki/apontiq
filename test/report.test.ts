@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildReport, pathPrefix, pathPriors, toRows, type FindingRow } from "../src/report/aggregate.ts";
+import { renderScanJson } from "../src/report/json.ts";
 import { percent, renderMarkdown } from "../src/report/markdown.ts";
 import type { Classification } from "../src/domain/types.ts";
 import type { TeamRuleReport } from "../src/report/team-rules.ts";
@@ -189,5 +190,24 @@ describe("percent", () => {
     assert.equal(percent(1, 30), "3,3%");
     assert.equal(percent(1, 3), "33%");
     assert.equal(percent(0, 0), "—");
+  });
+});
+
+describe("scan JSON and Markdown percentage parity", () => {
+  it("rounds a 10-of-16 share to 63% in both formats and preserves the exact JSON share", () => {
+    const report = buildReport({
+      repo: "acme/api", since: new Date("2026-06-01"), until: new Date("2026-12-10"), prs: [], classifiers: [],
+      rows: [
+        ...Array.from({ length: 10 }, () => row("src/a.ts", "nomeacao-estilo")),
+        ...Array.from({ length: 6 }, () => row("src/b.ts", "logica-incorreta", { closure: "corrigido" })),
+      ],
+    });
+    const json = JSON.parse(renderScanJson(report));
+    assert.equal(json.themes[0].share, 0.625);
+    assert.equal(json.themes[0].percent, 63);
+    assert.equal(json.closurePercentages.ignorado, 63);
+    assert.equal(json.closureByKindPercentages.peer.ignorado, null);
+    assert.match(renderMarkdown(report), /\| nomeacao-estilo \| 10 \| 63% \|/);
+    assert.match(renderMarkdown(report), /\| \*\*Total\*\* \| 16 \| 38% \| 0% \| 0% \| 0% \| 63% \|/);
   });
 });

@@ -1,5 +1,6 @@
 import { CLOSURES, type Closure, type ReviewerKind } from "../domain/types.ts";
 import type { ClosureCounts, ScanReport } from "./aggregate.ts";
+import { roundedPercent } from "./percent.ts";
 import { renderPreflight } from "./preflight-markdown.ts";
 import type { TeamRulesSection } from "./team-rules.ts";
 
@@ -24,9 +25,8 @@ const MAX_RULES = 20;
 const MAX_RULE_CHARS = 140;
 
 export function percent(part: number, total: number): string {
-  if (total === 0) return "—";
-  const value = (100 * part) / total;
-  return `${value.toLocaleString("pt-BR", { maximumFractionDigits: value < 10 ? 1 : 0 })}%`;
+  const value = roundedPercent(part, total);
+  return value === null ? "—" : `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 }
 
 function day(iso: string): string {
@@ -166,8 +166,8 @@ function teamRulesLines(section: TeamRulesSection): string[] {
     const removedNote = rule.removedAt ? `, removida em ${day(rule.removedAt)}` : "";
     out.push(
       `- A regra "${quoteRule(rule.text)}" entrou em ${day(rule.addedAt)} (${rule.file}, ${rule.sha}${removedNote}); ` +
-        `o tema ${rule.theme} passou de ${percent(before.share, 1)} (${before.themeThreads} de ${before.threads} threads) ` +
-        `para ${percent(after.share, 1)} (${after.themeThreads} de ${after.threads}), em ${windowDays} dias antes e depois.`,
+        `o tema ${rule.theme} passou de ${percent(before.themeThreads, before.threads)} (${before.themeThreads} de ${before.threads} threads) ` +
+        `para ${percent(after.themeThreads, after.threads)} (${after.themeThreads} de ${after.threads}), em ${windowDays} dias antes e depois.`,
     );
   }
   if (shown.length > MAX_RULES) out.push(`- e mais ${shown.length - MAX_RULES} (veja \`--json\`).`);

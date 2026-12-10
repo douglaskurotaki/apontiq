@@ -258,6 +258,7 @@ export async function fetchMergedPullRequests(graphql: GraphQL, repo: RepoRef, o
 
     const { nodes, pageInfo } = page.repository.pullRequests;
     let reachedWindowStart = false;
+    let oldest: string | undefined;
     for (const node of nodes) {
       if (node.createdAt < sinceIso) {
         reachedWindowStart = true;
@@ -265,12 +266,12 @@ export async function fetchMergedPullRequests(graphql: GraphQL, repo: RepoRef, o
       }
       // The scan keeps the first pages of each PR; `truncated` puts the cut in the report.
       result.push(toPullRequest(node));
+      oldest = node.createdAt;
       if (options.maxPrs !== undefined && result.length >= options.maxPrs) {
         options.onPage?.(result.length, node.createdAt);
         return result;
       }
     }
-    const oldest = nodes.at(-1)?.createdAt;
     if (oldest) options.onPage?.(result.length, oldest);
     if (reachedWindowStart || !pageInfo.hasNextPage) return result;
     cursor = pageInfo.endCursor;

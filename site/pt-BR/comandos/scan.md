@@ -50,6 +50,8 @@ Depois do fechamento vêm os achados graves ignorados, os temas, o review previs
 | `--json` | — | Relatório em JSON |
 | `--out <arquivo>` | stdout | Grava o relatório num arquivo |
 
+O progresso mostra a data do PR mais antigo lido **dentro da janela selecionada**. Em `apontiq scan --json`, os percentuais seguem o mesmo arredondamento do Markdown (por exemplo, `63` corresponde a `63%` para 10 de 16), com `null` quando não há amostra. As contagens e os valores exatos de `share` não mudam.
+
 Para referência de tempo: 80 PRs de um repositório público grande deram 289 threads, classificadas em cerca de 1 minuto. Dentro de um clone, a primeira execução também liga as Regras do time a temas (veja [Regras do time](#regras-do-time)), e essa parte é a mais lenta: algumas centenas de regras levam alguns minutos, com o progresso no log (`Regras: 40/180`). O resultado fica no cache, então as execuções seguintes pulam essa etapa.
 
 ## O que o relatório mostra

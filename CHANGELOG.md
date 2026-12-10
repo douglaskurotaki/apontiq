@@ -24,6 +24,8 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Corrigido
 
+- `scan`: o progresso mostra apenas datas dentro da janela, e o JSON inclui os mesmos percentuais arredondados do Markdown sem perder as proporções exatas.
+
 - O aviso de caminhos sensíveis do `--run` passa a ver os arquivos ignorados pelo git dentro de `.github/`, `.husky/`, `.claude/` e `.codex/`, como o `.claude/settings.local.json` e os hooks do husky em `.husky/_/`, e os hooks do git (`.git/hooks/`, ou a pasta do `core.hooksPath`), inclusive um hook que só ganhou permissão de execução.
 - O texto de comentário que vai ao modelo e o cabeçalho de onde sai a severidade do bot perdem os comentários HTML até não sobrar nenhum. Antes, um comentário montado com pedaços de outro (`<!-<!-- x -->- y -->`) sobrava depois da limpeza.
 

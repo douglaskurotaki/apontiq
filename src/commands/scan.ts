@@ -10,6 +10,7 @@ import type { GraphQL } from "../github/graphql.ts";
 import { fetchMergedPullRequests } from "../github/pull-requests.ts";
 import { formatRepo } from "../github/repo.ts";
 import { buildReport, toRows, type ScanReport } from "../report/aggregate.ts";
+import { renderScanJson } from "../report/json.ts";
 import { renderMarkdown } from "../report/markdown.ts";
 import { buildTeamRulesSection, datedThemes } from "../report/team-rules.ts";
 import { loadTeamRules } from "../rules/load-team-rules.ts";
@@ -148,7 +149,7 @@ export const scanCommand: Command = {
       },
     );
 
-    const output = values.json ? `${JSON.stringify(report, null, 2)}\n` : renderMarkdown(report);
+    const output = values.json ? renderScanJson(report) : renderMarkdown(report);
     if (values.out) {
       await writeFile(values.out, output, "utf8");
       context.log(`Relatório gravado em ${values.out}`);

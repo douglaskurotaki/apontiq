@@ -4,11 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { Classifier } from "../src/classify/classifier.ts";
+import { main } from "../src/main.ts";
 import { runScan } from "../src/commands/scan.ts";
 import type { Classification } from "../src/domain/types.ts";
 import { createGraphQL, resolveGitHubToken, type GraphQL } from "../src/github/graphql.ts";
 import { fetchMergedPullRequests, fetchPullRequest, type PullRequestNode } from "../src/github/pull-requests.ts";
-import { prNode, threadNode } from "./fixtures.ts";
+import { fakeContext, prNode, threadNode } from "./fixtures.ts";
 import { createCache } from "../src/store/cache.ts";
 import { renderMarkdown } from "../src/report/markdown.ts";
 
@@ -54,6 +55,30 @@ describe("fetchMergedPullRequests", () => {
 });
 
 describe("fetchMergedPullRequests progress", () => {
+  it("reports the oldest accepted PR when a page crosses the time window", async () => {
+    const graphql = fakeGraphQL([[
+      prNode(3, "2026-11-20T00:00:00Z"),
+      prNode(2, "2026-06-01T00:00:00Z"),
+      prNode(1, "2026-05-31T23:59:59Z"),
+    ]]);
+    const seen: Array<[number, string]> = [];
+    const prs = await fetchMergedPullRequests(graphql, { owner: "acme", name: "api" }, {
+      since: new Date("2026-06-01T00:00:00Z"),
+      onPage: (count, oldest) => void seen.push([count, oldest]),
+    });
+    assert.deepEqual(prs.map((pr) => pr.number), [3, 2]);
+    assert.deepEqual(seen, [[2, "2026-06-01T00:00:00Z"]]);
+  });
+
+  it("does not show an out-of-window date when no PR is accepted", async () => {
+    const graphql = fakeGraphQL([[prNode(1, "2026-05-31T23:59:59Z")]]);
+    const prs = await fetchMergedPullRequests(graphql, { owner: "acme", name: "api" }, {
+      since: new Date("2026-06-01T00:00:00Z"),
+      onPage: () => assert.fail("no progress should be reported for an empty window"),
+    });
+    assert.deepEqual(prs, []);
+  });
+
   it("counts every PR read, including the page that hits maxPrs", async () => {
     const graphql = fakeGraphQL([
       [prNode(4, "2026-11-20T00:00:00Z"), prNode(3, "2026-11-19T00:00:00Z")],
@@ -223,6 +248,43 @@ describe("runScan", () => {
       assert.equal(report.preflight.runs, 1);
       assert.deepEqual(report.preflight.withPreflight.map((pr) => [pr.number, pr.hits]), [[2, ["n-mais-1"]]]);
       assert.deepEqual(report.preflight.themes[0]!.withPreflight, { prs: 1, appeared: 1 });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("apontiq scan (CLI)", () => {
+  it("reports in-window progress and matching percentages in both output modes", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "apontiq-scan-cli-"));
+    try {
+      const threads = Array.from({ length: 16 }, (_, index) => ({
+        ...threadNode(`T${index}`, [["reviewer", "review note"]]),
+        isResolved: index >= 10,
+      }));
+      const context = () => fakeContext({
+        cwd: dir,
+        env: { APONTIQ_CACHE_DIR: dir },
+        graphql: async () => fakeGraphQL([[
+          prNode(2, "2026-06-01T00:00:00Z", threads),
+          prNode(1, "2026-05-31T00:00:00Z"),
+        ]]),
+        git: async () => { throw new Error("not a repo"); },
+      });
+      const args = ["scan", "--repo", "acme/api", "--since", "2026-06-01", "--no-classify"];
+      const markdown = context();
+      const json = context();
+      assert.equal(await main(args, markdown), 0, markdown.logs.join("\n"));
+      assert.equal(await main([...args, "--json"], json), 0, json.logs.join("\n"));
+      for (const ctx of [markdown, json]) {
+        assert.deepEqual(ctx.logs.filter((line) => line.includes("PRs lidos")), [
+          "  1 PRs lidos (mais antigo: 2026-06-01)",
+        ]);
+      }
+      assert.match(markdown.out.join(""), /\| \*\*Total\*\* \| 16 \| 0% \| 0% \| 38% \| 0% \| 63% \|/);
+      const report = JSON.parse(json.out.join(""));
+      assert.equal(report.closure.ignorado, 10);
+      assert.equal(report.closurePercentages.ignorado, 63);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

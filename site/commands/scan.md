@@ -50,6 +50,8 @@ After the closure come the ignored severe findings, the themes, the predicted re
 | `--json` | — | Report in JSON |
 | `--out <arquivo>` | stdout | Writes the report to a file |
 
+The progress log reports the oldest PR read **within the selected window**. In `apontiq scan --json`, percentages use the same rounding as Markdown (for example, `63` corresponds to `63%` for 10 out of 16), with `null` for an empty sample. Existing counts and exact `share` values remain unchanged.
+
 For a sense of timing: 80 PRs from a large public repository gave 289 threads, classified in about 1 minute. Inside a clone, the first run also links the team rules to themes (see [Team rules](#team-rules)), and that part is the slowest: a few hundred rules take a few minutes, with progress in the log (`Regras: 40/180`). The result stays in the cache, so later runs skip this step.
 
 ## What the report shows
