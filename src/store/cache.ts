@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Classification, PullRequest, RepoRef } from "../domain/types.ts";
@@ -38,6 +38,48 @@ export interface CachedRuleClassification {
 
 /** Keyed by a hash of the rule text and the taxonomy version. */
 export type RuleClassificationCache = Record<string, CachedRuleClassification>;
+
+/** How far the scan read GitHub's merged PRs, so the next scan resumes instead of starting over. */
+export interface HistoryProgress {
+  /** createdAt of the oldest PR the walk by creation date reached. */
+  oldest: string;
+  /** GitHub cursor for the merged PRs older than `oldest`; null once there are none. */
+  cursor: string | null;
+  /**
+   * GitHub `updatedAt` watermark: every merged PR created at or after `oldest` and
+   * updated at or before it is in the cache. What changed later is read by update date.
+   */
+  updatedThrough: string;
+}
+
+export interface PullRequestHistory {
+  pullRequests: Map<number, PullRequest>;
+  /** null before the first page, or when the progress file is missing or from another version. */
+  progress: HistoryProgress | null;
+}
+
+/** Version of `pull-requests/progress.json`. Any other one makes the next scan walk from the newest PR again. */
+const PROGRESS_VERSION = 1;
+
+function validProgress(stored: unknown): HistoryProgress | null {
+  const value = stored as (Partial<HistoryProgress> & { version?: unknown }) | null;
+  if (value?.version !== PROGRESS_VERSION) return null;
+  if (typeof value.oldest !== "string" || typeof value.updatedThrough !== "string") return null;
+  if (typeof value.cursor !== "string" && value.cursor !== null) return null;
+  return { oldest: value.oldest, cursor: value.cursor, updatedThrough: value.updatedThrough };
+}
+
+/** Bounded parallelism: a few thousand PR files at once would run out of file descriptors. */
+async function inChunks<T, R>(items: readonly T[], fn: (item: T) => Promise<R>, size = 64): Promise<R[]> {
+  const results: R[] = [];
+  for (let start = 0; start < items.length; start += size) {
+    results.push(...(await Promise.all(items.slice(start, start + size).map(fn))));
+  }
+  return results;
+}
+
+/** Creation date, then number, both descending: the order GitHub lists merged PRs in. */
+export const newestFirst = (a: PullRequest, b: PullRequest) => b.createdAt.localeCompare(a.createdAt) || b.number - a.number;
 
 /**
  * Per-repo cache outside the repository, so review data never lands in a commit.
@@ -114,21 +156,57 @@ async function saveMerged<T extends { classifiedAt: string }>(dir: string, file:
 
 export function createCache(dir: string) {
   const classificationsFile = join(dir, "classifications.json");
-  const pullRequestsFile = join(dir, "pull-requests.json");
+  /** One file per PR, so a scan saves each page without rewriting the PRs it already saved. */
+  const pullRequestsDir = join(dir, "pull-requests");
+  const progressFile = join(pullRequestsDir, "progress.json");
+  /** Every PR in one array, as versions before the resumable scan wrote it; read only while the directory is missing. */
+  const legacyPullRequestsFile = join(dir, "pull-requests.json");
   const preflightRunsFile = join(dir, "preflight-runs.json");
   const ruleClassificationsFile = join(dir, "rule-classifications.json");
+
+  /** Newest first; null when the directory does not exist. */
+  async function readPullRequestFiles(): Promise<PullRequest[] | null> {
+    let names: string[];
+    try {
+      names = await readdir(pullRequestsDir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
+    const files = names.filter((name) => /^\d+\.json$/.test(name));
+    const prs = await inChunks(files, async (name) => JSON.parse(await readFile(join(pullRequestsDir, name), "utf8")) as PullRequest);
+    return prs.sort(newestFirst);
+  }
+
   return {
     dir,
     loadClassifications: () => readJson<ClassificationCache>(classificationsFile, {}),
     saveClassifications: (cache: ClassificationCache) => saveMerged(dir, classificationsFile, cache),
     loadRuleClassifications: () => readJson<RuleClassificationCache>(ruleClassificationsFile, {}),
     saveRuleClassifications: (cache: RuleClassificationCache) => saveMerged(dir, ruleClassificationsFile, cache),
-    async savePullRequests(prs: PullRequest[]) {
-      await mkdir(dir, { recursive: true });
-      await writeJsonAtomic(pullRequestsFile, prs);
+    /**
+     * Writes each PR to its own file, then `progress` when given, so the progress never
+     * claims a PR that is not on disk. Every write is atomic: concurrent scans never leave
+     * a torn file, and the last one to read a PR wins.
+     */
+    async savePullRequests(prs: readonly PullRequest[], progress?: HistoryProgress) {
+      await mkdir(pullRequestsDir, { recursive: true });
+      await inChunks(prs, (pr) => writeJsonAtomic(join(pullRequestsDir, `${pr.number}.json`), pr));
+      if (progress) await writeJsonAtomic(progressFile, { version: PROGRESS_VERSION, ...progress });
+      await rm(legacyPullRequestsFile, { force: true });
     },
-    /** null when no scan ever ran for this repository. */
-    loadPullRequests: () => readJson<PullRequest[] | null>(pullRequestsFile, null),
+    /** Newest first; null when no scan ever ran for this repository. */
+    async loadPullRequests(): Promise<PullRequest[] | null> {
+      return (await readPullRequestFiles()) ?? readJson<PullRequest[] | null>(legacyPullRequestsFile, null);
+    },
+    /** What the scan resumes from. The legacy single file has no progress, so its PRs are read again. */
+    async loadPullRequestHistory(): Promise<PullRequestHistory> {
+      const prs = (await readPullRequestFiles()) ?? [];
+      return {
+        pullRequests: new Map(prs.map((pr) => [pr.number, pr])),
+        progress: validProgress(await readJson<unknown>(progressFile, null)),
+      };
+    },
     loadPreflightRuns: () => readJson<PreflightRun[]>(preflightRunsFile, []),
     async appendPreflightRun(run: PreflightRun) {
       const runs = await readJson<PreflightRun[]>(preflightRunsFile, []);
