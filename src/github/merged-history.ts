@@ -34,9 +34,11 @@ export async function syncMergedHistory(graphql: GraphQL, repo: RepoRef, history
       newest ??= page.pullRequests[0]?.updatedAt;
       // `>=`: a PR updated in the same second as the watermark may have been missed then.
       const recent = page.pullRequests.filter((entry) => entry.updatedAt >= start.updatedThrough);
-      const covered = recent.map((entry) => entry.pullRequest).filter((pr) => pr.createdAt >= start.oldest);
-      for (const pr of covered) history.pullRequests.set(pr.number, pr);
-      await options.save(covered);
+      // Even the ones created before `oldest`: once the walk by creation date reached the
+      // end of the history, nothing else brings back an old PR merged after it.
+      const prs = recent.map((entry) => entry.pullRequest);
+      for (const pr of prs) history.pullRequests.set(pr.number, pr);
+      await options.save(prs);
       const changed = recent.filter((entry) => entry.updatedAt > start.updatedThrough).length;
       read += changed;
       if (changed > 0) options.onPage?.("UPDATED_AT", read);

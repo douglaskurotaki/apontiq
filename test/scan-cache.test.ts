@@ -131,6 +131,20 @@ describe("scan PR cache", () => {
     assert.deepEqual(await cachedNumbers(), [1, 2, 3, 4, 5, 6, 8]);
   });
 
+  it("keeps a PR of the window merged after the last scan even when it is older than the whole cached history", async () => {
+    const short = (variables: Variables, updated: PullRequestNode[] = []) =>
+      orderOf(variables) === "UPDATED_AT" ? page(updated, null) : page([pr(6, "2026-11-30T00:00:00Z"), pr(5, "2026-11-25T00:00:00Z")], null);
+    await scan((variables) => short(variables));
+
+    const julyMergedLate = pr(9, "2026-07-01T00:00:00Z", "2026-12-05T00:00:00Z");
+    const { code, report, calls } = await scan((variables) => short(variables, [julyMergedLate, pr(6, "2026-11-30T00:00:00Z")]));
+
+    assert.equal(code, 0);
+    assert.deepEqual(calls.map(orderOf), ["UPDATED_AT"]);
+    assert.equal(report!.pullRequests, 3);
+    assert.deepEqual(await cachedNumbers(), [5, 6, 9]);
+  });
+
   it("reads everything again with --refresh", async () => {
     await scan((variables) => history(variables));
 
