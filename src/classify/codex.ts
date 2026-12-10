@@ -32,6 +32,8 @@ function structuredCall(options: CodexOptions): (instructions: string, schema: u
 
   if (auth === "api-key" && !hasApiCredential(source, "codex")) throw missingApiCredential("codex");
   const env = childEnv(source, auth === "api-key" ? "codex" : undefined);
+  // `codex exec` takes only CODEX_API_KEY as the call's key; with OPENAI_API_KEY alone it would fall back to the saved login.
+  if (auth === "api-key" && !env.CODEX_API_KEY?.trim()) env.CODEX_API_KEY = env.OPENAI_API_KEY;
 
   return async (instructions, schema, input) => {
     const dir = await mkdtemp(join(tmpdir(), "apontiq-codex-"));

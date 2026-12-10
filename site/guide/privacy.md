@@ -35,7 +35,7 @@ export ANTHROPIC_API_KEY=...          # or CLAUDE_CODE_USE_BEDROCK=1 with your A
 apontiq scan --classifier-auth api-key
 ```
 
-- Only the classifier keeps a credential, and only its own provider's: `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and the Bedrock, Vertex and Foundry variables for Claude; `CODEX_API_KEY` and `OPENAI_API_KEY` for Codex. The call is billed to that key or cloud account.
+- Only the classifier keeps a credential, and only its own provider's: `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and the Bedrock, Vertex and Foundry variables for Claude; `CODEX_API_KEY` and `OPENAI_API_KEY` for Codex. The call is billed to that key or cloud account. `codex exec` only reads `CODEX_API_KEY`, so with `OPENAI_API_KEY` alone Apontiq hands it over under that name.
 - The `--run` agent never gets a key, in any mode: it runs on the subscription login.
 - The GitHub tokens stay out, and the call keeps the same flags and the same isolation as above. `--bare` is never passed.
 - Without a usable credential in the environment, the command stops before reading GitHub or calling the model:

@@ -448,6 +448,19 @@ describe("codex classifier", () => {
     assert.deepEqual(withoutTempPaths(apiKey!.args), withoutTempPaths(subscription!.args));
   });
 
+  it("hands OPENAI_API_KEY to codex exec as CODEX_API_KEY, the only key it reads, unless CODEX_API_KEY is set", async () => {
+    const { run, calls } = fakeCodex(okMessage);
+    const source = { OPENAI_API_KEY: "sk-oa", CODEX_API_KEY: " " };
+    await createCodexClassifier({ run, env: source, auth: "api-key" }).classify(batch());
+    await createCodexClassifier({ run, env: { OPENAI_API_KEY: "sk-oa", CODEX_API_KEY: "sk-cx" }, auth: "api-key" }).classify(batch());
+    await createCodexClassifier({ run, env: { OPENAI_API_KEY: "sk-oa" } }).classify(batch());
+
+    assert.equal(calls[0]!.env.CODEX_API_KEY, "sk-oa");
+    assert.equal(calls[1]!.env.CODEX_API_KEY, "sk-cx");
+    assert.equal(calls[2]!.env.CODEX_API_KEY, undefined);
+    assert.equal(source.CODEX_API_KEY, " ");
+  });
+
   it("stops before any call in api-key mode when the env has no Codex key", () => {
     const { run, calls } = fakeCodex(okMessage);
     for (const env of [{ ANTHROPIC_API_KEY: "sk-ant" }, { OPENAI_API_KEY: "" }]) {
