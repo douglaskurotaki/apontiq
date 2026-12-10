@@ -77,7 +77,7 @@ These values are identifiers, so they stay in Portuguese in both languages: a sc
 |---|---|---|
 | `pendente`, `corrigido`, `recusado`, `resolvido_sem_registro`, `alterado_sem_registro`, `ignorado` | pending, fixed, refused, resolved without a record, changed without a record, ignored: the [states of a finding](/guide/how-it-works#finding-and-closure) | the `--json` of `status` (`state`, `groupState`, `byState`) and of `scan` (the counts per state) |
 | `autorizacao-tenant`, `n-mais-1`, `migration-schema`… | the theme slugs of the [taxonomy](/guide/how-it-works#themes-and-severe-findings), such as tenant authorization and N+1 | every report, the `--json` and `graveThemes` in `.apontiq.json` |
-| `outro` | other: a finding or rule outside the taxonomy, with a suggested new label in `newLabel` | the `--json` of `scan` and `status` |
+| `outro` | other: a finding or rule outside the taxonomy, with a suggested new label: `newLabel` in each `status` finding and each `scan` team rule, and `newLabels` (`label`, `threads`) for the `scan` threads | the `--json` of `scan` and `status` |
 | `grave` | severe, in keys such as `grave`, `gravePending` and `graveIgnored` | the `--json`, and `graveThemes` in `.apontiq.json` |
 | `aceite`, `recusa`, `ambigua`, `sem_resposta` | accepted, refused, ambiguous, no reply: the classifier's verdict on the replies | `verdict` in the `status` `--json` |
 | `maxima`, `alta`, `media`, `baixa`, and the `label` (`máxima (P0)`) | highest, high, medium, low: the severity a bot wrote | `severity` in the `--json` of `status` and `resolve` |
