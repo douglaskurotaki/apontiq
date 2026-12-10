@@ -1,9 +1,9 @@
 <p align="center">
   <a href="https://apontiq.com/pt-BR/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/brand/banner-dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/brand/banner-light.svg">
-      <img alt="Apontiq: o review que aprende e fecha. Ciclo scan, preflight, status, resolve e reply." src="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/brand/banner-light.svg" width="100%">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/brand/banner-dark.pt-BR.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/brand/banner-light.pt-BR.svg">
+      <img alt="Apontiq: o review que aprende e fecha. Ciclo scan, preflight, status, resolve e reply." src="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/brand/banner-light.pt-BR.svg" width="100%">
     </picture>
   </a>
 </p>
@@ -114,7 +114,7 @@ Com a skill do `init`, o Claude Code roda o `preflight`, o `resolve` e o `reply`
 
 ### `scan`
 
-Mede o review dos PRs mergeados: quanto fecha, sobre o que é, onde cada tema aparece, as Regras do time (CLAUDE.md, AGENTS.md, skills) e o efeito delas.
+Mede o review dos PRs mergeados: quanto fecha, o quanto cada revisor (cada bot, os colegas, o autor do PR) é ouvido, sobre o que é, onde cada tema aparece, as Regras do time (CLAUDE.md, AGENTS.md, skills) e o efeito delas.
 
 ```bash
 apontiq scan --since 90d --out diagnostico.md
@@ -183,7 +183,7 @@ apontiq reply a-94181a2 --refuse "fora do escopo"
 
 ### GitHub Action
 
-Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@v0.1.1` e o token da assinatura num secret opcional. O workflow completo está em [GitHub Action](https://apontiq.com/pt-BR/github-action).
+Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@v0.1.2` e o token da assinatura num secret opcional. O workflow completo está em [GitHub Action](https://apontiq.com/pt-BR/github-action).
 
 Este repositório usa o próprio Apontiq: o workflow [`apontiq.yml`](https://github.com/douglaskurotaki/apontiq/blob/main/.github/workflows/apontiq.yml) publica o `apontiq/fechamento` em cada PR aberto de uma branch daqui, como no [#108](https://github.com/douglaskurotaki/apontiq/pull/108). Num PR de fork, o fechamento aparece só no log do job, porque o token do workflow é somente leitura.
 

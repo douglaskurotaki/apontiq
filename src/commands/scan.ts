@@ -127,10 +127,11 @@ const HELP = `apontiq scan: diagnóstico de review a partir dos PRs mergeados
 
 Lê os PRs mergeados e as threads de review pela API do GitHub, classifica
 cada thread por tema com o seu Claude Code (claude -p) ou Codex (codex exec), na sua assinatura,
-e imprime o relatório: fechamento dos achados, temas e review previsto
-por caminho. Dentro de um clone local do repositório, a seção Regras do
-time lê o histórico git do CLAUDE.md, do AGENTS.md e das skills e mostra,
-por regra, a fatia do tema antes e depois de ela entrar.
+e imprime o relatório: fechamento dos achados, Placar dos revisores (o
+quanto cada bot, os colegas e o autor do PR são ouvidos), temas e review
+previsto por caminho. Dentro de um clone local do repositório, a seção
+Regras do time lê o histórico git do CLAUDE.md, do AGENTS.md e das
+skills e mostra, por regra, a fatia do tema antes e depois de ela entrar.
 
 Os PRs lidos ficam no cache, página a página. O scan seguinte busca só os
 PRs mergeados ou atualizados depois do anterior, e os mais antigos que
