@@ -41,9 +41,15 @@ local clone of the repository, the team rules section reads the git history
 of CLAUDE.md, AGENTS.md and the skills and shows, for each rule, the
 theme's share before and after the rule came in.
 
+The PRs read stay in the cache, page by page. The next scan fetches only the
+PRs merged or updated after the previous one, and the older ones still
+missing from the window. If GitHub's API rate limit stops the scan, running
+the same command again resumes where it stopped.
+
   --repo <owner/name>  repository (default: origin remote of the current directory)
   --since <window>     90d, 6w, 6m, 1y or YYYY-MM-DD (default: 6m)
-  --max-prs <n>        reads at most n PRs, from newest to oldest
+  --max-prs <n>        uses only the n newest PRs of the window
+  --refresh            ignores the cached PRs and reads the window again from GitHub
   --classifier <name>  claude or codex (default: .apontiq.json or claude)
   --model <model>      haiku, sonnet, opus... with claude (default: sonnet);
                        optional with codex (default: codex's own)

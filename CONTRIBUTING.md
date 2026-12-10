@@ -59,7 +59,7 @@ src/
   i18n/                    language from the environment and one message table per language
   config.ts, git.ts        .apontiq.json and git access
   child-env.ts             environment of child processes, without GitHub tokens or API keys
-  github/                  GraphQL (token, retry), REST, merged PRs, open PR, origin remote
+  github/                  GraphQL (token, retry, rate limit), REST, merged PRs and their cache sync, open PR, origin remote
   classify/                prompt + schema, claude -p and codex exec adapters, factory, batches, classification cache
   domain/                  pure functions: taxonomy, closure, priors, predicted review, team rules
   rules/                   team rules from the local clone's git history

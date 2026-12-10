@@ -38,9 +38,15 @@ previsto por caminho. Dentro de um clone local do repositório, a seção
 Regras do time lê o histórico git do CLAUDE.md, do AGENTS.md e das
 skills e mostra, por regra, a fatia do tema antes e depois de ela entrar.
 
+Os PRs lidos ficam no cache, página a página. O scan seguinte busca só os
+PRs mergeados ou atualizados depois do anterior, e os mais antigos que
+ainda faltam na janela. Se o limite da API do GitHub parar o scan, rodar o
+mesmo comando de novo continua de onde parou.
+
   --repo <dono/nome>   repositório (padrão: remote origin do diretório atual)
   --since <janela>     90d, 6w, 6m, 1y ou AAAA-MM-DD (padrão: 6m)
-  --max-prs <n>        lê no máximo n PRs, dos mais novos para os mais antigos
+  --max-prs <n>        usa só os n PRs mais novos da janela
+  --refresh            ignora os PRs do cache e lê a janela de novo no GitHub
   --classifier <nome>  claude ou codex (padrão: .apontiq.json ou claude)
   --model <modelo>     haiku, sonnet, opus... no claude (padrão: sonnet);
                        no codex é opcional (padrão: o do próprio codex)
