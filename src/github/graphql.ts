@@ -54,6 +54,17 @@ export function secondaryRateLimit(response: Response): GitHubRateLimitError | u
   return new GitHubRateLimitError(resetAtOf(response.headers), response.status);
 }
 
+/**
+ * The secondary limit GitHub sends with no `retry-after` and requests left in the window:
+ * only its message tells it from a 403 for permissions. `x-ratelimit-reset` is the primary
+ * window's, not this limit's, so the reset time stays unknown.
+ */
+export function secondaryRateLimitByMessage(response: Response, body: string): GitHubRateLimitError | undefined {
+  const refused = response.status === 403 || response.status === 429;
+  if (!refused || !/secondary rate limit/i.test(body)) return undefined;
+  return new GitHubRateLimitError(undefined, response.status);
+}
+
 const execFileAsync = promisify(execFile);
 
 /** GH_TOKEN or GITHUB_TOKEN, else the token of the `gh` CLI login. */
@@ -118,7 +129,10 @@ export function createGraphQL(
         continue;
       }
       if (response.status === 401) throw new GitHubError("Token do GitHub inválido ou expirado (401).");
-      if (!response.ok) throw new GitHubError(`GitHub respondeu ${response.status}: ${await response.text()}`);
+      if (!response.ok) {
+        const body = await response.text();
+        throw secondaryRateLimitByMessage(response, body) ?? new GitHubError(`GitHub respondeu ${response.status}: ${body}`);
+      }
 
       const payload = (await response.json()) as GraphQLResponse<T>;
       if (payload.errors?.some((error) => error.type === "RATE_LIMITED")) throw new GitHubRateLimitError(resetAtOf(response.headers));

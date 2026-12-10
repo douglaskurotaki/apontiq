@@ -5,6 +5,8 @@ import { createRest } from "../src/github/rest.ts";
 
 const RESET_EPOCH = 1_796_602_920;
 const LIMIT_HEADERS = { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(RESET_EPOCH) };
+const WINDOW_LEFT = { "x-ratelimit-remaining": "4000", "x-ratelimit-reset": String(RESET_EPOCH) };
+const SECONDARY_MESSAGE = "You have exceeded a secondary rate limit. Please wait a few minutes before you try again.";
 
 function serving(...responses: Response[]) {
   let calls = 0;
@@ -57,5 +59,27 @@ describe("GitHub rate limit", () => {
     const error = await rejection(createRest("tok", serving(new Response("Resource not accessible by integration", { status: 403 })))("POST", "/x", {}));
     assert.equal(error.name, "GitHubError");
     assert.equal(error.status, 403);
+  });
+
+  it("recognizes a secondary limit by its message when there is no retry-after and requests are left", async () => {
+    const secondary = (status: number) => new Response(JSON.stringify({ message: SECONDARY_MESSAGE }), { status, headers: WINDOW_LEFT });
+
+    const github = serving(secondary(403));
+    const viaGraphQL = await rejection(createGraphQL("tok", github)("query{}", {}));
+    assert.equal(viaGraphQL.name, "GitHubRateLimitError");
+    assert.equal(viaGraphQL.resetAt, undefined, "x-ratelimit-reset belongs to the primary window");
+    assert.equal(github.calls(), 1);
+
+    for (const status of [403, 429]) {
+      const viaRest = await rejection(createRest("tok", serving(secondary(status)))("GET", "/x"));
+      assert.equal(viaRest.name, "GitHubRateLimitError");
+      assert.equal(viaRest.status, status);
+    }
+  });
+
+  it("leaves a GraphQL 403 that is not a rate limit as it was", async () => {
+    const error = await rejection(createGraphQL("tok", serving(new Response("Resource not accessible by integration", { status: 403, headers: WINDOW_LEFT })))("query{}", {}));
+    assert.equal(error.name, "GitHubError");
+    assert.match(error.message, /Resource not accessible by integration/);
   });
 });

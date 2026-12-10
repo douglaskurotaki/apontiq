@@ -87,6 +87,18 @@ describe("scan PR cache", () => {
     assert.deepEqual(await cachedNumbers(), [3, 4, 5, 6]);
   });
 
+  it("stops on a secondary limit told only by GitHub's message, with the cached count and the resume hint", async () => {
+    const secondary = () =>
+      Response.json({ message: "You have exceeded a secondary rate limit. Please wait a few minutes before you try again." }, { status: 403, headers: { "x-ratelimit-remaining": "4000" } });
+
+    const { code, logs } = await scan((variables) => (variables.cursor === "c2" ? secondary() : history(variables)));
+
+    assert.equal(code, 1);
+    assert.match(logs.at(-1)!, /^apontiq: .*limite da API/);
+    assert.match(logs.at(-1)!, /4 PRs de acme\/api já estão no cache/);
+    assert.match(logs.at(-1)!, /rode o mesmo comando de novo: o scan continua de onde parou/);
+  });
+
   it("resumes where the rate limit stopped it", async () => {
     await scan((variables) => (variables.cursor === "c2" ? rateLimited() : history(variables)));
 
