@@ -132,7 +132,11 @@ Para vários repositórios, um secret da organização evita uma cópia por repo
 
 1. Na sua máquina, com o Claude Code instalado, rode `claude setup-token` e copie o token (`sk-ant-oat01-…`).
 2. No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**, com o nome `CLAUDE_CODE_OAUTH_TOKEN`, e cole o token.
-3. Passe o token à Action com `claude-code-oauth-token`, como no workflow do início desta página.
+3. No workflow do início desta página, troque a linha do `anthropic-api-key` por:
+
+   ```yaml
+             claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+   ```
 
 O token fica na sua conta: quem roda a classificação gasta o limite da sua assinatura.
 
