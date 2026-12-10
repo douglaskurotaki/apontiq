@@ -87,7 +87,7 @@ Sem prova de ausência, mas sem nenhum exemplo encontrado:
 
 **Posicionamento:** o Apontiq mede todos os revisores do seu time, humanos e bots, no seu próprio histórico, e mantém o `apontiq/fechamento` em falha enquanto houver achado grave pendente. Nenhum revisor vai te dar esse placar sobre si.
 
-O portão tem três limites. Sem classificador, ele só reconhece como grave o que o bot marcou com severidade ou o que já tem tema grave no cache de uma classificação anterior. O status só é recalculado quando o PR ou um review muda: reabrir uma thread não dispara a Action. E num PR vindo de fork o token é somente leitura, então o status não é publicado e o fechamento aparece só no log do job.
+O portão tem três limites. Sem classificador, ele só reconhece como grave o que o bot marcou com a severidade máxima (`Critical`, `P0`; um `Major` ou `P1` não basta, ADR-0007) ou o que já tem tema grave no cache de uma classificação anterior. O status só é recalculado quando o PR ou um review muda: reabrir uma thread não dispara a Action. E num PR vindo de fork o token é somente leitura, então o status não é publicado e o fechamento aparece só no log do job.
 
 Em uma frase para a capa: **"Which of your reviewers is worth listening to?"**
 
