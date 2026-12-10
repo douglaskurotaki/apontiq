@@ -6,7 +6,7 @@ From zero to your first PR with every finding decided.
 
 - Node 24 or newer.
 - Access to the repository on GitHub: a [`gh`](https://cli.github.com) login or `GH_TOKEN`/`GITHUB_TOKEN`. Read access is enough for `scan`, `preflight` and `status`. `reply` and `status --post` write to the PR, so the token also needs write access to pull requests (`reply`) and to commit statuses (`status --post`).
-- To classify: [Claude Code](https://claude.com/claude-code) logged in with your account (the default, `claude -p`, Pro or Max subscription) or [Codex CLI](https://github.com/openai/codex) logged in with ChatGPT (`--classifier codex`, `codex exec`). Either way, it uses your subscription, not API credits.
+- To classify: [Claude Code](https://claude.com/claude-code) logged in with your account (the default, `claude -p`, Pro or Max subscription) or [Codex CLI](https://github.com/openai/codex) logged in with ChatGPT (`--classifier codex`, `codex exec`). Either way, it uses your subscription, not API credits, unless you ask for an [API key](/guide/privacy#api-key-mode) with `--classifier-auth api-key` or `"auth": "api-key"` under `classifier` in `.apontiq.json`.
 - `git`: `preflight`, `init` and the team rules read the local clone.
 
 ## Installation
@@ -47,7 +47,7 @@ apontiq scan --model haiku --out diagnostico.md
 
 With Codex instead of Claude Code, switch the classifier and drop `--model haiku`, which is a Claude model: `apontiq scan --classifier codex --out diagnostico.md`.
 
-The report is still in Brazilian Portuguese, like most of the CLI output for now; the [output glossary](/commands/#output-glossary) maps the terms you will see.
+The report follows the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale.
 
 **2. Prepare the repository for agents.** It creates `.apontiq.json`, the Claude Code skill and a block in AGENTS.md. Commit all three.
 

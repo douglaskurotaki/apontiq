@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import type { Classifier } from "../src/classify/classifier.ts";
 import { createClaudeCodeClassifier } from "../src/classify/claude-code.ts";
 import { runScan } from "../src/commands/scan.ts";
+import { TAXONOMY_VERSION } from "../src/domain/taxonomy.ts";
 import type { Classification } from "../src/domain/types.ts";
 import { createGraphQL, resolveGitHubToken, type GraphQL } from "../src/github/graphql.ts";
 import { pullRequestsInWindow, syncMergedHistory } from "../src/github/merged-history.ts";
@@ -137,7 +138,7 @@ describe("runScan", () => {
       const cache = createCache(dir);
       const logs: string[] = [];
 
-      const first = await runScan(options, { graphql, classifier, cache, log: (line) => logs.push(line) });
+      const first = await runScan(options, { graphql, classifier, cache, log: (line) => logs.push(line), language: "pt-BR" });
       assert.deepEqual(calls.flat().sort(), ["T1", "T2"]);
       assert.equal(first.classified, 2);
       assert.equal(first.closure.corrigido, 1);
@@ -149,14 +150,14 @@ describe("runScan", () => {
       assert.equal(stored.T2.taxonomyVersion, 1);
 
       calls.length = 0;
-      const second = await runScan(options, { graphql, classifier, cache, log: () => {} });
+      const second = await runScan(options, { graphql, classifier, cache, log: () => {}, language: "pt-BR" });
       assert.deepEqual(calls, [], "cached threads are not sent again");
       assert.equal(second.classified, 2);
 
-      await runScan({ ...options, reclassify: true }, { graphql, classifier, cache, log: () => {} });
+      await runScan({ ...options, reclassify: true }, { graphql, classifier, cache, log: () => {}, language: "pt-BR" });
       assert.deepEqual(calls.flat().sort(), ["T1", "T2"]);
 
-      const bare = await runScan(options, { graphql, classifier: null, cache: createCache(join(dir, "other")), log: () => {} });
+      const bare = await runScan(options, { graphql, classifier: null, cache: createCache(join(dir, "other")), log: () => {}, language: "pt-BR" });
       assert.equal(bare.classified, 0);
       assert.equal(bare.threads, 2);
     } finally {
@@ -183,16 +184,47 @@ describe("runScan", () => {
         reclassify: false,
       };
 
-      const report = await runScan(options, { graphql, classifier: null, cache: createCache(dir), log: () => {} });
+      const report = await runScan(options, { graphql, classifier: null, cache: createCache(dir), log: () => {}, language: "pt-BR" });
 
       assert.deepEqual(graphql.cursors, [null], "the scan asks for no extra pages");
       assert.equal(report.truncatedPullRequests, 2);
-      assert.match(renderMarkdown(report), /2 PRs tinham mais threads, comentários ou commits do que o scan lê/);
+      assert.match(renderMarkdown(report, "pt-BR"), /2 PRs tinham mais threads, comentários ou commits do que o scan lê/);
 
-      const single = await runScan(options, { graphql: fakeGraphQL([[manyThreads]]), classifier: null, cache: createCache(join(dir, "single")), log: () => {} });
-      assert.match(renderMarkdown(single), /1 PR tinha mais threads, comentários ou commits do que o scan lê/);
-      const none = await runScan(options, { graphql: fakeGraphQL([[whole]]), classifier: null, cache: createCache(join(dir, "none")), log: () => {} });
-      assert.doesNotMatch(renderMarkdown(none), /do que o scan lê/);
+      const single = await runScan(options, { graphql: fakeGraphQL([[manyThreads]]), classifier: null, cache: createCache(join(dir, "single")), log: () => {}, language: "pt-BR" });
+      assert.match(renderMarkdown(single, "pt-BR"), /1 PR tinha mais threads, comentários ou commits do que o scan lê/);
+      const none = await runScan(options, { graphql: fakeGraphQL([[whole]]), classifier: null, cache: createCache(join(dir, "none")), log: () => {}, language: "pt-BR" });
+      assert.doesNotMatch(renderMarkdown(none, "pt-BR"), /do que o scan lê/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("finishes when GitHub can no longer return the account of a commit's author, and leaves that commit with no author", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "apontiq-scan-"));
+    try {
+      const gone = "9e8d7c6b5a4f30211f0e9d8c7b6a5f4e3d2c1b0a";
+      const nodes = [5, 4, 3, 2, 1].map((number) => prNode(number, `2026-11-2${number}T00:00:00Z`, [threadNode(`T${number}`, [["bruno", "renomeie"]])]));
+      nodes[4]!.commits.nodes = [{ commit: { oid: gone, author: { user: null } } }];
+      const path = ["repository", "pullRequests", "nodes", 4, "commits", "nodes", 0, "commit", "author", "user"];
+      const notFound = { type: "NOT_FOUND", path, locations: [{ line: 7, column: 30 }], message: "Not Found" };
+      const payload = { data: { repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } }, errors: [notFound, notFound] };
+      const graphql = createGraphQL("tok", { fetch: async () => Response.json(payload), sleep: async () => {} });
+      const options = {
+        repo: { owner: "acme", name: "api" },
+        since: new Date("2026-06-01T00:00:00Z"),
+        until: new Date("2026-12-06T00:00:00Z"),
+        batchSize: 10,
+        concurrency: 1,
+        reclassify: false,
+      };
+
+      const report = await runScan(options, { graphql, classifier: null, cache: createCache(dir), log: () => {}, language: "pt-BR" });
+
+      assert.equal(report.threads, 5);
+      const cached = new Map((await createCache(dir).loadPullRequests())?.map((pr) => [pr.number, pr]));
+      assert.deepEqual(cached.get(1)?.commitShas, [gone]);
+      assert.deepEqual(cached.get(1)?.commitAuthors, {});
+      assert.deepEqual(cached.get(5)?.commitAuthors, { a1b2c3d4e5f60718293a4b5c6d7e8f9012345678: "ana" });
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -219,7 +251,7 @@ describe("runScan", () => {
         reclassify: false,
       };
       await assert.rejects(
-        runScan(options, { graphql, classifier, cache: createCache(dir), log: () => {} }),
+        runScan(options, { graphql, classifier, cache: createCache(dir), log: () => {}, language: "pt-BR" }),
         /Rode `claude` para entrar com a sua assinatura, ou use `--no-classify`/,
       );
       assert.equal(calls, 1);
@@ -256,11 +288,46 @@ describe("runScan", () => {
         reclassify: false,
       };
 
-      const report = await runScan(options, { graphql, classifier, cache, log: () => {} });
+      const report = await runScan(options, { graphql, classifier, cache, log: () => {}, language: "pt-BR" });
 
       assert.equal(report.preflight.runs, 1);
       assert.deepEqual(report.preflight.withPreflight.map((pr) => [pr.number, pr.hits]), [[2, ["n-mais-1"]]]);
       assert.deepEqual(report.preflight.themes[0]!.withPreflight, { prs: 1, appeared: 1 });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("classifies again a thread bots and people replied to whose cached entry has no people-only verdict, for the Placar", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "apontiq-scan-"));
+    try {
+      const mixed = threadNode("T1", [["coderabbitai", "N+1 no loop", "Bot"], ["bruno", "vou verificar"], ["github-actions", "Corrigido.", "Bot"]]);
+      const graphql = fakeGraphQL([[prNode(2, "2026-11-20T00:00:00Z", [mixed])]]);
+      const calls: string[][] = [];
+      const classifier: Classifier = {
+        name: "fake:model",
+        async classify(batch) {
+          calls.push(batch.map((item) => item.thread.id));
+          return new Map(batch.map((item): [string, Classification] => [item.thread.id, { theme: "n-mais-1", newLabel: null, verdict: "aceite", peopleVerdict: "ambigua" }]));
+        },
+      };
+      const cache = createCache(dir);
+      const old = { theme: "n-mais-1", newLabel: null, verdict: "aceite" as const, classifier: "old:model", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-11-21T00:00:00.000Z" };
+      await cache.saveClassifications({ T1: { ...old, replies: "2:2026-11-01T00:00:00Z" } });
+      const options = {
+        repo: { owner: "acme", name: "api" },
+        since: new Date("2026-06-01T00:00:00Z"),
+        until: new Date("2026-12-06T00:00:00Z"),
+        batchSize: 10,
+        concurrency: 1,
+        reclassify: false,
+      };
+
+      const report = await runScan(options, { graphql, classifier, cache, log: () => {}, language: "pt-BR" });
+
+      assert.deepEqual(calls, [["T1"]]);
+      assert.equal(report.closure.corrigido, 1, "the closure section reads the full verdict");
+      assert.equal(report.reviewerScorecard[0]!.closure.corrigido, 0);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
