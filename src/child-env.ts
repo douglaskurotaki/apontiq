@@ -7,7 +7,8 @@ export type ModelCli = "claude" | "codex";
 
 // Claude Code authenticates with these ahead of the subscription login (its documented
 // authentication precedence): a cloud provider switch, then ANTHROPIC_AUTH_TOKEN, then
-// ANTHROPIC_API_KEY. Codex reads either key in `codex exec`.
+// ANTHROPIC_API_KEY. `codex exec` authenticates only with CODEX_API_KEY, not OPENAI_API_KEY,
+// so in api-key mode the codex classifier hands OPENAI_API_KEY over under the other name.
 const CLAUDE_CLOUD_SWITCHES = ["CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];
 const KEYS: Record<ModelCli, readonly string[]> = {
   claude: ["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"],
