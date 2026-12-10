@@ -4,7 +4,7 @@ Writes a brief for the developer's agent (Claude Code, Codex) with every finding
 
 ```bash
 apontiq resolve                       # open PR of the current branch
-apontiq resolve 42 --repo dono/nome --model haiku
+apontiq resolve 42 --repo owner/name --model haiku
 apontiq resolve 42 --json             # for scripts and agents
 apontiq resolve --run                 # hands the brief to the agent (see --run)
 ```
@@ -12,7 +12,7 @@ apontiq resolve --run                 # hands the brief to the agent (see --run)
 ```markdown
 # Resolve PR #1: Add invoice export
 
-https://github.com/dono/nome/pull/1 · dono/nome · by ana
+https://github.com/owner/name/pull/1 · owner/name · by ana
 
 Apontiq brief for the agent that will handle this PR's pending findings: 4 items in 1 file, 2 severe. Severe ones come first.
 
@@ -24,7 +24,7 @@ Apontiq brief for the agent that will handle this PR's pending findings: 4 items
 
 Id: `a-94181a2`
 
-- [a-94181a2](https://github.com/dono/nome/pull/1#discussion_r1) · `app/graphql/mutations/export_invoices.rb:7` · bruno (peer)
+- [a-94181a2](https://github.com/owner/name/pull/1#discussion_r1) · `app/graphql/mutations/export_invoices.rb:7` · bruno (peer)
 
   > `Company.find(company_id)` does not check that the current user belongs to that company: any user exports another company's invoices. Use `current_user.companies.find(company_id)`.
 
@@ -35,11 +35,11 @@ Id: `a-94181a2`
 Ids: `a-4bbae1d`, `a-9858060`
 Duplicate: the 2 threads below point out the same problem. Decide once and record each id.
 
-- [a-4bbae1d](https://github.com/dono/nome/pull/1#discussion_r5) · `app/graphql/mutations/export_invoices.rb:10` · bruno (peer)
+- [a-4bbae1d](https://github.com/owner/name/pull/1#discussion_r5) · `app/graphql/mutations/export_invoices.rb:10` · bruno (peer)
 
   > `invoice.total` and `invoice.items.count` fire one query per invoice (N+1). Use `includes(:items)` or aggregate with `group`/`sum`.
 
-- [a-9858060](https://github.com/dono/nome/pull/1#discussion_r6) · `app/graphql/mutations/export_invoices.rb:9` · bruno (peer) · duplicate of a-4bbae1d
+- [a-9858060](https://github.com/owner/name/pull/1#discussion_r6) · `app/graphql/mutations/export_invoices.rb:9` · bruno (peer) · duplicate of a-4bbae1d
 
   > The `map` over `invoices` queries once per item inside the loop; with many invoices that becomes N+1.
 ```
