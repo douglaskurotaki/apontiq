@@ -13,7 +13,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Mudado
 
-- O agente do `--run` (`preflight` e `resolve`) recebe só uma lista do que passa do ambiente: sistema e terminal, as pastas `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` e `XDG_RUNTIME_DIR` (as outras `XDG_*` ficam fora), proxy e certificados, as recusas de telemetria e a pasta de configuração da própria CLI, com o `CLAUDE_CODE_OAUTH_TOKEN` no Claude Code (ADR-0013). O resto do shell, como `NPM_TOKEN`, `DATABASE_URL` ou as credenciais de nuvem, não chega mais a ele, e quem dependia de outra variável no agente do `--run` deixa de tê-la. O Codex do `--run` não recebe mais o `CODEX_ACCESS_TOKEN`: grave o login antes com `codex login --with-access-token`. A lista completa está em <https://apontiq.com/guide/privacy>.
+- O agente do `--run` (`preflight` e `resolve`) recebe só uma lista do que passa do ambiente: sistema e terminal, as pastas `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` e `XDG_RUNTIME_DIR` (as outras `XDG_*` ficam fora), proxy e certificados, as recusas de telemetria e a pasta de configuração da própria CLI, com o `CLAUDE_CODE_OAUTH_TOKEN` no Claude Code (ADR-0013). O resto do shell, como `NPM_TOKEN`, `DATABASE_URL` ou as credenciais de nuvem, não chega mais a ele, e quem dependia de outra variável no agente do `--run` deixa de tê-la. O Codex do `--run` não recebe mais o `CODEX_ACCESS_TOKEN`: grave o login antes, passando o token pelo stdin: `printf '%s' "$CODEX_ACCESS_TOKEN" | codex login --with-access-token`. A lista completa está em <https://apontiq.com/guide/privacy>.
 
 ### Corrigido
 

@@ -23,7 +23,7 @@ Detalhes:
 - **Os nomes valem em qualquer caixa.** No Windows, o ambiente traz `Path`, `SystemRoot` e `ComSpec`, e os proxies também vêm em minúsculas (`https_proxy`).
 - **Os tokens do GitHub e as credenciais de `API_CREDENTIALS` nunca passam**, mesmo que alguém os ponha na lista por engano: `agentEnv` os tira depois da lista, em qualquer caixa, e um teste garante isso.
 - **Cada agente recebe só o que a própria CLI usa.** O `CLAUDE_CODE_OAUTH_TOKEN` não vai para o Codex, que leria o token pelo terminal.
-- **O `CODEX_ACCESS_TOKEN` fica fora.** Ele é o login da assinatura do Codex em automação, mas os comandos do Codex leem o ambiente. Quem autentica o Codex por ele grava o login em `CODEX_HOME` com `codex login --with-access-token` antes do `--run`.
+- **O `CODEX_ACCESS_TOKEN` fica fora.** Ele é o login da assinatura do Codex em automação, mas os comandos do Codex leem o ambiente. Quem autentica o Codex por ele grava o login em `CODEX_HOME` antes do `--run`, passando o token pelo stdin: `printf '%s' "$CODEX_ACCESS_TOKEN" | codex login --with-access-token`.
 - **As variáveis do perfil e da federação da Anthropic** (`ANTHROPIC_PROFILE`, `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`) e as da identidade de workload da OpenAI ficam fora: elas vêm antes do login da assinatura e cobrariam outra conta.
 - **Os classificadores não mudam:** continuam com o `childEnv`. O do Claude roda com `--tools ""`, o do Codex com `--sandbox read-only`, e só a decisão em enum volta ao Apontiq.
 
