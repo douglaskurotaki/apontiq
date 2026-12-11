@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
+import { homedir } from "node:os";
 import { access, open, readdir, readlink, realpath, stat } from "node:fs/promises";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { agentEnv } from "../child-env.ts";
@@ -56,6 +57,13 @@ export async function realExecutablePath(bin: string, env: NodeJS.ProcessEnv, cw
     }
   }
   return bin;
+}
+
+/** Whether `root` is the home folder or a folder above it, by real paths. */
+export async function holdsHome(root: string, home: string = homedir()): Promise<boolean> {
+  const real = (path: string) => realpath(path).catch(() => resolve(path));
+  const inside = relative(await real(root), await real(home));
+  return inside === "" || (inside !== ".." && !inside.startsWith(`..${sep}`) && !isAbsolute(inside));
 }
 
 interface Invocation {

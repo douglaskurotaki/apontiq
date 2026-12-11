@@ -30,6 +30,12 @@ The agent only edits files ([ADR-0006](https://github.com/douglaskurotaki/aponti
 - from the repository root, with the brief on stdin, without any API key or cloud credential of either provider in the environment (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, the Bedrock, Vertex and Foundry variables, `OPENAI_API_KEY`, `CODEX_API_KEY`), even when the classifier runs with `--classifier-auth api-key`: the account used is the subscription's. Also without the GitHub tokens (`GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`);
 - with only an allowlist of your environment ([ADR-0013](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0013-agente-do-run-so-com-lista-do-que-passa.md)): the system and the terminal, the proxy and certificate variables, the telemetry opt-outs and the agent's own config folder. The rest of your shell, such as `NPM_TOKEN` or `DATABASE_URL`, stays out. The Claude Code subscription login, including `CLAUDE_CODE_OAUTH_TOKEN`, stays. Codex runs commands that read their environment, so it gets no login token and uses the login saved in `CODEX_HOME`: if you authenticate it with `CODEX_ACCESS_TOKEN`, save it first, passing the token on stdin: `printf '%s' "$CODEX_ACCESS_TOKEN" | codex login --with-access-token`. The full list is in [Data and privacy](/guide/privacy).
 
+Both agents get the whole working tree, so `--run` stops before calling the agent when the repository root is your home folder or holds it, as in a dotfiles repository. Comparing real paths, a symlink to the home folder counts too:
+
+```text
+apontiq: The repository root, /Users/ana, is your home folder or holds it. --run hands the agent the whole working tree, which would include ~/.npmrc, ~/.ssh and your other credentials. Run it from a repository in a folder of its own.
+```
+
 After the agent exits, Apontiq compares before and after: the `git status`, the local git config, the gitignored files inside `.github/`, `.husky/`, `.claude/` and `.codex/` (such as `.claude/settings.local.json`) and the git hooks (`.git/hooks/`, or the `core.hooksPath` folder), including a hook that only gained execute permission. If the agent touched something that runs code or changes permissions on your next commit, push or install (`.git/`, `.github/`, `.husky/`, `.claude/`, `.codex/`, `package.json` or a lockfile), Apontiq warns you before the next steps:
 
 ```text

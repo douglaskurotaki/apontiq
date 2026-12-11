@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, unlink, writeFi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { hooksDir, parseRunFlag, realExecutablePath, runAgent, snapshotWorktree, streamCommand, type StreamCommand } from "../src/agent/run.ts";
+import { holdsHome, hooksDir, parseRunFlag, realExecutablePath, runAgent, snapshotWorktree, streamCommand, type StreamCommand } from "../src/agent/run.ts";
 import { API_CREDENTIALS, GITHUB_TOKENS as GITHUB_TOKEN_NAMES, RUN_AGENT_ENV, agentEnv } from "../src/child-env.ts";
 import { touchedSensitivePaths } from "../src/domain/sensitive-paths.ts";
 import { preflightNextSteps, resolveNextSteps, runModeSection, sensitivePathsWarning } from "../src/report/run-mode.ts";
@@ -187,6 +187,25 @@ describe("runAgent", () => {
     };
     await assert.rejects(runAgent({ agent: "claude", brief: "x", root: "/r" }, { spawn: missing, env: {}, language: "pt-BR" }), /Não achei o `claude` no PATH\. Instale o Claude Code/);
     await assert.rejects(runAgent({ agent: "codex", brief: "x", root: "/r" }, { spawn: missing, env: {}, language: "pt-BR" }), /Não achei o `codex` no PATH\. Instale o Codex CLI/);
+  });
+});
+
+describe("holdsHome", () => {
+  it("compares real paths: the home folder, a symlink to it and a folder above it hold it; a folder inside it does not", async () => {
+    const dir = await realpath(await mkdtemp(join(tmpdir(), "apontiq-home-")));
+    try {
+      const home = join(dir, "users", "ana");
+      await mkdir(join(home, "projetos", "api"), { recursive: true });
+      await symlink(home, join(dir, "atalho"));
+
+      assert.equal(await holdsHome(home, home), true);
+      assert.equal(await holdsHome(join(dir, "atalho"), home), true);
+      assert.equal(await holdsHome(join(dir, "users"), home), true);
+      assert.equal(await holdsHome(join(home, "projetos", "api"), home), false);
+      assert.equal(await holdsHome(join(dir, "users", "ana-2"), home), false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -30,6 +30,12 @@ O agente só edita arquivos ([ADR-0006](https://github.com/douglaskurotaki/apont
 - a partir da raiz do repositório, com o brief no stdin, sem nenhuma chave de API ou credencial de nuvem dos dois provedores no ambiente (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, as variáveis do Bedrock, do Vertex e do Foundry, `OPENAI_API_KEY`, `CODEX_API_KEY`), mesmo quando o classificador roda com `--classifier-auth api-key`: a conta usada é a da assinatura. Também sem os tokens do GitHub (`GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`);
 - só com uma lista do que passa do seu ambiente ([ADR-0013](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0013-agente-do-run-so-com-lista-do-que-passa.md)): o sistema e o terminal, as variáveis de proxy e de certificados, as recusas de telemetria e a pasta de configuração do próprio agente. O resto do seu shell, como `NPM_TOKEN` ou `DATABASE_URL`, fica fora. O login da assinatura do Claude Code, inclusive o `CLAUDE_CODE_OAUTH_TOKEN`, fica. O Codex roda comandos que leem o ambiente, então não recebe token de login e usa o login salvo em `CODEX_HOME`: se você o autentica pelo `CODEX_ACCESS_TOKEN`, grave-o antes, passando o token pelo stdin: `printf '%s' "$CODEX_ACCESS_TOKEN" | codex login --with-access-token`. A lista completa está em [Dados e privacidade](/pt-BR/guia/privacidade).
 
+Os dois agentes recebem a árvore de trabalho inteira, então o `--run` para antes de chamar o agente quando a raiz do repositório é a sua home ou a contém, como num repositório de dotfiles. A comparação é pelos caminhos reais, então um link simbólico para a home também conta:
+
+```text
+apontiq: A raiz do repositório, /Users/ana, é a sua home ou a contém. O --run entrega ao agente a árvore de trabalho inteira, que incluiria o ~/.npmrc, o ~/.ssh e as suas outras credenciais. Rode-o a partir de um repositório numa pasta própria.
+```
+
 Depois que o agente sai, o Apontiq compara o antes e o depois: o `git status`, a configuração local do git, os arquivos ignorados pelo git dentro de `.github/`, `.husky/`, `.claude/` e `.codex/` (como o `.claude/settings.local.json`) e os hooks do git (`.git/hooks/`, ou a pasta do `core.hooksPath`), inclusive um hook que só ganhou permissão de execução. Se o agente mexeu em algo que roda código ou muda permissões no seu próximo commit, push ou install (`.git/`, `.github/`, `.husky/`, `.claude/`, `.codex/`, `package.json` ou um lockfile), ele avisa antes dos próximos passos:
 
 ```text

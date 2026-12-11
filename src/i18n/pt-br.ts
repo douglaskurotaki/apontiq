@@ -277,6 +277,8 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     invalidAgent: (agents, value) => `--run precisa ser ${agents.join(" ou ")}, recebi "${value}".`,
     notWithJson: "--run não combina com --json.",
     notInClone: "--run edita a árvore de trabalho: rode o comando dentro de um clone do repositório.",
+    rootHoldsHome: (root) =>
+      `A raiz do repositório, ${root}, é a sua home ou a contém. O --run entrega ao agente a árvore de trabalho inteira, que incluiria o ~/.npmrc, o ~/.ssh e as suas outras credenciais. Rode-o a partir de um repositório numa pasta própria.`,
     agentMissing: {
       claude: "Não achei o `claude` no PATH. Instale o Claude Code e rode `claude` uma vez para entrar com a sua conta.",
       codex: "Não achei o `codex` no PATH. Instale o Codex CLI e rode `codex login` para entrar com a sua conta do ChatGPT.",

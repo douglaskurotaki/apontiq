@@ -14,13 +14,15 @@ codex exec --ignore-user-config --ignore-rules \
   -
 ```
 
-- **`:minimal`** dá leitura ao mínimo do sistema que as ferramentas comuns pedem. **`:workspace_roots` com `"."`** dá leitura e escrita na árvore de trabalho, que é o cwd, a raiz do repositório. O resto não é lido: nem a home, nem o `$TMPDIR`.
+- **`:minimal`** dá leitura ao mínimo do sistema que as ferramentas comuns pedem. **`:workspace_roots` com `"."`** dá leitura e escrita na árvore de trabalho, que é o cwd, a raiz do repositório. O resto não é lido: nem a home (o `--run` recusa uma raiz que a contenha, como diz abaixo), nem o `$TMPDIR`.
 - **A rede fica desligada** (`network.enabled=false`).
 - **O perfil vale para os comandos e as edições do agente**, não para o processo do Codex. Ele continua lendo o `auth.json` e autenticando pela assinatura.
 - **Nada de `--sandbox` nem de `sandbox_mode`.** Qualquer um dos dois faz o Codex voltar ao sandbox antigo e ignorar o perfil. Um teste garante isso.
 - **O Codex continua protegendo `.git/` e `.codex/`** da árvore contra escrita, como no `workspace-write`.
 
 **O Apontiq chama o Codex pelo caminho real do binário.** Dentro do sandbox, o Codex roda o próprio executável (o auxiliar que lê o `AGENTS.md` e aplica as edições) e libera a leitura só do caminho pelo qual foi chamado. Quando a instalação põe um link simbólico no PATH, o alvo do link fica fora do perfil, e a sessão nem começa. É o caso do cask do Homebrew (`/opt/homebrew/bin/codex` → `/opt/homebrew/Caskroom/codex/<versão>/bin/codex`), que falha com `sandbox-exec: execvp() of '/opt/homebrew/bin/codex' failed: Operation not permitted`. Por isso o Apontiq procura o `codex` no PATH do ambiente do agente, segue o link e chama o arquivo real. No Windows, o nome fica como está.
+
+**O `--run` recusa uma raiz de repositório que é a home ou a contém.** O perfil entrega ao agente a árvore de trabalho inteira. Com a home como raiz, como num repositório de dotfiles, o `~/.npmrc` e o `~/.ssh` estariam dentro dela, e o Read do Claude, preso à árvore de trabalho, também os alcançaria. Por isso o `--run` dos dois agentes compara os caminhos reais da raiz e da home (`os.homedir()`) e para antes de chamar o agente.
 
 ## A conferência
 
