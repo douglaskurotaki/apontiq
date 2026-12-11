@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { isAbsolute } from "node:path";
 import { describe, it } from "node:test";
-import { anthropicConfigDirWithoutProfiles } from "../src/child-env.ts";
 import { ClassifierAuthError } from "../src/classify/auth-error.ts";
 import { ClassifierError, parseItems } from "../src/classify/classifier.ts";
 import { createClaudeCodeClassifier, type RunCommand } from "../src/classify/claude-code.ts";
@@ -277,24 +276,38 @@ describe("claude-code classifier", () => {
     assert.equal(env.CLAUDE_CODE_OAUTH_TOKEN, "oauth-assinatura");
   });
 
-  it("points Claude Code at a profiles folder that has none on the subscription, and keeps the user's folder in api-key mode", async () => {
-    const calls: NodeJS.ProcessEnv[] = [];
-    const run: RunCommand = async (_bin, _args, _input, options) => {
-      calls.push(options.env);
+  it("hands Claude Code an empty profiles folder made for each call on the subscription, removed after it even when the call fails", async () => {
+    const seen: { dir: string | undefined; entries: string[] | undefined }[] = [];
+    const record = (env: NodeJS.ProcessEnv) => {
+      const dir = env.ANTHROPIC_CONFIG_DIR;
+      seen.push({ dir, entries: dir && existsSync(dir) ? readdirSync(dir) : undefined });
+    };
+    const ok: RunCommand = async (_bin, _args, _input, options) => {
+      record(options.env);
       return { code: 0, stdout: okOutput, stderr: "" };
     };
-    const env = { HOME: "/home/ana", APONTIQ_CACHE_DIR: "/home/ana/.cache/apontiq-ci" };
-    await createClaudeCodeClassifier({ model: "haiku", run, env }).classify(batch());
-    await createClaudeCodeClassifier({ model: "haiku", run, env: { ...env, ANTHROPIC_CONFIG_DIR: "/etc/anthropic" } }).classify(batch());
-    await createClaudeCodeClassifier({ model: "haiku", run, env: { ...env, ANTHROPIC_CONFIG_DIR: "/etc/anthropic", ANTHROPIC_PROFILE: "ci" }, auth: "api-key" }).classify(batch());
-    await createClaudeCodeClassifier({ model: "haiku", run, env: { ...env, ANTHROPIC_PROFILE: "ci" }, auth: "api-key" }).classify(batch());
+    const failing: RunCommand = async (_bin, _args, _input, options) => {
+      record(options.env);
+      return { code: 1, stdout: "", stderr: "boom" };
+    };
+    const crashing: RunCommand = async (_bin, _args, _input, options) => {
+      record(options.env);
+      throw new Error("spawn failed");
+    };
+    const env = { ANTHROPIC_CONFIG_DIR: "/etc/anthropic" };
+    await createClaudeCodeClassifier({ model: "haiku", run: ok, env }).classify(batch());
+    await createClaudeCodeClassifier({ model: "haiku", run: ok, env }).classify(batch());
+    await assert.rejects(createClaudeCodeClassifier({ model: "haiku", run: failing, env }).classify(batch()), /boom/);
+    await assert.rejects(createClaudeCodeClassifier({ model: "haiku", run: crashing, env }).classify(batch()), /spawn failed/);
+    await createClaudeCodeClassifier({ model: "haiku", run: ok, env: { ...env, ANTHROPIC_PROFILE: "ci" }, auth: "api-key" }).classify(batch());
 
-    const isolated = anthropicConfigDirWithoutProfiles(env);
-    assert.equal(isolated, join("/home/ana/.cache/apontiq-ci", "no-anthropic-profiles"));
-    assert.equal(calls[0]!.ANTHROPIC_CONFIG_DIR, isolated);
-    assert.equal(calls[1]!.ANTHROPIC_CONFIG_DIR, isolated, "the user's folder may hold an active federation profile");
-    assert.equal(calls[2]!.ANTHROPIC_CONFIG_DIR, "/etc/anthropic");
-    assert.equal(calls[3]!.ANTHROPIC_CONFIG_DIR, undefined, "Claude Code's own default");
+    for (const { dir, entries } of seen.slice(0, 4)) {
+      assert.ok(dir !== undefined && isAbsolute(dir) && dir !== "/etc/anthropic", `the user's folder may hold an active federation profile: ${dir}`);
+      assert.deepEqual(entries, [], dir);
+      assert.equal(existsSync(dir), false, `removed after the call: ${dir}`);
+    }
+    assert.notEqual(seen[0]!.dir, seen[1]!.dir, "one folder per call");
+    assert.deepEqual(seen[4], { dir: "/etc/anthropic", entries: undefined }, "api-key keeps the user's folder");
   });
 
   it("stops before any call in api-key mode when the env has no Claude credential", () => {
@@ -513,7 +526,7 @@ describe("codex classifier", () => {
     for (const key of [...CLAUDE_CREDENTIALS, ...CODEX_CREDENTIALS, ...GITHUB_TOKENS]) assert.equal(subscription!.env[key], undefined, key);
     for (const key of CODEX_CREDENTIALS) assert.equal(apiKey!.env[key], CREDENTIALS_ENV[key], key);
     for (const key of [...CLAUDE_CREDENTIALS, ...GITHUB_TOKENS]) assert.equal(apiKey!.env[key], undefined, key);
-    assert.equal(apiKey!.env.ANTHROPIC_CONFIG_DIR, anthropicConfigDirWithoutProfiles(CREDENTIALS_ENV));
+    assert.equal(apiKey!.env.ANTHROPIC_CONFIG_DIR, undefined);
     const withoutTempPaths = (args: string[]) => args.filter((arg) => !arg.includes("apontiq-codex-"));
     assert.deepEqual(withoutTempPaths(apiKey!.args), withoutTempPaths(subscription!.args));
   });

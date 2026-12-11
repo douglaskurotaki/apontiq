@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync, readdirSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { describe, it } from "node:test";
 import { hooksDir, parseRunFlag, runAgent, snapshotWorktree, type StreamCommand } from "../src/agent/run.ts";
-import { API_CREDENTIALS, GITHUB_TOKENS as GITHUB_TOKEN_NAMES, RUN_AGENT_ENV, agentEnv, anthropicConfigDirWithoutProfiles } from "../src/child-env.ts";
+import { API_CREDENTIALS, GITHUB_TOKENS as GITHUB_TOKEN_NAMES, RUN_AGENT_ENV, agentEnv } from "../src/child-env.ts";
 import { touchedSensitivePaths } from "../src/domain/sensitive-paths.ts";
 import { preflightNextSteps, resolveNextSteps, runModeSection, sensitivePathsWarning } from "../src/report/run-mode.ts";
 
@@ -103,6 +104,34 @@ describe("runAgent", () => {
     assert.equal(ENV.GH_TOKEN, "ghp-a", "the caller's env is not mutated");
   });
 
+  it("hands the claude agent an empty profiles folder made for the run, removed after it even when the agent fails", async () => {
+    const seen: { bin: string; dir: string | undefined; entries: string[] | undefined }[] = [];
+    const spawnThen = (outcome: () => number) => {
+      const spawn: StreamCommand = async (bin, _args, _input, options) => {
+        const dir = options.env.ANTHROPIC_CONFIG_DIR;
+        seen.push({ bin, dir, entries: dir && existsSync(dir) ? readdirSync(dir) : undefined });
+        return outcome();
+      };
+      return spawn;
+    };
+    const env = { ...ENV, ANTHROPIC_CONFIG_DIR: "/etc/anthropic" };
+    await runAgent({ agent: "claude", brief: "x", root: "/r" }, { spawn: spawnThen(() => 0), env, language: "pt-BR" });
+    await runAgent({ agent: "claude", brief: "x", root: "/r" }, { spawn: spawnThen(() => 2), env, language: "pt-BR" });
+    const crash = spawnThen(() => {
+      throw new Error("agent crashed");
+    });
+    await assert.rejects(runAgent({ agent: "claude", brief: "x", root: "/r" }, { spawn: crash, env, language: "pt-BR" }), /agent crashed/);
+    await runAgent({ agent: "codex", brief: "x", root: "/r" }, { spawn: spawnThen(() => 0), env, language: "pt-BR" });
+
+    for (const { dir, entries } of seen.slice(0, 3)) {
+      assert.ok(dir !== undefined && isAbsolute(dir) && dir !== "/etc/anthropic", `outside the repository and not the shell's folder: ${dir}`);
+      assert.deepEqual(entries, [], dir);
+      assert.equal(existsSync(dir), false, `removed after the run: ${dir}`);
+    }
+    assert.notEqual(seen[0]!.dir, seen[1]!.dir, "one folder per run");
+    assert.deepEqual(seen[3], { bin: "codex", dir: undefined, entries: undefined });
+  });
+
   it("hands either agent only the allowlist, so the shell's other credentials stay out", async () => {
     const env = {
       ...ENV,
@@ -180,10 +209,9 @@ describe("agentEnv", () => {
 
   it("lets no GitHub token or API credential through, even when the list names it, in any case", () => {
     const env = Object.fromEntries(FORBIDDEN.flatMap((key) => [[key, "x"], [key.toLowerCase(), "x"]]));
-    const kept = { claude: { PATH: "/usr/bin", ANTHROPIC_CONFIG_DIR: anthropicConfigDirWithoutProfiles(env) }, codex: { PATH: "/usr/bin" } };
     for (const agent of ["claude", "codex"] as const) {
-      assert.deepEqual(agentEnv({ ...env, PATH: "/usr/bin" }, agent), kept[agent], agent);
-      assert.deepEqual(agentEnv({ ...env, PATH: "/usr/bin" }, agent, [...RUN_AGENT_ENV[agent], ...FORBIDDEN]), kept[agent], `${agent}: listed by mistake`);
+      assert.deepEqual(agentEnv({ ...env, PATH: "/usr/bin" }, agent), { PATH: "/usr/bin" }, agent);
+      assert.deepEqual(agentEnv({ ...env, PATH: "/usr/bin" }, agent, { allow: [...RUN_AGENT_ENV[agent], ...FORBIDDEN] }), { PATH: "/usr/bin" }, `${agent}: listed by mistake`);
       for (const key of FORBIDDEN) assert.ok(!RUN_AGENT_ENV[agent].includes(key), `${agent}: ${key} is on the list`);
     }
   });
@@ -199,14 +227,14 @@ describe("agentEnv", () => {
       LC_CTYPE: "UTF-8",
       NODE_EXTRA_CA_CERTS: "/etc/ssl/acme.pem",
     };
-    assert.deepEqual(agentEnv(env, "claude"), { ...env, ANTHROPIC_CONFIG_DIR: anthropicConfigDirWithoutProfiles(env) });
+    assert.deepEqual(agentEnv(env, "claude"), env);
     assert.deepEqual(agentEnv(env, "codex"), env);
   });
 
-  it("points the claude agent at a profiles folder that has none, whatever the shell says", () => {
-    const env = { PATH: "/usr/bin", HOME: "/home/ana", XDG_CACHE_HOME: "/home/ana/.cache-ci", ANTHROPIC_CONFIG_DIR: "/etc/anthropic" };
-    assert.equal(agentEnv(env, "claude").ANTHROPIC_CONFIG_DIR, join("/home/ana/.cache-ci", "apontiq", "no-anthropic-profiles"));
-    assert.equal(agentEnv(env, "codex").ANTHROPIC_CONFIG_DIR, undefined);
+  it("points only the claude agent at the profiles folder it is given, whatever the shell says", () => {
+    const env = { PATH: "/usr/bin", ANTHROPIC_CONFIG_DIR: "/etc/anthropic" };
+    assert.equal(agentEnv(env, "claude", { anthropicConfigDir: "/tmp/apontiq-anthropic-x" }).ANTHROPIC_CONFIG_DIR, "/tmp/apontiq-anthropic-x");
+    assert.equal(agentEnv(env, "codex", { anthropicConfigDir: "/tmp/apontiq-anthropic-x" }).ANTHROPIC_CONFIG_DIR, undefined);
   });
 });
 
