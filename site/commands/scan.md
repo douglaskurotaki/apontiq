@@ -154,7 +154,7 @@ State of each finding at merge. **No reply**: no reply from a person with a deci
 …
 ```
 
-The state in the `--json` does not change: both columns are still `ignorado`. Each closure count (`closure`, `closureByKind` and the `closure` of each `reviewerScorecard` row) gains `repliedWithoutVerdict`, how many of the ignored threads had a person's reply without a verdict, and the report gains `withoutVerdict`, how many threads have no verdict. When every thread has a verdict, both numbers are 0 and the report stays as before. The `status` closure and the gate do not change: there, a reply without a verdict is still pending.
+The state in the `--json` does not change: both columns are still `ignorado`. Each closure count (`closure`, `closureByKind` and the `closure` of each `reviewerScorecard` row) gains `repliedWithoutVerdict`, how many of the ignored threads had a person's reply without a verdict, and the report gains `withoutVerdict`, how many threads have no verdict. When every thread has both verdicts, the one over every reply and the one over people's replies, both numbers are 0 and the report stays as before. A cache entry from before the people-only verdict has only the first, so `withoutVerdict` is 0 but the scorecard can still split. The `status` closure and the gate do not change: there, a reply without a verdict is still pending.
 
 ### Ignored severe findings
 
