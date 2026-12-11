@@ -232,11 +232,11 @@ Resolver ou reabrir uma thread não roda o workflow: o GitHub não tem [gatilho 
 O próximo push, review ou comentário atualiza o status. Para atualizá-lo na hora, refaça a última execução do PR: o `status` lê as threads de novo e publica o estado atual no commit de cabeça do PR, não no commit do evento original. Ele lê o `.apontiq.json` da branch base no commit do evento original, então uma configuração mudada depois não é aplicada: para aplicá-la, gere uma execução nova, com um push, um review ou um comentário de revisão.
 
 ```bash
-gh run list --workflow apontiq.yml --branch <branch do PR> --limit 1
+gh run list --workflow apontiq.yml --branch <branch do PR> --limit 5 --json databaseId,event,conclusion,displayTitle
 gh run rerun <id>
 ```
 
-O `<id>` é a coluna `ID` do `gh run list`, e o `--workflow` recebe o nome do arquivo do workflow. **Re-run all jobs**, na página da execução na aba **Actions**, faz o mesmo. Só quem tem escrita no repositório pode refazer uma execução, e o GitHub só permite até 30 dias depois dela ([Re-running workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)). No workflow de [repositório público](#repositorio-publico), o re-run repete o `if` sobre o evento original, então escolha uma execução em que o job rodou.
+O `<id>` é o `databaseId` da execução escolhida, e o `--workflow` recebe o nome do arquivo do workflow. **Re-run all jobs**, na página da execução na aba **Actions**, faz o mesmo. Só quem tem escrita no repositório pode refazer uma execução, e o GitHub só permite até 30 dias depois dela ([Re-running workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)). No workflow de [repositório público](#repositorio-publico), o re-run repete o `if` sobre o evento original, então escolha uma execução em que o job rodou: uma com `conclusion` `success`, não `skipped`.
 
 ## Limitação: PR vindo de um fork {#limitacao-pr-vindo-de-um-fork}
 
