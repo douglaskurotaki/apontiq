@@ -229,7 +229,7 @@ Resolving or reopening a thread does not run the workflow: GitHub has no [workfl
 - a severe thread that was resolved still shows `failure`, and holds the merge if the status is required;
 - a severe thread that was reopened without a comment is pending again, but the status stays `success`.
 
-The next push, review or comment updates it. To update it right away, re-run the PR's last run: `status` reads the threads again and posts the current state on the PR's head commit, not on the commit of the original event.
+The next push, review or comment updates it. To update it right away, re-run the PR's last run: `status` reads the threads again and posts the current state on the PR's head commit, not on the commit of the original event. It reads the `.apontiq.json` from the base branch at the commit of the original event, so a configuration changed since then is not applied: to apply it, generate a new run, with a push, a review or a review comment.
 
 ```bash
 gh run list --workflow apontiq.yml --branch <PR branch> --limit 1

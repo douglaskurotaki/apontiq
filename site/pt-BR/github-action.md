@@ -229,7 +229,7 @@ Resolver ou reabrir uma thread não roda o workflow: o GitHub não tem [gatilho 
 - uma thread grave resolvida continua com `failure` e segura o merge, se o status for obrigatório;
 - uma thread grave reaberta sem comentário volta a ficar pendente, mas o status continua `success`.
 
-O próximo push, review ou comentário atualiza o status. Para atualizá-lo na hora, refaça a última execução do PR: o `status` lê as threads de novo e publica o estado atual no commit de cabeça do PR, não no commit do evento original.
+O próximo push, review ou comentário atualiza o status. Para atualizá-lo na hora, refaça a última execução do PR: o `status` lê as threads de novo e publica o estado atual no commit de cabeça do PR, não no commit do evento original. Ele lê o `.apontiq.json` da branch base no commit do evento original, então uma configuração mudada depois não é aplicada: para aplicá-la, gere uma execução nova, com um push, um review ou um comentário de revisão.
 
 ```bash
 gh run list --workflow apontiq.yml --branch <branch do PR> --limit 1
