@@ -245,9 +245,9 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     sameHeadFailure: (prs: readonly number[]) =>
       prs.length === 1
         ? `Another open PR, ${formatPullRequests(prs, "en")}, has this same head commit. The commit status belongs to the commit, not to the PR, ` +
-          "so one PR's run would overwrite the other's: the status is failure. Close the other PR or open this one from another branch, and run it again."
+          "so one PR's run would overwrite the other's: the status is failure. Close the other PR or make this one point to a different head commit, and run it again."
         : `Other open PRs, ${formatPullRequests(prs, "en")}, have this same head commit. The commit status belongs to the commit, not to the PR, ` +
-          "so one PR's run would overwrite another's: the status is failure. Close the other PRs or open this one from another branch, and run it again.",
+          "so one PR's run would overwrite another's: the status is failure. Close the other PRs or make this one point to a different head commit, and run it again.",
     /** The parts of the commit status description, which GitHub cuts at 140 characters. */
     commitStatus: {
       sameHead: (prs: readonly number[]) =>
@@ -266,9 +266,9 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
       sameHead: (prs: readonly number[], context: string) =>
         prs.length === 1
           ? `_Another open PR, ${formatPullRequests(prs, "en")}, has this same head commit: \`${context}\` belongs to the commit, not to the PR, ` +
-            "so `--post` publishes failure until the other PR closes or this one comes from another branch._"
+            "so `--post` publishes failure until the other PR closes or this one has a different head commit._"
           : `_Other open PRs, ${formatPullRequests(prs, "en")}, have this same head commit: \`${context}\` belongs to the commit, not to the PR, ` +
-            "so `--post` publishes failure until the other PRs close or this one comes from another branch._",
+            "so `--post` publishes failure until the other PRs close or this one has a different head commit._",
       /** `parts` are the pending, decided and duplicate counts, already joined. */
       counts: (findings: number, threads: number, parts: string) =>
         `${plural(findings, "finding", "findings")} in ${plural(threads, "thread", "threads")}: ${parts}`,

@@ -126,7 +126,7 @@ Status published on a1b2c3d: apontiq/fechamento · failure · 1 thread without a
 1 thread was left without a theme, so the status is failure: without a theme there is no knowing whether it is severe. Run it again to classify only what is missing.
 ```
 
-The status belongs to the commit, not to the PR. When another open PR in the repository has the same head commit (two PRs from the same branch, for example), both publish on the same SHA and the last run wins: a PR without findings would turn green another one with a pending severe finding. So the state is `failure`, the description starts with the other PR, and the command exits with code 1, also with `--dry-run`. Close the other PR or open this one from another branch, and run it again. Two legitimate PRs from the same branch (a backport to another base, for example) both stay `failure` until one of them closes. An open PR that only contains the commit, with more commits on top (a stacked branch), does not count. Without `--post`, the report says the same under the PR's link.
+The status belongs to the commit, not to the PR. When another open PR in the repository has the same head commit (two PRs from the same branch, for example), both publish on the same SHA and the last run wins: a PR without findings would turn green another one with a pending severe finding. So the state is `failure`, the description starts with the other PR, and the command exits with code 1, also with `--dry-run`. Close the other PR or make this one point to a different head commit, and run it again: another branch alone is not enough when it points to the same commit, and a push to a branch both PRs share moves both heads. Two legitimate PRs from the same branch (a backport to another base, for example) both stay `failure` until one of them closes. An open PR that only contains the commit, with more commits on top (a stacked branch), does not count. Without `--post`, the report says the same under the PR's link.
 
 ```
 $ apontiq status 42 --post
@@ -134,10 +134,10 @@ $ apontiq status 42 --post
 
 https://github.com/acme/api/pull/42 · open · by ana
 
-_Another open PR, #57, has this same head commit: `apontiq/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one comes from another branch._
+_Another open PR, #57, has this same head commit: `apontiq/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one has a different head commit._
 …
 Status published on a1b2c3d: apontiq/fechamento · failure · another open PR, #57, has this same commit · 4 pending · 3 decided
-Another open PR, #57, has this same head commit. The commit status belongs to the commit, not to the PR, so one PR's run would overwrite the other's: the status is failure. Close the other PR or open this one from another branch, and run it again.
+Another open PR, #57, has this same head commit. The commit status belongs to the commit, not to the PR, so one PR's run would overwrite the other's: the status is failure. Close the other PR or make this one point to a different head commit, and run it again.
 ```
 
 GitHub accepts at most 140 characters in the description. The cause of a failure comes first, so a cut would never drop it, and the four counts fit with room to spare in both languages.

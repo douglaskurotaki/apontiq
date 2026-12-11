@@ -222,9 +222,9 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     sameHeadFailure: (prs) =>
       prs.length === 1
         ? `Outro PR aberto, ${formatPullRequests(prs, "pt-BR")}, tem este mesmo commit de cabeça. O commit status é do commit, não do PR, ` +
-          "e a execução de um PR sobrescreveria a do outro: o status é failure. Feche o outro PR ou abra este de outra branch, e rode de novo."
+          "e a execução de um PR sobrescreveria a do outro: o status é failure. Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo."
         : `Outros PRs abertos, ${formatPullRequests(prs, "pt-BR")}, têm este mesmo commit de cabeça. O commit status é do commit, não do PR, ` +
-          "e a execução de um PR sobrescreveria a de outro: o status é failure. Feche os outros PRs ou abra este de outra branch, e rode de novo.",
+          "e a execução de um PR sobrescreveria a de outro: o status é failure. Feche os outros PRs ou faça este apontar para um commit de cabeça diferente, e rode de novo.",
     commitStatus: {
       sameHead: (prs) =>
         prs.length === 1
@@ -242,9 +242,9 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
       sameHead: (prs, context) =>
         prs.length === 1
           ? `_Outro PR aberto, ${formatPullRequests(prs, "pt-BR")}, tem este mesmo commit de cabeça: o \`${context}\` é do commit, não do PR, ` +
-            "então o `--post` publica failure até o outro PR fechar ou este vir de outra branch._"
+            "então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._"
           : `_Outros PRs abertos, ${formatPullRequests(prs, "pt-BR")}, têm este mesmo commit de cabeça: o \`${context}\` é do commit, não do PR, ` +
-            "então o `--post` publica failure até os outros PRs fecharem ou este vir de outra branch._",
+            "então o `--post` publica failure até os outros PRs fecharem ou este ter um commit de cabeça diferente._",
       counts: (findings, threads, parts) => `${plural(findings, "achado", "achados")} em ${plural(threads, "thread", "threads")}: ${parts}`,
       stateCount: (count, state) => plural(count, ...FINDING_STATE_PT[state]),
       graves: (count) => plural(count, "grave", "graves"),

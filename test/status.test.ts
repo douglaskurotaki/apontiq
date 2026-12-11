@@ -547,7 +547,7 @@ describe("status with another open PR on the same head commit", () => {
         },
       ]);
       assert.match(ctx.out.join(""), /Status publicado em a1b2c3d: apontiq\/fechamento · failure · outro PR aberto, #8, tem este mesmo commit · /);
-      assert.match(ctx.logs.join("\n"), /^Outro PR aberto, #8, tem este mesmo commit de cabeça\. .*Feche o outro PR ou abra este de outra branch, e rode de novo\.$/m);
+      assert.match(ctx.logs.join("\n"), /^Outro PR aberto, #8, tem este mesmo commit de cabeça\. .*Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo\.$/m);
     });
   });
 
@@ -556,7 +556,7 @@ describe("status with another open PR on the same head commit", () => {
       const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(9), openOn(8)]));
       assert.equal(await main([...POST, "--dry-run"], ctx), 1, ctx.logs.join("\n"));
       assert.match(ctx.out.join(""), /\(--dry-run\) em a1b2c3d: apontiq\/fechamento · failure · outros PRs abertos, #8 e #9, têm este mesmo commit · 4 pendentes/);
-      assert.match(ctx.logs.join("\n"), /^Outros PRs abertos, #8 e #9, têm este mesmo commit de cabeça\. .*Feche os outros PRs/m);
+      assert.match(ctx.logs.join("\n"), /^Outros PRs abertos, #8 e #9, têm este mesmo commit de cabeça\. .*Feche os outros PRs ou faça este apontar para um commit de cabeça diferente/m);
     });
   });
 
@@ -578,7 +578,7 @@ describe("status with another open PR on the same head commit", () => {
       const lines = markdown.out.join("").split("\n");
       assert.equal(
         lines[4],
-        "_Outro PR aberto, #8, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este vir de outra branch._",
+        "_Outro PR aberto, #8, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._",
       );
 
       const json = sameHeadContext(dir, node);
@@ -613,9 +613,9 @@ describe("status with another open PR on the same head commit", () => {
       assert.equal((posted[0] as { description: string }).description, "another open PR, #8, has this same commit · 4 pending · 3 decided");
       assert.match(
         ctx.out.join(""),
-        /\n_Another open PR, #8, has this same head commit: `apontiq\/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one comes from another branch\._\n/,
+        /\n_Another open PR, #8, has this same head commit: `apontiq\/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one has a different head commit\._\n/,
       );
-      assert.match(ctx.logs.join("\n"), /^Another open PR, #8, has this same head commit\. .*Close the other PR or open this one from another branch, and run it again\.$/m);
+      assert.match(ctx.logs.join("\n"), /^Another open PR, #8, has this same head commit\. .*Close the other PR or make this one point to a different head commit, and run it again\.$/m);
     });
   });
 

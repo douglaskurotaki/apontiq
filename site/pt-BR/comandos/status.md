@@ -124,7 +124,7 @@ Status publicado em a1b2c3d: apontiq/fechamento · failure · 1 thread sem tema 
 1 thread ficou sem tema, então o status é failure: sem tema não se sabe se há grave. Rode de novo para classificar só o que faltou.
 ```
 
-O status é do commit, não do PR. Quando outro PR aberto do repositório tem o mesmo commit de cabeça (dois PRs da mesma branch, por exemplo), os dois publicam no mesmo SHA e vale a última execução: um PR sem achados deixaria verde outro com um achado grave pendente. Por isso o estado é `failure`, a descrição começa pelo outro PR e o comando sai com código 1, também no `--dry-run`. Feche o outro PR ou abra este de outra branch, e rode de novo. Dois PRs legítimos da mesma branch (um backport para outra base, por exemplo) ficam os dois `failure` até um deles fechar. Um PR aberto que só contém o commit, com mais commits por cima (uma branch empilhada), não conta. Sem `--post`, o relatório diz o mesmo abaixo do link do PR.
+O status é do commit, não do PR. Quando outro PR aberto do repositório tem o mesmo commit de cabeça (dois PRs da mesma branch, por exemplo), os dois publicam no mesmo SHA e vale a última execução: um PR sem achados deixaria verde outro com um achado grave pendente. Por isso o estado é `failure`, a descrição começa pelo outro PR e o comando sai com código 1, também no `--dry-run`. Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo: só trocar de branch não basta quando a branch nova aponta para o mesmo commit, e um push numa branch que os dois PRs dividem muda a cabeça dos dois. Dois PRs legítimos da mesma branch (um backport para outra base, por exemplo) ficam os dois `failure` até um deles fechar. Um PR aberto que só contém o commit, com mais commits por cima (uma branch empilhada), não conta. Sem `--post`, o relatório diz o mesmo abaixo do link do PR.
 
 ```
 $ apontiq status 42 --post
@@ -132,10 +132,10 @@ $ apontiq status 42 --post
 
 https://github.com/acme/api/pull/42 · aberto · de ana
 
-_Outro PR aberto, #57, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este vir de outra branch._
+_Outro PR aberto, #57, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._
 …
 Status publicado em a1b2c3d: apontiq/fechamento · failure · outro PR aberto, #57, tem este mesmo commit · 4 pendentes · 3 decididos
-Outro PR aberto, #57, tem este mesmo commit de cabeça. O commit status é do commit, não do PR, e a execução de um PR sobrescreveria a do outro: o status é failure. Feche o outro PR ou abra este de outra branch, e rode de novo.
+Outro PR aberto, #57, tem este mesmo commit de cabeça. O commit status é do commit, não do PR, e a execução de um PR sobrescreveria a do outro: o status é failure. Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo.
 ```
 
 O GitHub aceita no máximo 140 caracteres na descrição. A causa de uma falha vem primeiro, para um corte nunca a perder, e as quatro contagens cabem com folga nos dois idiomas.
