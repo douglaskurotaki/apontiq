@@ -105,6 +105,13 @@ function notFound(bin: string): Error {
   return Object.assign(new Error(`spawn ${bin} ENOENT`), { code: "ENOENT" });
 }
 
+// Why Windows cannot start the agent the PATH gives; `runAgent` words it in the CLI language.
+const PERCENT_IN_PATH = "APONTIQ_PERCENT_IN_PATH";
+
+function launchError(code: string, path: string): Error {
+  return Object.assign(new Error(`${code}: ${path}`), { code, path });
+}
+
 interface Command {
   file: string;
   args: readonly string[];
@@ -139,6 +146,7 @@ async function windowsCommand(bin: string, args: readonly string[], env: NodeJS.
       if (!(await isFile(file))) continue;
       const childEnv = { ...env, [pathKey!]: entries.join(";"), NoDefaultCurrentDirectoryInExePath: "1" };
       if (extension === ".com" || extension === ".exe") return { file, args, env: childEnv };
+      if (file.includes("%")) throw launchError(PERCENT_IN_PATH, file);
       // cmd.exe expands `%` even inside quotes, and after a `\"` it reads ^ & | < > ( ) as
       // its own: the args are constants that a test keeps free of those, and the brief goes on stdin.
       const line = [file, ...args].map(quoteWindowsArg).join(" ");
@@ -289,7 +297,10 @@ export async function runAgent(options: RunAgentOptions, deps: RunAgentDeps): Pr
   try {
     return (await (options.agent === "claude" ? withEmptyProfilesDir(spawn) : spawn())) ?? 1;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new Error(messagesFor(deps.language).run.agentMissing[options.agent]);
+    const { code, path } = error as NodeJS.ErrnoException;
+    const t = messagesFor(deps.language).run;
+    if (code === "ENOENT") throw new Error(t.agentMissing[options.agent]);
+    if (code === PERCENT_IN_PATH) throw new Error(t.percentInPath(options.agent, path!));
     throw error;
   }
 }

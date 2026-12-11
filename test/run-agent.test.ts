@@ -489,6 +489,24 @@ describe("streamCommand on Windows", () => {
     assert.equal(spawned[0]!.options.env!.PATH, String.raw`"C:\Program Files\nodejs";C:\WINDOWS`);
   });
 
+  it("refuses a .cmd whose path has a %, which cmd.exe would expand even inside quotes, before handing it the brief", async () => {
+    const PERCENT = String.raw`C:\Tools\%TEMP%\npm`;
+    const { stream, spawned } = windows([`${PERCENT}\\claude.cmd`, `${PERCENT}\\codex.exe`, `${NPM}\\claude.cmd`]);
+    const env = { ...SYSTEM, PATH: `${PERCENT};${NPM}` };
+    await assert.rejects(
+      runAgent({ agent: "claude", brief: "x", root: ROOT }, { spawn: stream, env, language: "pt-BR", platform: "win32" }),
+      /^Error: O `claude` do PATH é o C:\\Tools\\%TEMP%\\npm\\claude\.cmd, um \.cmd ou \.bat com % no caminho\. Ele só roda pelo cmd\.exe/,
+    );
+    await assert.rejects(runAgent({ agent: "claude", brief: "x", root: ROOT }, { spawn: stream, env, language: "en", platform: "win32" }), {
+      message:
+        "`claude` on the PATH is C:\\Tools\\%TEMP%\\npm\\claude.cmd, a .cmd or .bat with a % in its path. It runs only through cmd.exe, which reads a % as a variable even inside quotes and would start another file. Install claude in a folder without %, or put such a folder earlier in PATH, and run it again.",
+    });
+    assert.equal(spawned.length, 0);
+
+    await runAgent({ agent: "codex", brief: "x", root: ROOT }, { spawn: stream, env, language: "pt-BR", platform: "win32" });
+    assert.equal(spawned[0]!.file, `${PERCENT}\\codex.exe`, "an .exe is spawned without cmd.exe, so its path stays as it is");
+  });
+
   it("says the agent is missing when only the repository root, a relative entry or a drive-relative one has it", async () => {
     const files = [`${ROOT}\\claude.exe`, `${ROOT}\\claude.cmd`, "bin\\claude.exe", "\\tools\\claude.exe", "C:tools\\claude.exe"];
     const { stream, spawned } = windows(files);
