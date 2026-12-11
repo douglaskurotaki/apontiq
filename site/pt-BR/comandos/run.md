@@ -36,7 +36,13 @@ Os dois agentes recebem a árvore de trabalho inteira, então o `--run` para ant
 apontiq: A raiz do repositório, /Users/ana, é a sua home ou a contém. O --run entrega ao agente a árvore de trabalho inteira, que incluiria o ~/.npmrc, o ~/.ssh e as suas outras credenciais. Rode-o a partir de um repositório numa pasta própria.
 ```
 
-O `--run` também para quando o seu `PATH` tem uma entrada vazia ou relativa, como `.` ou um `:` no começo ou no fim: o agente começa na raiz do repositório, onde essa entrada rodaria um `claude` ou `codex` que o PR pôs na árvore. Essa conferência não roda no Windows, que procura na pasta atual antes do `PATH` de qualquer jeito ([#213](https://github.com/douglaskurotaki/apontiq/issues/213)).
+O `--run` também para quando o seu `PATH` tem uma entrada vazia ou relativa, como `.` ou um `:` no começo ou no fim: o agente começa na raiz do repositório, onde essa entrada rodaria um `claude` ou `codex` que o PR pôs na árvore.
+
+No Windows, um programa chamado pelo nome é procurado na pasta atual antes do `PATH`, e o `PATH` costuma terminar com `;`, então o `--run` não faz essa conferência lá. No lugar dela, o próprio Apontiq procura o agente, só nas entradas absolutas do seu `PATH` (como `C:\Users\ana\.local\bin`), com as extensões do `PATHEXT` que iniciam um programa (`.com`, `.exe`, `.bat` e `.cmd`), e o chama por esse caminho completo. Um `claude.exe` ou `claude.cmd` que o PR pôs na raiz do repositório, ou na pasta de uma entrada relativa, nunca roda. Uma instalação nativa, como o `claude.exe`, é chamada direto. Uma instalação pelo npm, como o `claude.cmd`, passa pelo `cmd.exe`, que o Windows exige para um `.cmd`, com os mesmos argumentos fixos; o brief continua indo pelo stdin. O agente recebe o seu `PATH` só com as entradas absolutas e com o `NoDefaultCurrentDirectoryInExePath`, para que nem o `cmd.exe`, quando o `.cmd` do npm procura o `node`, nem os comandos do próprio agente procurem na raiz do repositório. Quando nenhuma dessas entradas tem o agente:
+
+```text
+apontiq: Não achei o `claude` no PATH. Instale o Claude Code e rode `claude` uma vez para entrar com a sua conta.
+```
 
 Depois que o agente sai, o Apontiq compara o antes e o depois: o `git status`, a configuração local do git, os arquivos ignorados pelo git dentro de `.github/`, `.husky/`, `.claude/` e `.codex/` (como o `.claude/settings.local.json`) e os hooks do git (`.git/hooks/`, ou a pasta do `core.hooksPath`), inclusive um hook que só ganhou permissão de execução. Se o agente mexeu em algo que roda código ou muda permissões no seu próximo commit, push ou install (`.git/`, `.github/`, `.husky/`, `.claude/`, `.codex/`, `package.json` ou um lockfile), ele avisa antes dos próximos passos:
 

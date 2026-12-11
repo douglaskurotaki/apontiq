@@ -36,7 +36,13 @@ Both agents get the whole working tree, so `--run` stops before calling the agen
 apontiq: The repository root, /Users/ana, is your home folder or holds it. --run hands the agent the whole working tree, which would include ~/.npmrc, ~/.ssh and your other credentials. Run it from a repository in a folder of its own.
 ```
 
-`--run` also stops when your `PATH` has an empty or relative entry, such as `.` or a `:` at either end: the agent starts from the repository root, where that entry would run a `claude` or `codex` that the PR put in the tree. This check does not run on Windows, which searches the current folder before the `PATH` anyway ([#213](https://github.com/douglaskurotaki/apontiq/issues/213)).
+`--run` also stops when your `PATH` has an empty or relative entry, such as `.` or a `:` at either end: the agent starts from the repository root, where that entry would run a `claude` or `codex` that the PR put in the tree.
+
+On Windows, a program called by name is looked up in the current folder before the `PATH`, and the `PATH` often ends with `;`, so `--run` runs no such check there. Instead, Apontiq looks for the agent itself, only in the absolute entries of your `PATH` (such as `C:\Users\ana\.local\bin`), with the `PATHEXT` extensions that start a program (`.com`, `.exe`, `.bat` and `.cmd`), and calls it by that full path. A `claude.exe` or `claude.cmd` that the PR put in the repository root, or in a folder of a relative entry, never runs. A native install, such as `claude.exe`, is called directly. An npm install, such as `claude.cmd`, goes through `cmd.exe`, which Windows requires for a `.cmd`, with the same fixed arguments; the brief still goes on stdin. The agent gets your `PATH` with only its absolute entries and `NoDefaultCurrentDirectoryInExePath` set, so neither `cmd.exe`, when the npm `.cmd` looks for `node`, nor the agent's own commands search the repository root. When none of those entries has the agent:
+
+```text
+apontiq: `claude` is not on the PATH. Install Claude Code and run `claude` once to sign in with your account.
+```
 
 After the agent exits, Apontiq compares before and after: the `git status`, the local git config, the gitignored files inside `.github/`, `.husky/`, `.claude/` and `.codex/` (such as `.claude/settings.local.json`) and the git hooks (`.git/hooks/`, or the `core.hooksPath` folder), including a hook that only gained execute permission. If the agent touched something that runs code or changes permissions on your next commit, push or install (`.git/`, `.github/`, `.husky/`, `.claude/`, `.codex/`, `package.json` or a lockfile), Apontiq warns you before the next steps:
 
