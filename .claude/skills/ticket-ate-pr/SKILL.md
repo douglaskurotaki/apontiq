@@ -18,7 +18,7 @@ As convenções de worktree, branch, commit, PR e docs estão no `AGENTS.md`. Es
 4. **Implementar** até os testes ficarem verdes, dentro dos invariantes do `AGENTS.md`.
 5. **Docs.**
    - A página do comando nas duas línguas (`site/commands/` e `site/pt-BR/comandos/`), com exemplo de comando e de saída. Os dois READMEs (`README.md` e `README.pt-BR.md`) só quando muda o essencial.
-   - `cd site && npm run build`, que falha com link quebrado entre páginas.
+   - `cd site && npm ci && npm run build` (o worktree começa sem as dependências do site), que falha com link quebrado entre páginas.
    - Uma linha em `## [Não lançado]` do CHANGELOG, se o usuário vê a mudança.
    - ADR, se a decisão é difícil de reverter.
 6. **Verificar.** Rode `npm run typecheck` e `npm test`. Se mexeu no empacotamento, rode também `npm run smoke`. Depois releia os critérios de aceite um por um.
