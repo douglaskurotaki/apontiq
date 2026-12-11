@@ -50,7 +50,7 @@ apontiq scan --classifier-auth api-key
 - O classificador perde o token da assinatura do próprio provedor (`CLAUDE_CODE_OAUTH_TOKEN` no Claude, `CODEX_ACCESS_TOKEN` no Codex), para a chamada nunca ser cobrada na assinatura. O Claude Code escolheria esse token antes de um perfil ou de uma federação.
 - O agente do `--run` nunca recebe chave, em nenhum modo: ele roda pelo login da assinatura.
 - Os tokens do GitHub continuam fora, e a chamada mantém as mesmas flags e o mesmo isolamento de cima. O `--bare` nunca entra.
-- Sem credencial utilizável no ambiente, o comando para antes de ler o GitHub ou de chamar o modelo:
+- Sem nenhum jeito de autenticar no ambiente (chave, perfil, federação ou chave de provedor de nuvem ligada), o comando para antes de ler o GitHub ou de chamar o modelo. A checagem só vê que há um caminho configurado: se a credencial dele funciona, o Claude Code ou o Codex descobre no primeiro lote. Sem nenhum caminho, a mensagem é:
 
 ```text
 apontiq: A classificação por chave de API não achou credencial no ambiente: defina a `ANTHROPIC_API_KEY` (ou `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` ou `CLAUDE_CODE_USE_FOUNDRY` com as credenciais da nuvem), ou use `--classifier-auth subscription` para classificar pela assinatura.

@@ -50,7 +50,7 @@ apontiq scan --classifier-auth api-key
 - The classifier loses its provider's subscription token (`CLAUDE_CODE_OAUTH_TOKEN` for Claude, `CODEX_ACCESS_TOKEN` for Codex), so the call is never billed to the subscription. Claude Code would pick that token over a profile or federation.
 - The `--run` agent never gets a key, in any mode: it runs on the subscription login.
 - The GitHub tokens stay out, and the call keeps the same flags and the same isolation as above. `--bare` is never passed.
-- Without a usable credential in the environment, the command stops before reading GitHub or calling the model:
+- Without any way to authenticate in the environment (a key, a profile, federation or a cloud provider switch turned on), the command stops before reading GitHub or calling the model. This check only sees that a route is configured: whether its credential works, Claude Code or Codex finds out on the first batch. Without any route, the message is:
 
 ```text
 apontiq: Classifying with an API key found no credential in the environment: set `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY` with the cloud credentials), or use `--classifier-auth subscription` to classify on the subscription.
