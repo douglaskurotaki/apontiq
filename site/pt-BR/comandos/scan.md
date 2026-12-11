@@ -120,7 +120,7 @@ O SHA só fecha o achado quando vem de quem pode afirmar a correção ([ADR-0008
 
 #### Sem classificador {#sem-classificador}
 
-Sem veredito do classificador, nenhuma resposta vira Recusado, e o Corrigido só conta o SHA citado pelo autor. Uma thread fica sem veredito quando o scan roda com `--no-classify`, quando o lote dela falha, ou quando ela recebe resposta nova depois da classificação em cache e o scan não a classifica de novo: o tema do cache continua valendo, mas o veredito antigo não. Por isso o relatório não junta tudo em Ignorado:
+Sem veredito do classificador, nenhuma resposta vira Recusado, e o Corrigido só conta o SHA citado pelo autor. O `--no-classify` não faz chamada nova, mas reaproveita o cache: a thread classificada antes, com as mesmas respostas, mantém o veredito. Uma thread fica sem veredito quando nunca foi classificada (pelo `--no-classify` ou porque o lote dela falhou), ou quando recebeu resposta nova depois da classificação em cache e o scan não a classificou de novo: o tema do cache continua valendo, mas o veredito antigo não. Por isso o relatório não junta tudo em Ignorado:
 
 - Uma linha no topo, logo abaixo do resumo, avisa que o Corrigido só conta o SHA citado. Quando só parte das threads ficou sem veredito, a linha diz quantas.
 - A coluna Ignorado se divide em duas. **Sem resposta** é a thread em que nenhuma pessoa respondeu com decisão. **Com resposta, sem veredito** é a thread em que uma pessoa respondeu sem citar SHA, sem resolver a thread e sem mudar a linha: pode ter sido correção ou recusa, e só o classificador diria qual.

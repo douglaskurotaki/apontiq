@@ -120,7 +120,7 @@ A SHA closes the finding only when it comes from someone who can vouch for the f
 
 #### Without a classifier {#without-a-classifier}
 
-With no verdict from the classifier, no reply becomes `Refused`, and `Fixed` counts only the SHA the author cites. A thread has no verdict when the scan runs with `--no-classify`, when its batch fails, or when it gets a new reply after the cached classification and the scan does not classify it again: the cached theme still holds, but the old verdict does not. So the report does not lump everything into `Ignored`:
+With no verdict from the classifier, no reply becomes `Refused`, and `Fixed` counts only the SHA the author cites. `--no-classify` makes no new call but reuses the cache: a thread classified earlier, with the same replies, keeps its verdict. A thread has no verdict when it was never classified (with `--no-classify`, or because its batch failed) or when it got a new reply after the cached classification and the scan did not classify it again: the cached theme still holds, but the old verdict does not. So the report does not lump everything into `Ignored`:
 
 - A line at the top, right under the summary, warns that `Fixed` counts only a cited SHA. When only some threads have no verdict, the line says how many.
 - The `Ignored` column splits in two. **No reply** is a thread where no person replied with a decision. **Replied, no verdict** is a thread where a person replied without citing a SHA, without resolving the thread and without changing the line: it may have been a fix or a refusal, and only the classifier would tell which.
