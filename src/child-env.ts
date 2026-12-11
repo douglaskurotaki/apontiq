@@ -53,15 +53,22 @@ export const API_CREDENTIALS: Record<ModelCli, readonly string[]> = {
   codex: SIGN_INS.codex.flat(),
 };
 
+// The subscription login each CLI takes from the environment. Claude Code ranks
+// CLAUDE_CODE_OAUTH_TOKEN above a profile or federation, and Codex documents no order
+// between CODEX_ACCESS_TOKEN and its key, so api-key mode drops its provider's token.
+const SUBSCRIPTION_TOKENS: Record<ModelCli, string> = { claude: "CLAUDE_CODE_OAUTH_TOKEN", codex: "CODEX_ACCESS_TOKEN" };
+
 /**
  * The environment for a classifier: a copy of `env` without the GitHub tokens and
  * without the API credentials of both CLIs, except those of `keep`, the provider
- * the user put in `api-key` mode. The `--run` agent gets `agentEnv` instead.
+ * the user put in `api-key` mode, which loses its subscription token. The `--run`
+ * agent gets `agentEnv`.
  */
 export function childEnv(env: NodeJS.ProcessEnv, keep?: ModelCli): NodeJS.ProcessEnv {
   const copy = { ...env };
   const credentials = (Object.keys(API_CREDENTIALS) as ModelCli[]).filter((cli) => cli !== keep).flatMap((cli) => API_CREDENTIALS[cli]);
   for (const key of [...GITHUB_TOKENS, ...credentials]) delete copy[key];
+  if (keep) delete copy[SUBSCRIPTION_TOKENS[keep]];
   return copy;
 }
 

@@ -258,6 +258,23 @@ describe("claude-code classifier", () => {
     assert.ok(!apiKey!.args.includes("--bare"));
   });
 
+  it("drops the subscription token in api-key mode, since Claude Code would pick it over a profile or federation", async () => {
+    const calls: NodeJS.ProcessEnv[] = [];
+    const run: RunCommand = async (_bin, _args, _input, options) => {
+      calls.push(options.env);
+      return { code: 0, stdout: okOutput, stderr: "" };
+    };
+    const env = { ANTHROPIC_PROFILE: "ci", CLAUDE_CODE_OAUTH_TOKEN: "oauth-assinatura" };
+    await createClaudeCodeClassifier({ model: "haiku", run, env, auth: "api-key" }).classify(batch());
+    await createClaudeCodeClassifier({ model: "haiku", run, env }).classify(batch());
+    const [apiKey, subscription] = calls;
+
+    assert.equal(apiKey!.ANTHROPIC_PROFILE, "ci");
+    assert.equal(apiKey!.CLAUDE_CODE_OAUTH_TOKEN, undefined);
+    assert.equal(subscription!.CLAUDE_CODE_OAUTH_TOKEN, "oauth-assinatura");
+    assert.equal(env.CLAUDE_CODE_OAUTH_TOKEN, "oauth-assinatura");
+  });
+
   it("stops before any call in api-key mode when the env has no Claude credential", () => {
     let called = false;
     const run: RunCommand = async () => {
@@ -489,6 +506,17 @@ describe("codex classifier", () => {
     assert.equal(calls[1]!.env.CODEX_API_KEY, "sk-cx");
     assert.equal(calls[2]!.env.CODEX_API_KEY, undefined);
     assert.equal(source.CODEX_API_KEY, " ");
+  });
+
+  it("drops the ChatGPT access token in api-key mode and keeps it on the subscription", async () => {
+    const { run, calls } = fakeCodex(okMessage);
+    const env = { CODEX_API_KEY: "sk-cx", CODEX_ACCESS_TOKEN: "token-assinatura" };
+    await createCodexClassifier({ run, env, auth: "api-key" }).classify(batch());
+    await createCodexClassifier({ run, env }).classify(batch());
+
+    assert.equal(calls[0]!.env.CODEX_API_KEY, "sk-cx");
+    assert.equal(calls[0]!.env.CODEX_ACCESS_TOKEN, undefined);
+    assert.equal(calls[1]!.env.CODEX_ACCESS_TOKEN, "token-assinatura");
   });
 
   it("stops before any call in api-key mode when the env has no Codex key", () => {
