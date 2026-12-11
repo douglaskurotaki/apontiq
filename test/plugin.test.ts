@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { runInit, type InitFs } from "../src/commands/init.ts";
 import { SKILL_PATH } from "../src/init/templates.ts";
@@ -14,11 +15,12 @@ describe("Claude Code plugin", () => {
       read: async () => null,
       write: async (path, content) => void written.set(path, content),
     };
-    await runInit({ root: "/work/api", force: false, dryRun: false, language: "en" }, { fs });
+    const root = "/work/api";
+    await runInit({ root, force: false, dryRun: false, language: "en" }, { fs });
 
     assert.equal(
       await read("plugins/apontiq/skills/apontiq/SKILL.md"),
-      written.get(`/work/api/${SKILL_PATH}`),
+      written.get(join(root, SKILL_PATH)),
       "the plugin's skill differs from init's: run node scripts/plugin-skill.ts",
     );
   });
