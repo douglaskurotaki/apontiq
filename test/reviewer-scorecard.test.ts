@@ -236,6 +236,14 @@ describe("reviewer scorecard: repetition between reviewers", () => {
     assert.match(table, /\*\*Repete\*\*: /);
   });
 
+  it("counts neither as repeating nor as unique two reviewers who point at the same spot at the same instant", () => {
+    const one = thread([bot("coderabbitai", "chamada externa sem timeout", at("12:00"))], spot(10));
+    const other = thread([bot("copilot-pull-request-reviewer", "falta timeout na chamada", at("12:00"))], spot(12));
+    const scan = scorecard([pullRequest(9, [one, other])], [timeout(one.id), timeout(other.id)]);
+
+    assert.deepEqual(byRow(scan), { "coderabbitai[bot]": [1, 0, 0], "copilot-pull-request-reviewer[bot]": [1, 0, 0] });
+  });
+
   it("does not count a bot pointing twice at the same spot as a repetition", () => {
     const once = thread([bot("coderabbitai", "chamada externa sem timeout", at("12:00"))], spot(10));
     const twice = thread([bot("coderabbitai", "de novo: chamada sem timeout", at("12:30"))], spot(14));
