@@ -41,7 +41,7 @@ describe("scan report in English", () => {
     const markdown = renderMarkdown(report, "en");
     assert.match(markdown, /^# Review diagnosis: acme\/api\n\nMerged PRs created from Jun 6, 2026 to Dec 6, 2026\.\n/);
     assert.match(markdown, /\| PRs \| 3 \(2 with review threads\) \|\n\| Threads \| 4 \|\n\| Classified \| 3, with claude-code:sonnet \|/);
-    assert.match(markdown, /\n\n\*\*1 of 4 threads without a classification:\*\* in them, Fixed counts only a reply in which the author of the PR or of a commit cites the SHA of a PR commit\./);
+    assert.match(markdown, /\n\n\*\*1 of 4 threads without a classifier verdict:\*\* in them, Fixed counts only a reply in which the author of the PR or of a commit cites the SHA of a PR commit\./);
     assert.match(markdown, /## Closure\n\nState of each finding at merge\. \*\*No reply\*\*: no reply from a person with a decision, thread not resolved and code untouched\./);
     assert.match(markdown, /\| Reviewer \| Threads \| Fixed \| Refused \| Resolved without a record \| Changed without a record \| No reply \| Replied, no verdict \|\n/);
     assert.match(markdown, /\| Bot \| 1 \|[^\n]*\n\| Peer \| 2 \|[^\n]*\n\| PR author \(self-review\) \| 1 \|/);

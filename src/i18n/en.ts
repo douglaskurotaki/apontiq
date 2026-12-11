@@ -654,8 +654,8 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
         "(100 threads, 20 comments per thread and the last 100 commits per PR): the numbers of those PRs may be incomplete. " +
         "For a single PR, `apontiq status` reads everything.",
       /** Shown above the closure whenever some thread has no verdict. */
-      withoutClassifier: (unclassified: number, threads: number) => {
-        const lead = unclassified === threads ? "**Without a classifier:** Fixed" : `**${unclassified} of ${threads} threads without a classification:** in them, Fixed`;
+      withoutClassifier: (withoutVerdict: number, threads: number) => {
+        const lead = withoutVerdict === threads ? "**Without a classifier:** Fixed" : `**${withoutVerdict} of ${threads} threads without a classifier verdict:** in them, Fixed`;
         return (
           `${lead} counts only a reply in which the author of the PR or of a commit cites the SHA of a PR commit. ` +
           "The other replies have no verdict: without the classifier, the report cannot tell a fix from a refusal."

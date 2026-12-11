@@ -104,7 +104,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
   out.push(`| ${label.prs} | ${t.summary.prs(report.pullRequests, report.pullRequestsWithThreads)} |`);
   out.push(`| ${label.threads} | ${report.threads} |`);
   out.push(`| ${label.classified} | ${t.summary.classified(report.classified, report.classifiers)} |`, "");
-  if (writer.splitIgnored) out.push(t.summary.withoutClassifier(report.threads - report.classified, report.threads), "");
+  if (writer.splitIgnored) out.push(t.summary.withoutClassifier(report.withoutVerdict, report.threads), "");
   if (report.truncatedPullRequests > 0) out.push(`_${t.summary.truncated(report.truncatedPullRequests)}_`, "");
 
   out.push(`## ${t.closure.heading}`, "");
@@ -215,7 +215,7 @@ function teamRulesLines(section: TeamRulesSection, { t: { teamRules: t }, langua
 }
 
 export function renderMarkdown(report: ScanReport, language: Language): string {
-  const writer: Writer = { language, t: messagesFor(language).report, splitIgnored: report.classified < report.threads };
+  const writer: Writer = { language, t: messagesFor(language).report, splitIgnored: report.withoutVerdict > 0 };
   const out = scanSections(report, writer);
   if (report.teamRules) out.push(...teamRulesLines(report.teamRules, writer));
   out.push(renderPreflight(report.preflight, report, language));

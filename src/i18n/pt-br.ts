@@ -620,8 +620,8 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
         `${plural(prs, "PR tinha", "PRs tinham")} mais threads, comentários ou commits do que o scan lê ` +
         "(100 threads, 20 comentários por thread e os 100 últimos commits por PR): os números desses PRs podem estar incompletos. " +
         "Para um PR só, `apontiq status` lê tudo.",
-      withoutClassifier: (unclassified, threads) => {
-        const lead = unclassified === threads ? "**Sem classificador:** o Corrigido" : `**${unclassified} de ${threads} threads sem classificação:** nelas, o Corrigido`;
+      withoutClassifier: (withoutVerdict, threads) => {
+        const lead = withoutVerdict === threads ? "**Sem classificador:** o Corrigido" : `**${withoutVerdict} de ${threads} threads sem veredito do classificador:** nelas, o Corrigido`;
         return (
           `${lead} só conta a resposta em que o autor do PR ou de um commit cita o SHA de um commit do PR. ` +
           "As outras respostas ficam sem veredito: sem o classificador, o relatório não sabe se foram correção ou recusa."

@@ -17,6 +17,7 @@ function row(path: string, theme: string | null, overrides: Partial<FindingRow> 
     outdated: false,
     closure: "ignorado",
     closureWithoutBotReplies: "ignorado",
+    hasVerdict: theme !== null,
     repliedWithoutVerdict: false,
     repliedWithoutPeopleVerdict: false,
     theme,
@@ -260,7 +261,7 @@ describe("buildReport + renderMarkdown: threads without a verdict", () => {
     assert.doesNotMatch(markdown, /threads sem classificação: nas que têm resposta sem SHA/);
 
     const partial = renderMarkdown(build(all, new Map([[silent.id, classifications.get(silent.id)!]])), "pt-BR");
-    assert.match(partial, /\*\*3 de 4 threads sem classificação:\*\* nelas, o Corrigido só conta a resposta/);
+    assert.match(partial, /\*\*3 de 4 threads sem veredito do classificador:\*\* nelas, o Corrigido só conta a resposta/);
   });
 
   it("renders the split in English", () => {
@@ -279,7 +280,8 @@ describe("buildReport + renderMarkdown: threads without a verdict", () => {
     assert.ok(markdown.includes("| Revisor | Threads | Corrigido | Recusado | Resolvido sem registro | Alterado sem registro | Ignorado |\n"), markdown);
     assert.match(markdown, /Estado de cada achado no merge\. \*\*Ignorado\*\*: nenhuma resposta com decisão, thread não resolvida e código intocado\.\n/);
     assert.match(markdown, /\| Alterado sem registro \| Ignorado \| Mudou o código \|/);
-    assert.doesNotMatch(markdown, /Sem classificador|sem classificação|Sem resposta|Com resposta, sem veredito/);
+    assert.equal(report.withoutVerdict, 0);
+    assert.doesNotMatch(markdown, /Sem classificador|sem veredito do classificador|Sem resposta|Com resposta, sem veredito/);
   });
 });
 

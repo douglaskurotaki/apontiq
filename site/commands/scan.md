@@ -120,9 +120,9 @@ A SHA closes the finding only when it comes from someone who can vouch for the f
 
 #### Without a classifier {#without-a-classifier}
 
-With no verdict from the classifier, because of `--no-classify` or because a batch failed, no reply becomes `Refused`, and `Fixed` counts only the SHA the author cites. So the report does not lump everything into `Ignored`:
+With no verdict from the classifier, no reply becomes `Refused`, and `Fixed` counts only the SHA the author cites. A thread has no verdict when the scan runs with `--no-classify`, when its batch fails, or when it gets a new reply after the cached classification and the scan does not classify it again: the cached theme still holds, but the old verdict does not. So the report does not lump everything into `Ignored`:
 
-- A line at the top, right under the summary, warns that `Fixed` counts only a cited SHA. When only some threads have no classification, the line says how many.
+- A line at the top, right under the summary, warns that `Fixed` counts only a cited SHA. When only some threads have no verdict, the line says how many.
 - The `Ignored` column splits in two. **No reply** is a thread where no person replied with a decision. **Replied, no verdict** is a thread where a person replied without citing a SHA, without resolving the thread and without changing the line: it may have been a fix or a refusal, and only the classifier would tell which.
 - Only a person's reply counts. A reply from a bot, the reviewer itself saying "Addressed in …" or another bot, leaves the thread in `No reply`.
 - The reviewer scorecard splits the same way.
@@ -154,7 +154,7 @@ State of each finding at merge. **No reply**: no reply from a person with a deci
 …
 ```
 
-The state in the `--json` does not change: both columns are still `ignorado`. Each closure count (`closure`, `closureByKind` and the `closure` of each `reviewerScorecard` row) gains `repliedWithoutVerdict`, how many of the ignored threads had a person's reply without a verdict. With the classifier, that number is 0 and the report stays as before. The `status` closure and the gate do not change: there, a reply without a verdict is still pending.
+The state in the `--json` does not change: both columns are still `ignorado`. Each closure count (`closure`, `closureByKind` and the `closure` of each `reviewerScorecard` row) gains `repliedWithoutVerdict`, how many of the ignored threads had a person's reply without a verdict, and the report gains `withoutVerdict`, how many threads have no verdict. With the classifier, that number is 0 and the report stays as before. The `status` closure and the gate do not change: there, a reply without a verdict is still pending.
 
 ### Ignored severe findings
 

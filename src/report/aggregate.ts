@@ -19,6 +19,8 @@ export interface FindingRow {
   closure: Closure;
   /** `closure` as only people's replies decide it: what the Placar dos revisores counts. */
   closureWithoutBotReplies: Closure;
+  /** False while the thread has no classification, or only a stale one (`Classification.staleVerdict`). */
+  hasVerdict: boolean;
   /** `closure` is `ignorado`, but a person replied and the thread has no verdict to tell a fix from a refusal. */
   repliedWithoutVerdict: boolean;
   /** The same for `closureWithoutBotReplies`, which reads the verdict over people's replies. */
@@ -35,10 +37,12 @@ export function toRows(prs: readonly PullRequest[], classifications: ReadonlyMap
       const opening = thread.comments[0];
       if (!opening) continue;
       const classification = classifications.get(thread.id);
+      const current = classification?.staleVerdict ? undefined : classification;
+      const verdict = current?.verdict;
       // Only where bots and people both replied can the two verdicts differ. A cache
       // entry from before `peopleVerdict` lacks it there, and the closure goes without a verdict.
-      const peopleVerdict = hasBotAndPersonReplies(thread, pr.author) ? classification?.peopleVerdict : classification?.verdict;
-      const closure = closureOf(thread, pr, classification?.verdict);
+      const peopleVerdict = hasBotAndPersonReplies(thread, pr.author) ? current?.peopleVerdict : verdict;
+      const closure = closureOf(thread, pr, verdict);
       const closureWithoutBotReplies = closureOf(withoutBotReplies(thread, pr.author), pr, peopleVerdict);
       const personReplied = hasPersonReplies(thread, pr.author);
       rows.push({
@@ -51,7 +55,8 @@ export function toRows(prs: readonly PullRequest[], classifications: ReadonlyMap
         outdated: thread.isOutdated,
         closure,
         closureWithoutBotReplies,
-        repliedWithoutVerdict: closure === "ignorado" && personReplied && classification?.verdict === undefined,
+        hasVerdict: verdict !== undefined,
+        repliedWithoutVerdict: closure === "ignorado" && personReplied && verdict === undefined,
         repliedWithoutPeopleVerdict: closureWithoutBotReplies === "ignorado" && personReplied && peopleVerdict === undefined,
         theme: classification?.theme ?? null,
         newLabel: classification?.newLabel ?? null,
@@ -107,6 +112,8 @@ export interface ScanReport {
   truncatedPullRequests: number;
   threads: number;
   classified: number;
+  /** Threads with no current verdict: never classified, or replied to after the cached verdict. */
+  withoutVerdict: number;
   closure: ClosureCounts;
   closureByKind: Record<ReviewerKind, ClosureCounts>;
   reviewerScorecard: ReviewerScore[];
@@ -242,6 +249,7 @@ export function buildReport(input: {
     truncatedPullRequests: input.prs.filter((pr) => pr.truncated).length,
     threads: rows.length,
     classified: classified.length,
+    withoutVerdict: rows.filter((row) => !row.hasVerdict).length,
     closure: countClosures(rows),
     closureByKind: {
       bot: countClosures(rows.filter((row) => row.kind === "bot")),
