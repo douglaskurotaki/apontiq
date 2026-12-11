@@ -93,13 +93,14 @@ async function inChunks<T, R>(items: readonly T[], fn: (item: T) => Promise<R>, 
 /** Creation date, then number, both descending: the order GitHub lists merged PRs in. */
 export const newestFirst = (a: PullRequest, b: PullRequest) => b.createdAt.localeCompare(a.createdAt) || b.number - a.number;
 
-/**
- * Per-repo cache outside the repository, so review data never lands in a commit.
- * `$XDG_CACHE_HOME/apontiq/<owner>/<name>`, defaulting to `~/.cache`.
- */
+/** Apontiq's own folder: `$APONTIQ_CACHE_DIR`, or `$XDG_CACHE_HOME/apontiq`, defaulting to `~/.cache`. */
+export function cacheRoot(env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
+  return env.APONTIQ_CACHE_DIR || join(env.XDG_CACHE_HOME || join(home, ".cache"), "apontiq");
+}
+
+/** Per-repo cache outside the repository, so review data never lands in a commit. */
 export function cacheDir(repo: RepoRef, env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
-  const base = env.APONTIQ_CACHE_DIR || join(env.XDG_CACHE_HOME || join(home, ".cache"), "apontiq");
-  return join(base, repo.owner, repo.name);
+  return join(cacheRoot(env, home), repo.owner, repo.name);
 }
 
 async function readJson<T>(file: string, fallback: T): Promise<T> {

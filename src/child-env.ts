@@ -1,3 +1,7 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { cacheRoot } from "./store/cache.ts";
+
 // A comment can steer the model or agent (prompt injection); with a GitHub token in
 // its environment it could reach the repository. The subscription login stays.
 export const GITHUB_TOKENS = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"];
@@ -61,15 +65,28 @@ const SUBSCRIPTION_TOKENS: Record<ModelCli, string> = { claude: "CLAUDE_CODE_OAU
 /**
  * The environment for a classifier: a copy of `env` without the GitHub tokens and
  * without the API credentials of both CLIs, except those of `keep`, the provider
- * the user put in `api-key` mode, which loses its subscription token. The `--run`
- * agent gets `agentEnv`.
+ * the user put in `api-key` mode, which loses its subscription token. Unless that
+ * provider is claude, Claude Code gets a profiles folder without profiles. The
+ * `--run` agent gets `agentEnv`.
  */
 export function childEnv(env: NodeJS.ProcessEnv, keep?: ModelCli): NodeJS.ProcessEnv {
   const copy = { ...env };
   const credentials = (Object.keys(API_CREDENTIALS) as ModelCli[]).filter((cli) => cli !== keep).flatMap((cli) => API_CREDENTIALS[cli]);
   for (const key of [...GITHUB_TOKENS, ...credentials]) delete copy[key];
   if (keep) delete copy[SUBSCRIPTION_TOKENS[keep]];
+  if (keep !== "claude") copy.ANTHROPIC_CONFIG_DIR = anthropicConfigDirWithoutProfiles(env);
   return copy;
+}
+
+/**
+ * A profiles folder for Claude Code that holds no Anthropic profile: a path that does not
+ * exist inside Apontiq's own folder. An active federation profile in the default folder
+ * (`~/.config/anthropic`) ranks above the subscription login, so dropping
+ * ANTHROPIC_CONFIG_DIR is not enough. A fixed path in a shared /tmp is not an option:
+ * another user could create it and plant a profile there.
+ */
+export function anthropicConfigDirWithoutProfiles(env: NodeJS.ProcessEnv, home: string = homedir()): string {
+  return join(cacheRoot(env, home), "no-anthropic-profiles");
 }
 
 /** Whether `env` gives `cli` something to authenticate with in place of the subscription login. */
@@ -121,7 +138,8 @@ const NEVER_TO_AGENT = new Set([...GITHUB_TOKENS, ...API_CREDENTIALS.claude, ...
 /**
  * The environment for the `--run` agent: only the names of `allow`, in any case
  * (Windows keeps `Path` and `SystemRoot`; proxies also come in lowercase), and never
- * a GitHub token or an API credential, even when `allow` names one.
+ * a GitHub token or an API credential, even when `allow` names one. The claude agent
+ * also gets a profiles folder without profiles.
  */
 export function agentEnv(env: NodeJS.ProcessEnv, agent: ModelCli, allow: readonly string[] = RUN_AGENT_ENV[agent]): NodeJS.ProcessEnv {
   const kept: NodeJS.ProcessEnv = {};
@@ -130,5 +148,6 @@ export function agentEnv(env: NodeJS.ProcessEnv, agent: ModelCli, allow: readonl
     if (NEVER_TO_AGENT.has(name)) continue;
     if (allow.some((entry) => (entry.endsWith("*") ? name.startsWith(entry.slice(0, -1)) : name === entry))) kept[key] = value;
   }
+  if (agent === "claude") kept.ANTHROPIC_CONFIG_DIR = anthropicConfigDirWithoutProfiles(env);
   return kept;
 }

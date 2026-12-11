@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { anthropicConfigDirWithoutProfiles } from "../src/child-env.ts";
 import { ClassifierAuthError } from "../src/classify/auth-error.ts";
 import { ClassifierError, parseItems } from "../src/classify/classifier.ts";
 import { createClaudeCodeClassifier, type RunCommand } from "../src/classify/claude-code.ts";
@@ -275,6 +277,26 @@ describe("claude-code classifier", () => {
     assert.equal(env.CLAUDE_CODE_OAUTH_TOKEN, "oauth-assinatura");
   });
 
+  it("points Claude Code at a profiles folder that has none on the subscription, and keeps the user's folder in api-key mode", async () => {
+    const calls: NodeJS.ProcessEnv[] = [];
+    const run: RunCommand = async (_bin, _args, _input, options) => {
+      calls.push(options.env);
+      return { code: 0, stdout: okOutput, stderr: "" };
+    };
+    const env = { HOME: "/home/ana", APONTIQ_CACHE_DIR: "/home/ana/.cache/apontiq-ci" };
+    await createClaudeCodeClassifier({ model: "haiku", run, env }).classify(batch());
+    await createClaudeCodeClassifier({ model: "haiku", run, env: { ...env, ANTHROPIC_CONFIG_DIR: "/etc/anthropic" } }).classify(batch());
+    await createClaudeCodeClassifier({ model: "haiku", run, env: { ...env, ANTHROPIC_CONFIG_DIR: "/etc/anthropic", ANTHROPIC_PROFILE: "ci" }, auth: "api-key" }).classify(batch());
+    await createClaudeCodeClassifier({ model: "haiku", run, env: { ...env, ANTHROPIC_PROFILE: "ci" }, auth: "api-key" }).classify(batch());
+
+    const isolated = anthropicConfigDirWithoutProfiles(env);
+    assert.equal(isolated, join("/home/ana/.cache/apontiq-ci", "no-anthropic-profiles"));
+    assert.equal(calls[0]!.ANTHROPIC_CONFIG_DIR, isolated);
+    assert.equal(calls[1]!.ANTHROPIC_CONFIG_DIR, isolated, "the user's folder may hold an active federation profile");
+    assert.equal(calls[2]!.ANTHROPIC_CONFIG_DIR, "/etc/anthropic");
+    assert.equal(calls[3]!.ANTHROPIC_CONFIG_DIR, undefined, "Claude Code's own default");
+  });
+
   it("stops before any call in api-key mode when the env has no Claude credential", () => {
     let called = false;
     const run: RunCommand = async () => {
@@ -349,7 +371,6 @@ const CLAUDE_CREDENTIALS = [
   "GOOGLE_APPLICATION_CREDENTIALS",
   "ANTHROPIC_FOUNDRY_API_KEY",
   "ANTHROPIC_PROFILE",
-  "ANTHROPIC_CONFIG_DIR",
   "ANTHROPIC_FEDERATION_RULE_ID",
   "ANTHROPIC_ORGANIZATION_ID",
   "ANTHROPIC_IDENTITY_TOKEN_FILE",
@@ -360,6 +381,7 @@ const CLAUDE_CREDENTIALS = [
 const CODEX_CREDENTIALS = ["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_FEDERATION_RULE_ID", "OPENAI_IDENTITY_TOKEN_FILE"] as const;
 const CREDENTIALS_ENV: Record<string, string> = {
   PATH: "/bin",
+  ANTHROPIC_CONFIG_DIR: "/home/ana/.config/anthropic-ci",
   CLAUDE_CODE_OAUTH_TOKEN: "oauth-assinatura",
   GH_TOKEN: "ghp-a",
   GITHUB_TOKEN: "ghp-b",
@@ -491,6 +513,7 @@ describe("codex classifier", () => {
     for (const key of [...CLAUDE_CREDENTIALS, ...CODEX_CREDENTIALS, ...GITHUB_TOKENS]) assert.equal(subscription!.env[key], undefined, key);
     for (const key of CODEX_CREDENTIALS) assert.equal(apiKey!.env[key], CREDENTIALS_ENV[key], key);
     for (const key of [...CLAUDE_CREDENTIALS, ...GITHUB_TOKENS]) assert.equal(apiKey!.env[key], undefined, key);
+    assert.equal(apiKey!.env.ANTHROPIC_CONFIG_DIR, anthropicConfigDirWithoutProfiles(CREDENTIALS_ENV));
     const withoutTempPaths = (args: string[]) => args.filter((arg) => !arg.includes("apontiq-codex-"));
     assert.deepEqual(withoutTempPaths(apiKey!.args), withoutTempPaths(subscription!.args));
   });

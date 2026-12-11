@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { hooksDir, parseRunFlag, runAgent, snapshotWorktree, type StreamCommand } from "../src/agent/run.ts";
-import { API_CREDENTIALS, GITHUB_TOKENS as GITHUB_TOKEN_NAMES, RUN_AGENT_ENV, agentEnv } from "../src/child-env.ts";
+import { API_CREDENTIALS, GITHUB_TOKENS as GITHUB_TOKEN_NAMES, RUN_AGENT_ENV, agentEnv, anthropicConfigDirWithoutProfiles } from "../src/child-env.ts";
 import { touchedSensitivePaths } from "../src/domain/sensitive-paths.ts";
 import { preflightNextSteps, resolveNextSteps, runModeSection, sensitivePathsWarning } from "../src/report/run-mode.ts";
 
@@ -180,9 +180,10 @@ describe("agentEnv", () => {
 
   it("lets no GitHub token or API credential through, even when the list names it, in any case", () => {
     const env = Object.fromEntries(FORBIDDEN.flatMap((key) => [[key, "x"], [key.toLowerCase(), "x"]]));
+    const kept = { claude: { PATH: "/usr/bin", ANTHROPIC_CONFIG_DIR: anthropicConfigDirWithoutProfiles(env) }, codex: { PATH: "/usr/bin" } };
     for (const agent of ["claude", "codex"] as const) {
-      assert.deepEqual(agentEnv({ ...env, PATH: "/usr/bin" }, agent), { PATH: "/usr/bin" }, agent);
-      assert.deepEqual(agentEnv({ ...env, PATH: "/usr/bin" }, agent, [...RUN_AGENT_ENV[agent], ...FORBIDDEN]), { PATH: "/usr/bin" }, `${agent}: listed by mistake`);
+      assert.deepEqual(agentEnv({ ...env, PATH: "/usr/bin" }, agent), kept[agent], agent);
+      assert.deepEqual(agentEnv({ ...env, PATH: "/usr/bin" }, agent, [...RUN_AGENT_ENV[agent], ...FORBIDDEN]), kept[agent], `${agent}: listed by mistake`);
       for (const key of FORBIDDEN) assert.ok(!RUN_AGENT_ENV[agent].includes(key), `${agent}: ${key} is on the list`);
     }
   });
@@ -198,8 +199,14 @@ describe("agentEnv", () => {
       LC_CTYPE: "UTF-8",
       NODE_EXTRA_CA_CERTS: "/etc/ssl/acme.pem",
     };
-    assert.deepEqual(agentEnv(env, "claude"), env);
+    assert.deepEqual(agentEnv(env, "claude"), { ...env, ANTHROPIC_CONFIG_DIR: anthropicConfigDirWithoutProfiles(env) });
     assert.deepEqual(agentEnv(env, "codex"), env);
+  });
+
+  it("points the claude agent at a profiles folder that has none, whatever the shell says", () => {
+    const env = { PATH: "/usr/bin", HOME: "/home/ana", XDG_CACHE_HOME: "/home/ana/.cache-ci", ANTHROPIC_CONFIG_DIR: "/etc/anthropic" };
+    assert.equal(agentEnv(env, "claude").ANTHROPIC_CONFIG_DIR, join("/home/ana/.cache-ci", "apontiq", "no-anthropic-profiles"));
+    assert.equal(agentEnv(env, "codex").ANTHROPIC_CONFIG_DIR, undefined);
   });
 });
 
