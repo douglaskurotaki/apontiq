@@ -51,7 +51,7 @@ No macOS, com o Codex 0.174.0, num diretório descartável e com um arquivo-isca
 - Um `preflight --run codex` real, num repositório descartável, autenticou pela assinatura e editou a árvore.
 - Com o `--ignore-user-config`, o `.codex/config.toml` do projeto não é carregado: a confiança no projeto fica no `config.toml` do usuário, que é ignorado. Então um PR não alarga o perfil. Sem essa flag, num projeto confiável, o `[permissions.apontiq.filesystem]` do projeto soma entradas ao perfil.
 
-As entradas do `/tmp` e do `/var/tmp` (#219) foram conferidas no macOS, só com `codex sandbox` (sem `codex exec`), a partir de um repositório numa pasta de `mktemp -d`, com um `CODEX_HOME` vazio e um arquivo-isca na home, criado e apagado no teste. As versões antigas vieram dos binários publicados em openai/codex, conferidos pelo digest da release e pela assinatura:
+As entradas do `/tmp` e do `/var/tmp` (#219) foram conferidas no macOS com `codex sandbox`, que aplica só o perfil, a partir de um repositório numa pasta de `mktemp -d`, com um `CODEX_HOME` vazio e um arquivo-isca na home, criado e apagado no teste. As versões antigas vieram dos binários publicados em openai/codex, conferidos pelo digest da release e pela assinatura:
 
 | Codex | lê ou escreve `/tmp` e `/private/tmp` | lê ou escreve `/var/tmp` | lê o `$TMPDIR` | lê e escreve a árvore | lê a isca da home | lê `/etc/hosts` |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -60,14 +60,16 @@ As entradas do `/tmp` e do `/var/tmp` (#219) foram conferidas no macOS, só com 
 
 Com a 0.131.0 e a 0.132.0, o Codex recusa o perfil e não roda o comando. Com a 0.156.0 e a 0.177.1, um repositório dentro do `/tmp` continua com leitura e escrita na árvore, e o resto do `/tmp` fica fechado. Na 0.131.0 e na 0.132.0, a grafia antiga (`"/tmp"="none"`) é aceita, mas não fecha nada, nem nomeando também o `/private/tmp`.
 
+O `--run codex` de verdade rodou só com o Codex 0.177.1: um `resolve --no-classify --run codex` com o código do #219, pela assinatura, num clone descartável de um repositório de teste numa pasta de `mktemp -d`. O agente editou a árvore e decidiu todos os achados do brief, os comandos dele rodaram pelo `/bin/zsh -lc`, e o Apontiq saiu com 0. Só falharam o `git`, que pede as ferramentas do Xcode (como diz abaixo), e um `rg` numa pasta que não existe. As outras versões rodaram só no `codex sandbox`.
+
 ## Versões do Codex
 
 O `--run codex` pede o Codex 0.156.0 ou mais novo. O Apontiq documenta esse mínimo, mas não confere a versão. A faixa que ignora parte do perfil em silêncio, da 0.133.0 à 0.155.x, deixa aberto o que já estava aberto antes do #219: as pastas temporárias e, no macOS, uma home dentro delas. Onde não diz que rodou, a conclusão vem das notas de versão e do código do Codex:
 
 - **Antes da 0.122.0:** o `codex exec` não conhece o `--ignore-user-config` e para com erro de argumento, como já acontecia.
-- **Da 0.122.0 à 0.132.x:** o Codex já lê perfis (desde a 0.113.0), mas só conhece `read`, `write` e `none` (o `deny` chegou na 0.133.0, no [commit 3c76081](https://github.com/openai/codex/commit/3c760818767ed2e2271673e2ff7771039e873fe7) do Codex). Ele recusa o perfil inteiro com um erro de configuração (`data did not match any variant of untagged enum FilesystemPermissionToml`), e o agente não começa. A falha é fechada. Rodado com a 0.131.0 e a 0.132.0.
-- **Da 0.133.0 à 0.155.x:** o perfil vale, menos as duas entradas `deny`. O `:minimal` do macOS libera leitura e escrita no `/tmp`, no `/var/tmp` e nos `/private/` deles depois das regras do perfil, e as duas pastas ficam abertas, como antes do #219. A home continua fechada, menos uma home dentro do `/tmp` ou do `/var/tmp`: o agente a lê e pode copiá-la para a árvore. O agente edita a árvore. Rodado com a 0.133.0 e a 0.155.1.
-- **A partir da 0.156.0:** o espaço de rascunho do macOS passa pelas exclusões do perfil ([commit d84ebff](https://github.com/openai/codex/commit/d84ebff59295a5fc897bd7b703ade933c5312198) do Codex), e o `deny` fecha as duas pastas. Rodado com a 0.156.0 e a 0.177.1.
+- **Da 0.122.0 à 0.132.x:** o Codex já lê perfis (desde a 0.113.0), mas só conhece `read`, `write` e `none` (o `deny` chegou na 0.133.0, no [commit 3c76081](https://github.com/openai/codex/commit/3c760818767ed2e2271673e2ff7771039e873fe7) do Codex). Ele recusa o perfil inteiro com um erro de configuração (`data did not match any variant of untagged enum FilesystemPermissionToml`), e o agente não começa. A falha é fechada. Rodado no `codex sandbox` com a 0.131.0 e a 0.132.0.
+- **Da 0.133.0 à 0.155.x:** o perfil vale, menos as duas entradas `deny`. O `:minimal` do macOS libera leitura e escrita no `/tmp`, no `/var/tmp` e nos `/private/` deles depois das regras do perfil, e as duas pastas ficam abertas, como antes do #219. A home continua fechada, menos uma home dentro do `/tmp` ou do `/var/tmp`: o agente a lê e pode copiá-la para a árvore. O agente edita a árvore. Rodado no `codex sandbox` com a 0.133.0 e a 0.155.1.
+- **A partir da 0.156.0:** o espaço de rascunho do macOS passa pelas exclusões do perfil ([commit d84ebff](https://github.com/openai/codex/commit/d84ebff59295a5fc897bd7b703ade933c5312198) do Codex), e o `deny` fecha as duas pastas. Rodado no `codex sandbox` com a 0.156.0 e a 0.177.1, e num `--run codex` real com a 0.177.1.
 
 ## O que fica aberto ou muda
 
