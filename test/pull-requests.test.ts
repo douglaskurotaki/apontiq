@@ -5,11 +5,13 @@ import { runStatus } from "../src/commands/status.ts";
 import { findingShortId } from "../src/domain/finding.ts";
 import { createGraphQL, type GraphQL } from "../src/github/graphql.ts";
 import {
+  MERGED_PRS_QUERY,
   PULL_REQUEST_COMMITS_QUERY,
   PULL_REQUEST_QUERY,
   PULL_REQUEST_THREADS_QUERY,
   THREAD_COMMENTS_QUERY,
   fetchPullRequest,
+  type HeadPullRequestNode,
   type PullRequestNode,
 } from "../src/github/pull-requests.ts";
 import { createCache } from "../src/store/cache.ts";
@@ -197,5 +199,61 @@ describe("a commit author GitHub can no longer return", () => {
     );
     await assert.rejects(fetchPullRequest(serving({ data: null, errors: [accountGone(commitUserPath(0))] }), REPO, 7), /^GitHubError: Not Found$/);
     await assert.rejects(answering(accountGone(commitUserPath(0)))("query { viewer { login } }", {}), /^GitHubError: Not Found$/);
+  });
+});
+
+describe("other open PRs on the head commit", () => {
+  const STACKED_SHA = "c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff";
+  const listed = (number: number, headRefOid: string, extra: Partial<HeadPullRequestNode> = {}): HeadPullRequestNode => ({
+    number,
+    state: "OPEN",
+    headRefOid,
+    baseRepository: { nameWithOwner: "acme/api" },
+    ...extra,
+  });
+
+  /** Open PR #7 on NEW_SHA, with what GitHub lists next to its head commit and next to its head branch. */
+  function onHead(byCommit: HeadPullRequestNode[], byRef: HeadPullRequestNode[] = []): GraphQL {
+    const node: PullRequestNode = {
+      ...prNode(7, "2026-12-01T00:00:00Z"),
+      state: "OPEN",
+      mergedAt: null,
+      headCommit: { nodes: [{ commit: { associatedPullRequests: { nodes: byCommit } } }] },
+      headRef: { associatedPullRequests: { nodes: byRef } },
+    };
+    return (async () => ({ repository: { pullRequest: node } })) as GraphQL;
+  }
+
+  it("keeps the open PRs of the repository whose head is the same commit, from the commit and from the head branch", async () => {
+    const graphql = onHead(
+      [
+        listed(7, NEW_SHA.toUpperCase()),
+        listed(12, NEW_SHA.toUpperCase()),
+        listed(5, NEW_SHA, { state: "MERGED" }),
+        listed(6, NEW_SHA, { state: "CLOSED" }),
+        listed(9, NEW_SHA, { baseRepository: { nameWithOwner: "outra/api" } }),
+        listed(10, NEW_SHA, { baseRepository: null }),
+      ],
+      [listed(7, NEW_SHA), listed(12, NEW_SHA), listed(8, NEW_SHA)],
+    );
+    const pr = await fetchPullRequest(graphql, REPO, 7);
+    assert.deepEqual(pr.sameHeadPullRequests, [8, 12]);
+  });
+
+  it("does not count an open PR that only contains the commit, with its head further on (a stacked branch)", async () => {
+    const pr = await fetchPullRequest(onHead([listed(7, NEW_SHA), listed(9, STACKED_SHA)]), REPO, 7);
+    assert.deepEqual(pr.sameHeadPullRequests, []);
+  });
+
+  it("asks for them in the PR's own query, at no extra call, and leaves the scan's query as it was", async () => {
+    assert.match(PULL_REQUEST_QUERY, /headCommit: commits\(last: 1\)/);
+    assert.match(PULL_REQUEST_QUERY, /headRef \{ associatedPullRequests\(states: OPEN/);
+    assert.doesNotMatch(MERGED_PRS_QUERY, /associatedPullRequests/);
+    const calls: string[] = [];
+    await fetchPullRequest((async (query: string) => {
+      calls.push(query);
+      return { repository: { pullRequest: { ...prNode(7, "2026-12-01T00:00:00Z"), state: "OPEN", mergedAt: null } } };
+    }) as GraphQL, REPO, 7);
+    assert.deepEqual(calls, [PULL_REQUEST_QUERY]);
   });
 });

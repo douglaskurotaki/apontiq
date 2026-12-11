@@ -61,10 +61,26 @@ query($owner: String!, $name: String!, $cursor: String, $pageSize: Int!, $orderF
   }
 }`;
 
+const HEAD_PULL_REQUEST_FIELDS = "number state headRefOid baseRepository { nameWithOwner }";
+
+/**
+ * The PRs that may share the head commit, and so the commit status. The
+ * commit's list has no state filter, holds PRs that only contain the commit
+ * (a stacked branch) and, once the commit is on the default branch, only the
+ * merged PR that brought it: the head branch's list covers a PR opened from
+ * the default branch. Read from the base repository, the commit lists only PRs
+ * whose head branch lives there, the ones the Action publishes the status for.
+ */
+const SAME_HEAD_FIELDS = `
+  headCommit: commits(last: 1) {
+    nodes { commit { associatedPullRequests(first: 100) { nodes { ${HEAD_PULL_REQUEST_FIELDS} } } } }
+  }
+  headRef { associatedPullRequests(states: OPEN, first: 100) { nodes { ${HEAD_PULL_REQUEST_FIELDS} } } }`;
+
 export const PULL_REQUEST_QUERY = `
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) { ${PULL_REQUEST_FIELDS} }
+    pullRequest(number: $number) { ${PULL_REQUEST_FIELDS} ${SAME_HEAD_FIELDS} }
   }
 }`;
 
@@ -150,6 +166,13 @@ interface ThreadNode {
   comments: { pageInfo: ForwardPage; nodes: CommentNode[] };
 }
 
+export interface HeadPullRequestNode {
+  number: number;
+  state: PullRequestState;
+  headRefOid: string;
+  baseRepository: { nameWithOwner: string } | null;
+}
+
 export interface PullRequestNode {
   number: number;
   title: string;
@@ -164,6 +187,10 @@ export interface PullRequestNode {
   author: Actor | null;
   commits: { pageInfo: BackwardPage; nodes: CommitNode[] };
   reviewThreads: { pageInfo: ForwardPage; nodes: ThreadNode[] };
+  /** Only in PULL_REQUEST_QUERY (SAME_HEAD_FIELDS). */
+  headCommit?: { nodes: Array<{ commit: { associatedPullRequests: { nodes: HeadPullRequestNode[] } } }> };
+  /** null once the head branch is gone. */
+  headRef?: { associatedPullRequests: { nodes: HeadPullRequestNode[] } } | null;
 }
 
 interface MergedPrsPage {
@@ -346,7 +373,22 @@ export async function fetchPullRequest(graphql: GraphQL, repo: RepoRef, number: 
   const node = await completePullRequest(graphql, repo, data.repository.pullRequest).catch((error: unknown) => {
     throw translateNotFound(error, repo, number);
   });
-  return toPullRequest(node);
+  return { ...toPullRequest(node), sameHeadPullRequests: sameHeadPullRequests(node, repo) };
+}
+
+/** Numbers of the other open PRs of `repo` whose head is this PR's head commit, in order. */
+function sameHeadPullRequests(node: PullRequestNode, repo: RepoRef): number[] {
+  const slug = formatRepo(repo).toLowerCase();
+  const head = node.headRefOid.toLowerCase();
+  const listed = [
+    ...(node.headCommit?.nodes.flatMap((entry) => entry.commit.associatedPullRequests.nodes) ?? []),
+    ...(node.headRef?.associatedPullRequests.nodes ?? []),
+  ];
+  const numbers = listed
+    .filter((pr) => pr.number !== node.number && pr.state === "OPEN" && pr.headRefOid.toLowerCase() === head)
+    .filter((pr) => pr.baseRepository?.nameWithOwner.toLowerCase() === slug)
+    .map((pr) => pr.number);
+  return [...new Set(numbers)].sort((a, b) => a - b);
 }
 
 /** Number of the newest open PR whose head is `branch`, or null. */

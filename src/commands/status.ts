@@ -75,7 +75,9 @@ export interface PostedStatus extends CommitStatusPayload {
  * builds the payload without calling the API. With `classifierRan`, a thread
  * still without a theme (failed batch, id the model skipped) fails the status:
  * its graves are unknown. Without a classifier (`--no-classify`) the themes
- * come from the cache alone, and a missing one does not fail it.
+ * come from the cache alone, and a missing one does not fail it. Another open
+ * PR on the same head commit fails it too: the status is the commit's, and
+ * that PR's run would publish over this one.
  */
 export async function postClosureStatus(
   report: StatusReport,
@@ -83,7 +85,8 @@ export async function postClosureStatus(
   options: { dryRun: boolean; classifierRan: boolean; language: Language },
 ): Promise<PostedStatus> {
   const unthemed = options.classifierRan ? report.summary.threads - report.summary.classified : 0;
-  const { state, description } = commitStatusPayload(report.summary, options.language, { unthemed });
+  const sameHead = report.pullRequest.sameHeadPullRequests;
+  const { state, description } = commitStatusPayload(report.summary, options.language, { unthemed, sameHead });
   const { headSha: sha, url } = report.pullRequest;
   const body = { state, context: STATUS_CONTEXT, description, target_url: url };
   if (!options.dryRun) await deps.rest("POST", `/repos/${report.repo}/statuses/${sha}`, body);
@@ -150,10 +153,10 @@ export const statusCommand: Command = {
       // stdout carries the JSON report with --json, so the confirmation goes to stderr then.
       if (values.json) context.log(describePosted(posted, context.language));
       else context.stdout(`\n${describePosted(posted, context.language)}\n`);
-      if (posted.unthemed > 0) {
-        context.log(t.unthemedFailure(posted.unthemed));
-        return 1;
-      }
+      const sameHead = report.pullRequest.sameHeadPullRequests;
+      if (sameHead.length > 0) context.log(t.sameHeadFailure(sameHead));
+      if (posted.unthemed > 0) context.log(t.unthemedFailure(posted.unthemed));
+      if (sameHead.length > 0 || posted.unthemed > 0) return 1;
     }
   },
 };

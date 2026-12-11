@@ -10,7 +10,7 @@ import type { Classification } from "../src/domain/types.ts";
 import type { GraphQL } from "../src/github/graphql.ts";
 import { createRest, type Rest } from "../src/github/rest.ts";
 import { commitStatusPayload } from "../src/report/commit-status.ts";
-import type { PullRequestNode } from "../src/github/pull-requests.ts";
+import type { HeadPullRequestNode, PullRequestNode } from "../src/github/pull-requests.ts";
 import { messagesFor, type Language } from "../src/i18n/language.ts";
 import { main } from "../src/main.ts";
 import { renderStatusMarkdown } from "../src/report/status-markdown.ts";
@@ -255,7 +255,7 @@ describe("renderStatusMarkdown", () => {
     const empty = renderStatusMarkdown({
       schemaVersion: 2,
       repo: "acme/api",
-      pullRequest: { number: 3, title: "t", url: "u", state: "OPEN", author: "ana", headSha: SHA },
+      pullRequest: { number: 3, title: "t", url: "u", state: "OPEN", author: "ana", headSha: SHA, sameHeadPullRequests: [] },
       classifiers: [],
       summary: {
         threads: 0,
@@ -501,6 +501,144 @@ describe("apontiq status --post", () => {
         assert.deepEqual(calls, []);
       }
     });
+  });
+});
+
+const STACKED_SHA = "c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff";
+
+const openOn = (number: number, headRefOid = SHA): HeadPullRequestNode => ({ number, state: "OPEN", headRefOid, baseRepository: { nameWithOwner: "acme/api" } });
+
+/** `node` with the PRs GitHub lists next to its head commit. */
+function sharingHead(node: PullRequestNode, others: HeadPullRequestNode[]): PullRequestNode {
+  return { ...node, headCommit: { nodes: [{ commit: { associatedPullRequests: { nodes: [openOn(node.number), ...others] } } }] }, headRef: null };
+}
+
+describe("status with another open PR on the same head commit", () => {
+  function sameHeadContext(dir: string, node: PullRequestNode, language: Language = "pt-BR", posted: unknown[] = []) {
+    return fakeContext({
+      language,
+      env: { APONTIQ_CACHE_DIR: dir },
+      git: async (args: string[]) => {
+        if (args.includes("--show-toplevel")) throw new Error("not a repo");
+        return "";
+      },
+      graphql: async () => fakeGraphQL(node),
+      rest: async () => (async (_method: string, _path: string, body?: unknown) => void posted.push(body)) as Rest,
+    });
+  }
+
+  const POST = ["status", "7", "--repo", "acme/api", "--no-classify", "--post"];
+
+  it("posts failure with the other PR first in the description, even without a pending severe finding", async () => {
+    await withCacheDir(async (dir) => {
+      const alone: unknown[] = [];
+      assert.equal(await main(POST, sameHeadContext(dir, openPr(), "pt-BR", alone)), 0);
+      assert.deepEqual(alone, [{ state: "success", context: "apontiq/fechamento", description: "4 pendentes · 3 decididos", target_url: "https://github.com/acme/api/pull/7" }]);
+
+      const posted: unknown[] = [];
+      const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(8)]), "pt-BR", posted);
+      assert.equal(await main(POST, ctx), 1, ctx.logs.join("\n"));
+      assert.deepEqual(posted, [
+        {
+          state: "failure",
+          context: "apontiq/fechamento",
+          description: "outro PR aberto, #8, tem este mesmo commit · 4 pendentes · 3 decididos",
+          target_url: "https://github.com/acme/api/pull/7",
+        },
+      ]);
+      assert.match(ctx.out.join(""), /Status publicado em a1b2c3d: apontiq\/fechamento · failure · outro PR aberto, #8, tem este mesmo commit · /);
+      assert.match(ctx.logs.join("\n"), /^Outro PR aberto, #8, tem este mesmo commit de cabeça\. .*Feche o outro PR ou abra este de outra branch, e rode de novo\.$/m);
+    });
+  });
+
+  it("fails --dry-run the same way, and says so for every other PR", async () => {
+    await withCacheDir(async (dir) => {
+      const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(9), openOn(8)]));
+      assert.equal(await main([...POST, "--dry-run"], ctx), 1, ctx.logs.join("\n"));
+      assert.match(ctx.out.join(""), /\(--dry-run\) em a1b2c3d: apontiq\/fechamento · failure · outros PRs abertos, #8 e #9, têm este mesmo commit · 4 pendentes/);
+      assert.match(ctx.logs.join("\n"), /^Outros PRs abertos, #8 e #9, têm este mesmo commit de cabeça\. .*Feche os outros PRs/m);
+    });
+  });
+
+  it("does not count an open PR that only contains the commit, with its head further on (a stacked branch)", async () => {
+    await withCacheDir(async (dir) => {
+      const posted: unknown[] = [];
+      const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(9, STACKED_SHA)]), "pt-BR", posted);
+      assert.equal(await main(POST, ctx), 0, ctx.logs.join("\n"));
+      assert.equal((posted[0] as { state: string }).state, "success");
+      assert.doesNotMatch(ctx.out.join("") + ctx.logs.join("\n"), /#9/);
+    });
+  });
+
+  it("warns in the report without --post, and lists the other PRs in --json under the same schemaVersion", async () => {
+    await withCacheDir(async (dir) => {
+      const node = sharingHead(openPr(), [openOn(8)]);
+      const markdown = sameHeadContext(dir, node);
+      assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify"], markdown), 0, markdown.logs.join("\n"));
+      const lines = markdown.out.join("").split("\n");
+      assert.equal(
+        lines[4],
+        "_Outro PR aberto, #8, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este vir de outra branch._",
+      );
+
+      const json = sameHeadContext(dir, node);
+      assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--json"], json), 0, json.logs.join("\n"));
+      const report = JSON.parse(json.out.join(""));
+      assert.equal(report.schemaVersion, 2);
+      assert.deepEqual(report.pullRequest.sameHeadPullRequests, [8]);
+
+      const alone = sameHeadContext(dir, openPr());
+      assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--json"], alone), 0);
+      assert.deepEqual(JSON.parse(alone.out.join("")).pullRequest.sameHeadPullRequests, []);
+    });
+  });
+
+  it("warns on a PR without findings too, and only while the PR is open", async () => {
+    await withCacheDir(async (dir) => {
+      const empty = sameHeadContext(dir, sharingHead({ ...prNode(7, "2026-12-01T00:00:00Z"), state: "OPEN", mergedAt: null }, [openOn(8)]));
+      assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify"], empty), 0, empty.logs.join("\n"));
+      assert.match(empty.out.join(""), /\n_Outro PR aberto, #8, tem este mesmo commit de cabeça: .*\n\nNenhum achado neste PR\.\n/);
+
+      const merged = sameHeadContext(dir, sharingHead(prNode(7, "2026-12-01T00:00:00Z"), [openOn(8)]));
+      assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify"], merged), 0, merged.logs.join("\n"));
+      assert.doesNotMatch(merged.out.join(""), /#8/);
+    });
+  });
+
+  it("says it in English: description, report and failure", async () => {
+    await withCacheDir(async (dir) => {
+      const posted: unknown[] = [];
+      const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(8)]), "en", posted);
+      assert.equal(await main(POST, ctx), 1, ctx.logs.join("\n"));
+      assert.equal((posted[0] as { description: string }).description, "another open PR, #8, has this same commit · 4 pending · 3 decided");
+      assert.match(
+        ctx.out.join(""),
+        /\n_Another open PR, #8, has this same head commit: `apontiq\/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one comes from another branch\._\n/,
+      );
+      assert.match(ctx.logs.join("\n"), /^Another open PR, #8, has this same head commit\. .*Close the other PR or open this one from another branch, and run it again\.$/m);
+    });
+  });
+
+  it("builds the description with the other PRs first, before threads without a theme, in both languages", () => {
+    assert.deepEqual(commitStatusPayload({ gravePending: 0, pending: 0, decided: 0 }, "pt-BR", { sameHead: [8] }), {
+      state: "failure",
+      description: "outro PR aberto, #8, tem este mesmo commit · 0 pendentes · 0 decididos",
+    });
+    assert.equal(
+      commitStatusPayload({ gravePending: 1, pending: 2, decided: 0 }, "en", { sameHead: [8, 9, 10], unthemed: 1 }).description,
+      "other open PRs, #8, #9, and #10, have this same commit · 1 thread without a theme · 1 severe pending · 2 pending · 0 decided",
+    );
+    assert.equal(commitStatusPayload({ gravePending: 0, pending: 1, decided: 0 }, "pt-BR", { sameHead: [] }).state, "success");
+  });
+
+  it("keeps the cause first and the description within 140 characters with large numbers", () => {
+    const most = Number.MAX_SAFE_INTEGER;
+    for (const [language, cause] of [["en", "another open PR, #999999, has this same commit"], ["pt-BR", "outro PR aberto, #999999, tem este mesmo commit"]] as const) {
+      const { state, description } = commitStatusPayload({ gravePending: most, pending: most, decided: most }, language, { sameHead: [999999], unthemed: most });
+      assert.equal(state, "failure");
+      assert.ok(description.length <= 140, `${language}: ${description.length} characters`);
+      assert.ok(description.startsWith(`${cause} · `), description);
+    }
   });
 });
 

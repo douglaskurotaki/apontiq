@@ -5,7 +5,7 @@ import { severityMarker, type BotSeverity, type SeverityLevel } from "../domain/
 import type { FindingState } from "../domain/finding.ts";
 import type { Closure, PullRequestState, ReviewerKind } from "../domain/types.ts";
 import type { RunModeCommand } from "../report/run-mode.ts";
-import { formatTime } from "./format.ts";
+import { formatPullRequests, formatTime } from "./format.ts";
 import { plural } from "./plural.ts";
 import { THEME_DESCRIPTIONS_EN } from "./theme-descriptions.ts";
 
@@ -242,8 +242,18 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     unthemedFailure: (threads: number) =>
       `${threads === 1 ? "1 thread was" : `${threads} threads were`} left without a theme, so the status is failure: ` +
       `without a theme there is no knowing whether ${threads === 1 ? "it is" : "one is"} severe. Run it again to classify only what is missing.`,
+    sameHeadFailure: (prs: readonly number[]) =>
+      prs.length === 1
+        ? `Another open PR, ${formatPullRequests(prs, "en")}, has this same head commit. The commit status belongs to the commit, not to the PR, ` +
+          "so one PR's run would overwrite the other's: the status is failure. Close the other PR or open this one from another branch, and run it again."
+        : `Other open PRs, ${formatPullRequests(prs, "en")}, have this same head commit. The commit status belongs to the commit, not to the PR, ` +
+          "so one PR's run would overwrite another's: the status is failure. Close the other PRs or open this one from another branch, and run it again.",
     /** The parts of the commit status description, which GitHub cuts at 140 characters. */
     commitStatus: {
+      sameHead: (prs: readonly number[]) =>
+        prs.length === 1
+          ? `another open PR, ${formatPullRequests(prs, "en")}, has this same commit`
+          : `other open PRs, ${formatPullRequests(prs, "en")}, have this same commit`,
       unthemed: (threads: number) => plural(threads, "thread without a theme", "threads without a theme"),
       gravePending: (findings: number) => `${findings} severe pending`,
       pending: (findings: number) => `${findings} pending`,
@@ -253,6 +263,12 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
       title: (number: number, title: string) => `# Findings on PR #${number}: ${title}`,
       byline: (url: string, state: PullRequestState, author: string) => `${url} · ${PR_STATE_EN[state]} · by ${author}`,
       noFindings: "No findings on this PR.",
+      sameHead: (prs: readonly number[], context: string) =>
+        prs.length === 1
+          ? `_Another open PR, ${formatPullRequests(prs, "en")}, has this same head commit: \`${context}\` belongs to the commit, not to the PR, ` +
+            "so `--post` publishes failure until the other PR closes or this one comes from another branch._"
+          : `_Other open PRs, ${formatPullRequests(prs, "en")}, have this same head commit: \`${context}\` belongs to the commit, not to the PR, ` +
+            "so `--post` publishes failure until the other PRs close or this one comes from another branch._",
       /** `parts` are the pending, decided and duplicate counts, already joined. */
       counts: (findings: number, threads: number, parts: string) =>
         `${plural(findings, "finding", "findings")} in ${plural(threads, "thread", "threads")}: ${parts}`,
@@ -427,8 +443,9 @@ scan: only new threads call the classifier.
   --no-classify        only the mechanical closure and the cache, without calling the classifier
   --json               JSON output (stable format, schemaVersion 2)
   --post               publishes the apontiq/fechamento commit status on the PR's head
-                       (failure with a pending severe finding or a thread the classifier
-                       left without a theme, success otherwise); open PRs only
+                       (failure with a pending severe finding, a thread the classifier
+                       left without a theme or another open PR on the same head commit,
+                       success otherwise); open PRs only
   --dry-run            with --post, shows what would be published without publishing
 `,
     },
