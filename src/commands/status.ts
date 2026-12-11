@@ -81,7 +81,7 @@ export interface PostedStatus extends CommitStatusPayload {
  * PR on the same head commit fails it too: the status is the commit's, and
  * that PR's run would publish over this one. Those PRs are read again just
  * before the POST, not taken from the report: one may have opened or closed
- * while the threads were classified.
+ * while the threads were classified (ADR-0014).
  */
 export async function postClosureStatus(
   report: StatusReport,
