@@ -27,7 +27,7 @@ export interface StreamOptions {
 export type StreamCommand = (bin: string, args: string[], input: string, options: StreamOptions) => Promise<number | null>;
 
 export const streamCommand: StreamCommand = async (bin, args, input, options) => {
-  const command = options.realPath ? await realExecutablePath(bin, options.env, options.cwd) : bin;
+  const command = options.realPath ? await realExecutablePath(bin, options.env) : bin;
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { env: options.env, cwd: options.cwd, stdio: ["pipe", "inherit", "inherit"] });
     child.on("error", reject);
@@ -39,16 +39,16 @@ export const streamCommand: StreamCommand = async (bin, args, input, options) =>
 };
 
 /**
- * The real path of the first executable file named `bin` on the PATH of `env`, the
- * lookup spawn does. The bare name when there is none, so spawn fails with ENOENT.
+ * The real path of the first executable file named `bin` in the absolute entries of
+ * the PATH of `env`. The bare name when there is none, so spawn fails with ENOENT.
  * Windows keeps the bare name: spawn looks for `.exe` there, not this file.
  */
-export async function realExecutablePath(bin: string, env: NodeJS.ProcessEnv, cwd: string): Promise<string> {
+export async function realExecutablePath(bin: string, env: NodeJS.ProcessEnv): Promise<string> {
   if (process.platform === "win32") return bin;
   for (const dir of (env.PATH ?? "").split(delimiter)) {
-    if (dir === "") continue;
+    if (!isAbsolute(dir)) continue;
     try {
-      const real = await realpath(resolve(cwd, dir, bin));
+      const real = await realpath(join(dir, bin));
       if (!(await stat(real)).isFile()) continue;
       await access(real, constants.X_OK);
       return real;
@@ -57,6 +57,16 @@ export async function realExecutablePath(bin: string, env: NodeJS.ProcessEnv, cw
     }
   }
   return bin;
+}
+
+/**
+ * The empty and relative entries of a PATH. spawn resolves them from the agent's
+ * cwd, the repository root, so they would run a binary the PR put in the tree.
+ * Windows searches the cwd anyway and often ends PATH with `;`, so it is not checked.
+ */
+export function relativePathEntries(path: string | undefined): string[] {
+  if (process.platform === "win32" || path === undefined) return [];
+  return path.split(delimiter).filter((entry) => !isAbsolute(entry));
 }
 
 /** Whether `root` is the home folder or a folder above it, by real paths. */
@@ -126,6 +136,8 @@ export async function runAgent(options: RunAgentOptions, deps: RunAgentDeps): Pr
   const invocation = INVOCATIONS[options.agent];
   // Only the allowlist, whatever the classifier's auth: the agent runs on the subscription (ADR-0010), and codex's commands read its environment (ADR-0013).
   const env = agentEnv(deps.env, options.agent);
+  const relativeEntries = relativePathEntries(env.PATH);
+  if (relativeEntries.length > 0) throw new Error(messagesFor(deps.language).run.relativePath(options.agent, relativeEntries));
   try {
     return (await deps.spawn(invocation.bin, invocation.args, options.brief, { env, cwd: options.root, realPath: invocation.realPath })) ?? 1;
   } catch (error) {

@@ -176,6 +176,22 @@ describe("runAgent", () => {
     assert.doesNotMatch(args, /dangerously|bypass|danger-full-access|allowedTools|allowed-tools|Bash|WebFetch|WebSearch|network_access=true|enabled=true|:root|"~/);
   });
 
+  it("refuses, before spawning either agent, a PATH with an empty or relative entry, which would run a binary from the working tree", async () => {
+    const { spawn, calls } = recorder();
+    for (const PATH of ["/usr/bin::/bin", ".:/usr/bin", "/usr/bin:", ":/usr/bin", "node_modules/.bin:/usr/bin"]) {
+      for (const agent of ["claude", "codex"] as const) {
+        await assert.rejects(runAgent({ agent, brief: "x", root: "/r" }, { spawn, env: { PATH }, language: "pt-BR" }), /O PATH tem uma entrada vazia ou relativa \(.+\)\. O --run inicia o agente a partir da raiz do repositório/, `${agent} ${PATH}`);
+      }
+    }
+    assert.equal(calls.length, 0);
+    await assert.rejects(runAgent({ agent: "codex", brief: "x", root: "/r" }, { spawn, env: { PATH: ".:/usr/bin" }, language: "en" }), {
+      message:
+        'PATH has an empty or relative entry ("."). --run starts the agent from the repository root, where that entry would run a `codex` the PR put in the working tree. Fix your PATH, removing empty entries (`::`, or a `:` at either end) and relative ones such as `.`, and run it again.',
+    });
+    await runAgent({ agent: "codex", brief: "x", root: "/r" }, { spawn, env: { PATH: "/usr/bin:/bin" }, language: "pt-BR" });
+    assert.equal(calls.length, 1);
+  });
+
   it("returns the agent's exit code", async () => {
     assert.equal(await runAgent({ agent: "claude", brief: "x", root: "/r" }, { spawn: recorder(3).spawn, env: {}, language: "pt-BR" }), 3);
     assert.equal(await runAgent({ agent: "claude", brief: "x", root: "/r" }, { spawn: recorder(null).spawn, env: {}, language: "pt-BR" }), 1, "killed by a signal");
@@ -212,14 +228,16 @@ describe("holdsHome", () => {
 describe("realExecutablePath", () => {
   async function withPath(fn: (dir: string) => Promise<void>): Promise<void> {
     const dir = await realpath(await mkdtemp(join(tmpdir(), "apontiq-bin-")));
+    const cwd = process.cwd();
     try {
       await fn(dir);
     } finally {
+      process.chdir(cwd);
       await rm(dir, { recursive: true, force: true });
     }
   }
 
-  it("follows the symlink on the PATH to the binary, skipping what is not an executable file", async () => {
+  it("follows the symlink on the PATH to the binary, skipping relative entries and what is not an executable file", async () => {
     await withPath(async (dir) => {
       await mkdir(join(dir, "cask", "bin"), { recursive: true });
       await mkdir(join(dir, "a", "codex"), { recursive: true });
@@ -228,16 +246,19 @@ describe("realExecutablePath", () => {
       await writeFile(join(dir, "b", "codex"), "not executable\n");
       await writeFile(join(dir, "cask", "bin", "codex"), "#!/bin/sh\n", { mode: 0o755 });
       await symlink(join(dir, "cask", "bin", "codex"), join(dir, "c", "codex"));
-      const PATH = [join(dir, "a"), join(dir, "b"), join(dir, "c")].join(":");
+      await mkdir(join(dir, "c-relativo"));
+      await writeFile(join(dir, "c-relativo", "codex"), "#!/bin/sh\n", { mode: 0o755 });
+      process.chdir(dir);
+      const PATH = ["c-relativo", join(dir, "a"), join(dir, "b"), join(dir, "c")].join(":");
 
-      assert.equal(await realExecutablePath("codex", { PATH }, "/"), join(dir, "cask", "bin", "codex"));
+      assert.equal(await realExecutablePath("codex", { PATH }), join(dir, "cask", "bin", "codex"));
     });
   });
 
   it("gives back the bare name when it is not on the PATH, so spawning it says what to install", async () => {
     await withPath(async (dir) => {
-      assert.equal(await realExecutablePath("codex", { PATH: dir }, "/"), "codex");
-      assert.equal(await realExecutablePath("codex", {}, "/"), "codex");
+      assert.equal(await realExecutablePath("codex", { PATH: dir }), "codex");
+      assert.equal(await realExecutablePath("codex", {}), "codex");
     });
   });
 });

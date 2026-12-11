@@ -36,6 +36,8 @@ Os dois agentes recebem a árvore de trabalho inteira, então o `--run` para ant
 apontiq: A raiz do repositório, /Users/ana, é a sua home ou a contém. O --run entrega ao agente a árvore de trabalho inteira, que incluiria o ~/.npmrc, o ~/.ssh e as suas outras credenciais. Rode-o a partir de um repositório numa pasta própria.
 ```
 
+O `--run` também para quando o seu `PATH` tem uma entrada vazia ou relativa, como `.` ou um `:` no começo ou no fim: o agente começa na raiz do repositório, onde essa entrada rodaria um `claude` ou `codex` que o PR pôs na árvore.
+
 Depois que o agente sai, o Apontiq compara o antes e o depois: o `git status`, a configuração local do git, os arquivos ignorados pelo git dentro de `.github/`, `.husky/`, `.claude/` e `.codex/` (como o `.claude/settings.local.json`) e os hooks do git (`.git/hooks/`, ou a pasta do `core.hooksPath`), inclusive um hook que só ganhou permissão de execução. Se o agente mexeu em algo que roda código ou muda permissões no seu próximo commit, push ou install (`.git/`, `.github/`, `.husky/`, `.claude/`, `.codex/`, `package.json` ou um lockfile), ele avisa antes dos próximos passos:
 
 ```text
