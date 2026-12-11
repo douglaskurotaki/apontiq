@@ -8,6 +8,10 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 - Página da GitHub Action: workflow para repositório público. O job só roda em PR de uma branch do próprio repositório e nos eventos de quem tem acesso (dono, membro, colaborador ou app instalado), com o `concurrency` dentro do job. Assim, o comentário de uma conta de fora não roda a classificação cobrada na chave do time nem cancela a execução em andamento. O exemplo de repositório privado não muda.
 
+### Mudado
+
+- O que vai ao modelo: além do comentário de abertura e das 3 respostas mais recentes de cada thread, o classificador recebe a resposta de pessoa mais recente quando nenhuma das 3 é de pessoa, antes delas e com a mesma limpeza do texto. Assim, a decisão de uma pessoa seguida de três respostas de bots (um resumo, um agradecimento, um aviso de CI) chega aos dois vereditos: o Placar dos revisores e o `status` a leem. O envio cresce no máximo uma resposta, de até 500 caracteres, por thread. No primeiro `scan` ou `status` depois de atualizar, só as threads em que isso muda o envio são classificadas de novo, uma vez; com `--no-classify`, o placar decide essas threads pelas flags.
+
 ### Corrigido
 
 - `scan` sem classificador (`--no-classify` ou lote que falhou): a thread em que uma pessoa respondeu sem citar SHA não aparece mais como ignorada. No Fechamento e no Placar dos revisores, a coluna Ignorado se divide em "Sem resposta" e "Com resposta, sem veredito", e resposta de bot não conta como resposta. Uma linha no topo do relatório diz que, sem classificador, o Corrigido só conta o SHA citado pelo autor. No `--json`, cada contagem de fechamento ganha `repliedWithoutVerdict`; os estados não mudam.
