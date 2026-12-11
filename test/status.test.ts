@@ -510,7 +510,8 @@ const openOn = (number: number, headRefOid = SHA): HeadPullRequestNode => ({ num
 
 /** `node` with the PRs GitHub lists next to its head commit. */
 function sharingHead(node: PullRequestNode, others: HeadPullRequestNode[]): PullRequestNode {
-  return { ...node, headCommit: { nodes: [{ commit: { associatedPullRequests: { nodes: [openOn(node.number), ...others] } } }] }, headRef: null };
+  const list = { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [openOn(node.number), ...others] };
+  return { ...node, headCommit: { nodes: [{ commit: { id: "C_HEAD", associatedPullRequests: list } }] }, headRef: null };
 }
 
 describe("status with another open PR on the same head commit", () => {

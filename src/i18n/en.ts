@@ -106,6 +106,7 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     threadsStopped: (number: number) => `GitHub stopped returning the threads of PR #${number}.`,
     commentsStopped: (thread: string) => `GitHub stopped returning the comments of thread ${thread}.`,
     commitsStopped: (number: number) => `GitHub stopped returning the commits of PR #${number}.`,
+    headPullRequestsStopped: (number: number) => `GitHub stopped returning the PRs on the head commit of PR #${number}.`,
   },
   /** `tool` is the command line (`claude -p`, `codex exec`); `detail` and `line` are its own output, as it came. */
   classifier: {

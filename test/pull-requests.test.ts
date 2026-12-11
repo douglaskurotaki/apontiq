@@ -5,6 +5,7 @@ import { runStatus } from "../src/commands/status.ts";
 import { findingShortId } from "../src/domain/finding.ts";
 import { createGraphQL, type GraphQL } from "../src/github/graphql.ts";
 import {
+  HEAD_PULL_REQUESTS_QUERY,
   MERGED_PRS_QUERY,
   PULL_REQUEST_COMMITS_QUERY,
   PULL_REQUEST_QUERY,
@@ -14,6 +15,7 @@ import {
   type HeadPullRequestNode,
   type PullRequestNode,
 } from "../src/github/pull-requests.ts";
+import { errorText } from "../src/i18n/localized-error.ts";
 import { createCache } from "../src/store/cache.ts";
 import { prNode, threadNode } from "./fixtures.ts";
 
@@ -212,15 +214,21 @@ describe("other open PRs on the head commit", () => {
     ...extra,
   });
 
-  /** Open PR #7 on NEW_SHA, with what GitHub lists next to its head commit and next to its head branch. */
-  function onHead(byCommit: HeadPullRequestNode[], byRef: HeadPullRequestNode[] = []): GraphQL {
-    const node: PullRequestNode = {
+  const lastPage = (nodes: HeadPullRequestNode[]) => ({ pageInfo: page(false, null), nodes });
+
+  /** Open PR #7 on NEW_SHA, with what GitHub lists next to its head commit (C_HEAD) and its head branch (R_HEAD). */
+  function headNode(byCommit: HeadPullRequestNode[], byRef: HeadPullRequestNode[] = []): PullRequestNode {
+    return {
       ...prNode(7, "2026-12-01T00:00:00Z"),
       state: "OPEN",
       mergedAt: null,
-      headCommit: { nodes: [{ commit: { associatedPullRequests: { nodes: byCommit } } }] },
-      headRef: { associatedPullRequests: { nodes: byRef } },
+      headCommit: { nodes: [{ commit: { id: "C_HEAD", associatedPullRequests: lastPage(byCommit) } }] },
+      headRef: { id: "R_HEAD", associatedPullRequests: lastPage(byRef) },
     };
+  }
+
+  function onHead(byCommit: HeadPullRequestNode[], byRef: HeadPullRequestNode[] = []): GraphQL {
+    const node = headNode(byCommit, byRef);
     return (async () => ({ repository: { pullRequest: node } })) as GraphQL;
   }
 
@@ -247,7 +255,7 @@ describe("other open PRs on the head commit", () => {
 
   it("asks for them in the PR's own query, at no extra call, and leaves the scan's query as it was", async () => {
     assert.match(PULL_REQUEST_QUERY, /headCommit: commits\(last: 1\)/);
-    assert.match(PULL_REQUEST_QUERY, /headRef \{ associatedPullRequests\(states: OPEN/);
+    assert.match(PULL_REQUEST_QUERY, /headRef \{ id associatedPullRequests\(states: OPEN/);
     assert.doesNotMatch(MERGED_PRS_QUERY, /associatedPullRequests/);
     const calls: string[] = [];
     await fetchPullRequest((async (query: string) => {
@@ -255,5 +263,36 @@ describe("other open PRs on the head commit", () => {
       return { repository: { pullRequest: { ...prNode(7, "2026-12-01T00:00:00Z"), state: "OPEN", mergedAt: null } } };
     }) as GraphQL, REPO, 7);
     assert.deepEqual(calls, [PULL_REQUEST_QUERY]);
+  });
+
+  it("reads every page of both lists before saying which other PRs share the commit", async () => {
+    const node = headNode([listed(7, NEW_SHA), listed(9, STACKED_SHA)], []);
+    node.headCommit!.nodes[0]!.commit.associatedPullRequests.pageInfo = page(true, "c-1");
+    node.headRef!.associatedPullRequests.pageInfo = page(true, "r-1");
+    const pages: Record<string, { pageInfo: ReturnType<typeof page>; nodes: HeadPullRequestNode[] }> = {
+      "C_HEAD c-1": { pageInfo: page(true, "c-2"), nodes: [listed(10, STACKED_SHA)] },
+      "C_HEAD c-2": lastPage([listed(200, NEW_SHA)]),
+      "R_HEAD r-1": lastPage([listed(201, NEW_SHA)]),
+    };
+    const asked: string[] = [];
+    const graphql = (async (query: string, variables: Record<string, unknown>) => {
+      if (query === PULL_REQUEST_QUERY) return { repository: { pullRequest: node } };
+      assert.equal(query, HEAD_PULL_REQUESTS_QUERY);
+      const key = `${variables.id} ${variables.cursor}`;
+      asked.push(key);
+      return { node: { associatedPullRequests: pages[key] } };
+    }) as GraphQL;
+    const pr = await fetchPullRequest(graphql, REPO, 7);
+    assert.deepEqual(pr.sameHeadPullRequests, [200, 201]);
+    assert.deepEqual(asked.sort(), ["C_HEAD c-1", "C_HEAD c-2", "R_HEAD r-1"]);
+  });
+
+  it("fails, instead of finding no other PR, when GitHub stops returning a list halfway", async () => {
+    const node = headNode([listed(7, NEW_SHA)]);
+    node.headCommit!.nodes[0]!.commit.associatedPullRequests.pageInfo = page(true, "c-1");
+    const graphql = (async (query: string) => (query === PULL_REQUEST_QUERY ? { repository: { pullRequest: node } } : { node: null })) as GraphQL;
+    const error = await fetchPullRequest(graphql, REPO, 7).then(() => assert.fail("expected a rejection"), (reason: unknown) => reason);
+    assert.equal(errorText(error, "pt-BR"), "O GitHub parou de devolver os PRs do commit de cabeça do PR #7.");
+    assert.equal(errorText(error, "en"), "GitHub stopped returning the PRs on the head commit of PR #7.");
   });
 });

@@ -92,6 +92,7 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     threadsStopped: (number) => `O GitHub parou de devolver as threads do PR #${number}.`,
     commentsStopped: (thread) => `O GitHub parou de devolver os comentários da thread ${thread}.`,
     commitsStopped: (number) => `O GitHub parou de devolver os commits do PR #${number}.`,
+    headPullRequestsStopped: (number) => `O GitHub parou de devolver os PRs do commit de cabeça do PR #${number}.`,
   },
   classifier: {
     classifying: (threads, batches, classifier) => `Classificando ${threads} threads em ${batches} lote(s) com ${classifier}…`,

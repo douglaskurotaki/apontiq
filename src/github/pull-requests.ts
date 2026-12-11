@@ -61,7 +61,7 @@ query($owner: String!, $name: String!, $cursor: String, $pageSize: Int!, $orderF
   }
 }`;
 
-const HEAD_PULL_REQUEST_FIELDS = "number state headRefOid baseRepository { nameWithOwner }";
+const HEAD_PULL_REQUESTS_PAGE = "pageInfo { hasNextPage endCursor } nodes { number state headRefOid baseRepository { nameWithOwner } }";
 
 /**
  * The PRs that may share the head commit, and so the commit status. The
@@ -73,14 +73,23 @@ const HEAD_PULL_REQUEST_FIELDS = "number state headRefOid baseRepository { nameW
  */
 const SAME_HEAD_FIELDS = `
   headCommit: commits(last: 1) {
-    nodes { commit { associatedPullRequests(first: 100) { nodes { ${HEAD_PULL_REQUEST_FIELDS} } } } }
+    nodes { commit { id associatedPullRequests(first: 100) { ${HEAD_PULL_REQUESTS_PAGE} } } }
   }
-  headRef { associatedPullRequests(states: OPEN, first: 100) { nodes { ${HEAD_PULL_REQUEST_FIELDS} } } }`;
+  headRef { id associatedPullRequests(states: OPEN, first: 100) { ${HEAD_PULL_REQUESTS_PAGE} } }`;
 
 export const PULL_REQUEST_QUERY = `
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) { ${PULL_REQUEST_FIELDS} ${SAME_HEAD_FIELDS} }
+  }
+}`;
+
+/** The next page of either list of SAME_HEAD_FIELDS, by the node id of the commit or of the head branch. */
+export const HEAD_PULL_REQUESTS_QUERY = `
+query($id: ID!, $cursor: String!) {
+  node(id: $id) {
+    ... on Commit { associatedPullRequests(first: 100, after: $cursor) { ${HEAD_PULL_REQUESTS_PAGE} } }
+    ... on Ref { associatedPullRequests(states: OPEN, first: 100, after: $cursor) { ${HEAD_PULL_REQUESTS_PAGE} } }
   }
 }`;
 
@@ -173,6 +182,17 @@ export interface HeadPullRequestNode {
   baseRepository: { nameWithOwner: string } | null;
 }
 
+interface HeadPullRequests {
+  pageInfo: ForwardPage;
+  nodes: HeadPullRequestNode[];
+}
+
+/** The head commit or the head branch, with the first page of its PRs. */
+interface HeadPullRequestsOwner {
+  id: string;
+  associatedPullRequests: HeadPullRequests;
+}
+
 export interface PullRequestNode {
   number: number;
   title: string;
@@ -188,9 +208,9 @@ export interface PullRequestNode {
   commits: { pageInfo: BackwardPage; nodes: CommitNode[] };
   reviewThreads: { pageInfo: ForwardPage; nodes: ThreadNode[] };
   /** Only in PULL_REQUEST_QUERY (SAME_HEAD_FIELDS). */
-  headCommit?: { nodes: Array<{ commit: { associatedPullRequests: { nodes: HeadPullRequestNode[] } } }> };
+  headCommit?: { nodes: Array<{ commit: HeadPullRequestsOwner }> };
   /** null once the head branch is gone. */
-  headRef?: { associatedPullRequests: { nodes: HeadPullRequestNode[] } } | null;
+  headRef?: HeadPullRequestsOwner | null;
 }
 
 interface MergedPrsPage {
@@ -373,19 +393,37 @@ export async function fetchPullRequest(graphql: GraphQL, repo: RepoRef, number: 
   const node = await completePullRequest(graphql, repo, data.repository.pullRequest).catch((error: unknown) => {
     throw translateNotFound(error, repo, number);
   });
-  return { ...toPullRequest(node), sameHeadPullRequests: sameHeadPullRequests(node, repo) };
+  const owners = [...(node.headCommit?.nodes.map((entry) => entry.commit) ?? []), node.headRef];
+  const sameHead = await sameHeadPullRequests(graphql, owners, { repo, number, sha: node.headRefOid });
+  return { ...toPullRequest(node), sameHeadPullRequests: sameHead };
 }
 
-/** Numbers of the other open PRs of `repo` whose head is this PR's head commit, in order. */
-function sameHeadPullRequests(node: PullRequestNode, repo: RepoRef): number[] {
-  const slug = formatRepo(repo).toLowerCase();
-  const head = node.headRefOid.toLowerCase();
-  const listed = [
-    ...(node.headCommit?.nodes.flatMap((entry) => entry.commit.associatedPullRequests.nodes) ?? []),
-    ...(node.headRef?.associatedPullRequests.nodes ?? []),
-  ];
+/** Every PR of the list, page by page. A list GitHub stops returning fails the command: a cut list would pass for no other PR. */
+async function allHeadPullRequests(graphql: GraphQL, owner: HeadPullRequestsOwner, number: number): Promise<HeadPullRequestNode[]> {
+  const nodes = [...owner.associatedPullRequests.nodes];
+  let page = owner.associatedPullRequests.pageInfo;
+  while (page.hasNextPage) {
+    const data = await graphql<{ node: { associatedPullRequests?: HeadPullRequests } | null }>(HEAD_PULL_REQUESTS_QUERY, { id: owner.id, cursor: page.endCursor });
+    const next = data.node?.associatedPullRequests;
+    if (!next) throw new LocalizedError((messages) => messages.github.headPullRequestsStopped(number));
+    nodes.push(...next.nodes);
+    page = next.pageInfo;
+  }
+  return nodes;
+}
+
+/** Numbers of the other open PRs of `repo` whose head is `sha`, in order, from the lists of the head commit and branch. */
+async function sameHeadPullRequests(
+  graphql: GraphQL,
+  owners: ReadonlyArray<HeadPullRequestsOwner | null | undefined>,
+  target: { repo: RepoRef; number: number; sha: string },
+): Promise<number[]> {
+  const slug = formatRepo(target.repo).toLowerCase();
+  const head = target.sha.toLowerCase();
+  const listed: HeadPullRequestNode[] = [];
+  for (const owner of owners) if (owner) listed.push(...(await allHeadPullRequests(graphql, owner, target.number)));
   const numbers = listed
-    .filter((pr) => pr.number !== node.number && pr.state === "OPEN" && pr.headRefOid.toLowerCase() === head)
+    .filter((pr) => pr.number !== target.number && pr.state === "OPEN" && pr.headRefOid.toLowerCase() === head)
     .filter((pr) => pr.baseRepository?.nameWithOwner.toLowerCase() === slug)
     .map((pr) => pr.number);
   return [...new Set(numbers)].sort((a, b) => a - b);
