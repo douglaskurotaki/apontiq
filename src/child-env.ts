@@ -65,15 +65,16 @@ const SUBSCRIPTION_TOKENS: Record<ModelCli, string> = { claude: "CLAUDE_CODE_OAU
 /**
  * The environment for a classifier: a copy of `env` without the GitHub tokens and
  * without the API credentials of both CLIs, except those of `keep`, the provider
- * the user put in `api-key` mode, which loses its subscription token. Unless that
+ * the user put in `api-key` mode, which loses its subscription token. Names match in
+ * any case, as Windows reads `gh_token` as GH_TOKEN. Unless that
  * provider is claude, `anthropicConfigDir` becomes Claude Code's profiles folder.
  * The `--run` agent gets `agentEnv`.
  */
 export function childEnv(env: NodeJS.ProcessEnv, keep?: ModelCli, anthropicConfigDir?: string): NodeJS.ProcessEnv {
   const copy = { ...env };
   const credentials = (Object.keys(API_CREDENTIALS) as ModelCli[]).filter((cli) => cli !== keep).flatMap((cli) => API_CREDENTIALS[cli]);
-  for (const key of [...GITHUB_TOKENS, ...credentials]) delete copy[key];
-  if (keep) delete copy[SUBSCRIPTION_TOKENS[keep]];
+  const drop = new Set([...GITHUB_TOKENS, ...credentials, ...(keep ? [SUBSCRIPTION_TOKENS[keep]] : [])]);
+  for (const key of Object.keys(copy)) if (drop.has(key.toUpperCase())) delete copy[key];
   if (keep !== "claude" && anthropicConfigDir !== undefined) copy.ANTHROPIC_CONFIG_DIR = anthropicConfigDir;
   return copy;
 }

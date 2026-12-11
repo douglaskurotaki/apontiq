@@ -276,6 +276,25 @@ describe("claude-code classifier", () => {
     assert.equal(env.CLAUDE_CODE_OAUTH_TOKEN, "oauth-assinatura");
   });
 
+  it("drops the tokens and credentials in any case, since Windows reads `gh_token` as GH_TOKEN", async () => {
+    const calls: NodeJS.ProcessEnv[] = [];
+    const run: RunCommand = async (_bin, _args, _input, options) => {
+      calls.push(options.env);
+      return { code: 0, stdout: okOutput, stderr: "" };
+    };
+    const env = { Claude_Code_Oauth_Token: "oauth-assinatura", gh_token: "ghp-a", anthropic_api_key: "sk-ant", ANTHROPIC_PROFILE: "ci" };
+    await createClaudeCodeClassifier({ model: "haiku", run, env, auth: "api-key" }).classify(batch());
+    await createClaudeCodeClassifier({ model: "haiku", run, env }).classify(batch());
+    const [apiKey, subscription] = calls;
+
+    assert.equal(apiKey!.Claude_Code_Oauth_Token, undefined, "a profile would lose to the subscription token");
+    assert.equal(apiKey!.gh_token, undefined);
+    assert.equal(apiKey!.anthropic_api_key, "sk-ant");
+    assert.equal(subscription!.Claude_Code_Oauth_Token, "oauth-assinatura");
+    assert.equal(subscription!.gh_token, undefined);
+    assert.equal(subscription!.anthropic_api_key, undefined);
+  });
+
   it("hands Claude Code an empty profiles folder made for each call on the subscription, removed after it even when the call fails", async () => {
     const seen: { dir: string | undefined; entries: string[] | undefined }[] = [];
     const record = (env: NodeJS.ProcessEnv) => {
