@@ -310,9 +310,10 @@ describe("realExecutablePath", () => {
       await writeFile(join(dir, "real", "agent"), '#!/bin/sh\nprintf real > "$1"\n', { mode: 0o755 });
       await writeFile(join(dir, "agent"), '#!/bin/sh\nprintf lexical > "$1"\n', { mode: 0o755 });
       const env = { PATH: `${join(dir, "link")}/..:/usr/bin:/bin` };
+      await mkdir(join(dir, "repo"));
 
       assert.equal(await realExecutablePath("agent", env), join(dir, "real", "agent"));
-      assert.equal(await streamCommand("agent", [join(dir, "native.txt")], "", { env, cwd: dir }), 0);
+      assert.equal(await streamCommand("agent", [join(dir, "native.txt")], "", { env, cwd: join(dir, "repo") }), 0);
       assert.equal(await readFile(join(dir, "native.txt"), "utf8"), "real");
     });
   });
@@ -334,11 +335,41 @@ describe("streamCommand", () => {
       await writeFile(join(dir, "real", "agent"), '#!/bin/sh\nprintf "%s" "$0" > "$1"\n', { mode: 0o755 });
       await symlink(join(dir, "real", "agent"), join(dir, "bin", "agent"));
       const env = { PATH: `${join(dir, "bin")}:/usr/bin:/bin` };
+      const cwd = join(dir, "repo");
+      await mkdir(cwd);
 
-      assert.equal(await streamCommand("agent", [join(dir, "real.txt")], "", { env, cwd: dir, realPath: true }), 0);
+      assert.equal(await streamCommand("agent", [join(dir, "real.txt")], "", { env, cwd, realPath: true }), 0);
       assert.equal(await readFile(join(dir, "real.txt"), "utf8"), join(dir, "real", "agent"));
-      assert.equal(await streamCommand("agent", [join(dir, "link.txt")], "", { env, cwd: dir }), 0);
+      assert.equal(await streamCommand("agent", [join(dir, "link.txt")], "", { env, cwd }), 0);
       assert.equal(await readFile(join(dir, "link.txt"), "utf8"), join(dir, "bin", "agent"));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("never runs an agent from a PATH entry that is the working tree or inside it, by real path, and the agent's PATH loses those entries", async () => {
+    const dir = await realpath(await mkdtemp(join(tmpdir(), "apontiq-tree-")));
+    try {
+      const repo = join(dir, "repo");
+      const bin = join(repo, "node_modules", ".bin");
+      // Prints which agent ran and the PATH it got.
+      const agent = (name: string) => `#!/bin/sh\nprintf '%s\\n%s' ${name} "$PATH" > "$1"\n`;
+      await mkdir(bin, { recursive: true });
+      await mkdir(join(dir, "bin"));
+      await writeFile(join(bin, "agent"), agent("planted"), { mode: 0o755 });
+      await writeFile(join(repo, "agent"), agent("planted"), { mode: 0o755 });
+      await writeFile(join(dir, "bin", "agent"), agent("real"), { mode: 0o755 });
+      await symlink(bin, join(dir, "alias"));
+      // What `npm run` adds, the root itself, a symlink into the tree and a `..` back into it.
+      const PATH = [bin, repo, join(dir, "alias"), `${bin}/../../../repo`, join(dir, "bin"), "/usr/bin", "/bin"].join(":");
+
+      for (const realPath of [false, true]) {
+        const out = join(dir, `out-${realPath}.txt`);
+        assert.equal(await streamCommand("agent", [out], "", { env: { PATH }, cwd: repo, realPath }), 0);
+        assert.equal(await readFile(out, "utf8"), `real\n${join(dir, "bin")}:/usr/bin:/bin`, `realPath: ${realPath}`);
+      }
+      // An empty PATH would make spawn search the working tree.
+      await assert.rejects(streamCommand("agent", [join(dir, "x")], "", { env: { PATH: bin }, cwd: repo }), { code: "ENOENT" });
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -380,7 +411,7 @@ describe("streamCommand on Windows", () => {
       looked.push(path);
       return files.includes(path);
     };
-    return { stream: createStreamCommand({ platform: "win32", spawn, isFile }), spawned, looked };
+    return { stream: createStreamCommand({ platform: "win32", spawn, isFile, realpath: async (path) => path }), spawned, looked };
   }
 
   it("runs the claude.cmd of an absolute PATH entry by its full path, never the one the PR put in the repository root", async () => {
@@ -406,6 +437,18 @@ describe("streamCommand on Windows", () => {
     assert.deepEqual(looked, [`${NPM}\\claude.com`, `${NPM}\\claude.exe`, `${NPM}\\claude.bat`, `${NPM}\\claude.cmd`], "the root and the relative entry are never searched");
     assert.equal(call!.options.env!.Path, `${NPM};C:\\WINDOWS\\system32`, "the npm shim looks `node` up on this PATH, from the repository root");
     assert.equal(call!.options.env!.NoDefaultCurrentDirectoryInExePath, "1", "cmd.exe would look in the current folder first");
+  });
+
+  it("never looks for the agent in a PATH entry that is the repository root or inside it, in any case, and drops those entries from the agent's PATH", async () => {
+    const { stream, spawned, looked } = windows([`${ROOT}\\node_modules\\.bin\\claude.cmd`, `${ROOT}\\claude.exe`, `${NPM}\\claude.cmd`]);
+    const TOOLS = String.raw`C:\work\api-tools`;
+    const env = { ...SYSTEM, Path: [String.raw`c:\WORK\api\node_modules\.bin`, ROOT, `"${ROOT}\\"`, String.raw`C:\work\api\..\api`, TOOLS, NPM].join(";") };
+    await runAgent({ agent: "claude", brief: "x", root: ROOT }, { spawn: stream, env, language: "pt-BR", platform: "win32" });
+
+    assert.match(spawned[0]!.args[3]!, /^""C:\\Users\\ana\\AppData\\Roaming\\npm\\claude\.cmd" /);
+    const candidates = (dir: string) => [".com", ".exe", ".bat", ".cmd"].map((extension) => `${dir}\\claude${extension}`);
+    assert.deepEqual(looked, [...candidates(TOOLS), ...candidates(NPM)]);
+    assert.equal(spawned[0]!.options.env!.Path, `${TOOLS};${NPM}`);
   });
 
   it("passes the codex arguments through cmd.exe quoted, with no character cmd.exe would act on", async () => {

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { homedir } from "node:os";
 import { access, open, readdir, readlink, realpath, stat } from "node:fs/promises";
-import { delimiter, isAbsolute, join, relative, resolve, sep, win32 } from "node:path";
+import { delimiter, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
 import { agentEnv, withEmptyProfilesDir } from "../child-env.ts";
 import { WORKTREE_SENSITIVE_DIRS, isSensitivePath, porcelainPaths } from "../domain/sensitive-paths.ts";
 import type { Git } from "../git.ts";
@@ -23,7 +23,10 @@ export interface StreamOptions {
   realPath?: boolean;
 }
 
-/** Spawns a process with `input` on stdin and its stdout/stderr on the terminal; resolves to the exit code. */
+/**
+ * Spawns a process from `cwd`, never one found in a PATH entry inside `cwd`, with `input`
+ * on stdin and its stdout/stderr on the terminal; resolves to the exit code.
+ */
 export type StreamCommand = (bin: string, args: string[], input: string, options: StreamOptions) => Promise<number | null>;
 
 /** What `createStreamCommand` takes from the machine. */
@@ -32,14 +35,18 @@ export interface SpawnDeps {
   spawn: (file: string, args: readonly string[], options: SpawnOptions) => ChildProcess;
   /** Whether `path` is an existing file; looked up on Windows only. */
   isFile: (path: string) => Promise<boolean>;
+  realpath: (path: string) => Promise<string>;
 }
 
 export function createStreamCommand(deps: SpawnDeps): StreamCommand {
   return async (bin, args, input, options) => {
+    const env = await withoutTreeEntries(options.env, options.cwd, deps);
+    // An empty PATH would make spawn search the cwd.
+    if (deps.platform !== "win32" && env.PATH === "") throw notFound(bin);
     const command: Command =
       deps.platform === "win32"
-        ? await windowsCommand(bin, args, options.env, deps.isFile)
-        : { file: options.realPath ? await realExecutablePath(bin, options.env) : bin, args, env: options.env };
+        ? await windowsCommand(bin, args, env, deps.isFile)
+        : { file: options.realPath ? await realExecutablePath(bin, env) : bin, args, env };
     return new Promise((resolve, reject) => {
       const child = deps.spawn(command.file, command.args, {
         env: command.env,
@@ -60,7 +67,43 @@ export const streamCommand: StreamCommand = createStreamCommand({
   platform: process.platform,
   spawn: nodeSpawn,
   isFile: async (path) => (await stat(path).catch(() => undefined))?.isFile() ?? false,
+  realpath,
 });
+
+/**
+ * `env` without the PATH entries that are `root` or inside it, by lexical and real path
+ * and, on Windows, in any case. An absolute entry can point into the working tree, such
+ * as the `node_modules/.bin` that `npm run` adds, and the PR decides what is there.
+ */
+async function withoutTreeEntries(env: NodeJS.ProcessEnv, root: string, deps: SpawnDeps): Promise<NodeJS.ProcessEnv> {
+  const windows = deps.platform === "win32";
+  const paths = windows ? win32 : posix;
+  const key = windows ? envKey(env, "PATH") : "PATH";
+  const value = key === undefined ? undefined : env[key];
+  if (key === undefined || value === undefined) return env;
+  const forms = async (path: string) => {
+    const full = paths.resolve(root, path);
+    return [full, await deps.realpath(full).catch(() => full)];
+  };
+  const roots = await forms(root);
+  const separator = windows ? ";" : ":";
+  const kept: string[] = [];
+  for (const entry of value.split(separator)) {
+    const entryForms = await forms(windows ? unquote(entry) : entry);
+    if (!entryForms.some((form) => roots.some((dir) => within(paths, dir, form)))) kept.push(entry);
+  }
+  return { ...env, [key]: kept.join(separator) };
+}
+
+/** Whether `path` is `dir` or inside it; win32 compares in any case. */
+function within(paths: typeof posix, dir: string, path: string): boolean {
+  const inside = paths.relative(dir, path);
+  return inside === "" || (inside !== ".." && !inside.startsWith(`..${paths.sep}`) && !paths.isAbsolute(inside));
+}
+
+function notFound(bin: string): Error {
+  return Object.assign(new Error(`spawn ${bin} ENOENT`), { code: "ENOENT" });
+}
 
 interface Command {
   file: string;
@@ -77,7 +120,8 @@ const WINDOWS_EXTENSIONS = [".com", ".exe", ".bat", ".cmd"];
  * How Windows starts `bin` from the repository root. spawn and cmd.exe look for a bare
  * name in the current folder before the PATH, so a `claude.exe` or `claude.cmd` the PR
  * put in the root would run. Here `bin` is looked up only in the fully qualified entries
- * of PATH, with the PATHEXT extensions above, and started by that path. A `.cmd` or
+ * of PATH that `withoutTreeEntries` kept, with the PATHEXT extensions above, and started
+ * by that path. A `.cmd` or
  * `.bat`, as npm installs the agents, runs through cmd.exe: spawn refuses it with
  * EINVAL. The PATH of the child keeps only those entries, and
  * NoDefaultCurrentDirectoryInExePath keeps cmd.exe and the agent's own lookups, such as
@@ -101,7 +145,7 @@ async function windowsCommand(bin: string, args: readonly string[], env: NodeJS.
       return { file: comspec(env), args: ["/d", "/s", "/c", `"${line}"`], env: childEnv, verbatim: true };
     }
   }
-  throw Object.assign(new Error(`spawn ${bin} ENOENT`), { code: "ENOENT" });
+  throw notFound(bin);
 }
 
 /** The key spawn reads for `name` on Windows: the first, in sort order, that matches in any case. */
