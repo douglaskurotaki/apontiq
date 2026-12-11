@@ -13,9 +13,10 @@ export interface CommitStatusPayload {
 
 /**
  * Same counts as the `status` header (`countFindings`): a duplicate group is one finding.
- * Two causes fail the status whatever the counts, and lead the description so
- * the 140-char cut never drops them: another open PR on the same head commit
- * (`sameHead`), whose run would publish over this one, and `unthemed` threads
+ * Three causes fail the status whatever the counts, and lead the description
+ * so the 140-char cut never drops them: the other PRs on the head commit could
+ * not be read (`sameHeadUnchecked`); another open PR has that commit
+ * (`sameHead`), and its run would publish over this one; `unthemed` threads
  * (the classifier ran but left them without a theme), whose graves are unknown.
  * The other PRs' numbers come after both causes and take only the room the
  * counts leave: whole numbers, then how many did not fit.
@@ -23,12 +24,13 @@ export interface CommitStatusPayload {
 export function commitStatusPayload(
   counts: Pick<FindingCounts, "gravePending" | "pending" | "decided">,
   language: Language,
-  options: { unthemed?: number; sameHead?: readonly number[] } = {},
+  options: { unthemed?: number; sameHead?: readonly number[]; sameHeadUnchecked?: boolean } = {},
 ): CommitStatusPayload {
   const t = messagesFor(language).status.commitStatus;
   const unthemed = options.unthemed ?? 0;
   const sameHead = options.sameHead ?? [];
   const causes: string[] = [];
+  if (options.sameHeadUnchecked) causes.push(t.sameHeadUnchecked);
   if (sameHead.length > 0) causes.push(t.sameHead(sameHead.length));
   if (unthemed > 0) causes.push(t.unthemed(unthemed));
   const tally: string[] = [];
@@ -38,7 +40,7 @@ export function commitStatusPayload(
   const room = MAX_DESCRIPTION - [...causes, ...tally].join(SEPARATOR).length - SEPARATOR.length;
   const list = fitPullRequests(sameHead, room, t.sameHeadList);
   return {
-    state: counts.gravePending > 0 || unthemed > 0 || sameHead.length > 0 ? "failure" : "success",
+    state: counts.gravePending > 0 || unthemed > 0 || sameHead.length > 0 || options.sameHeadUnchecked ? "failure" : "success",
     description: [...causes, ...(list === null ? [] : [list]), ...tally].join(SEPARATOR).slice(0, MAX_DESCRIPTION),
   };
 }

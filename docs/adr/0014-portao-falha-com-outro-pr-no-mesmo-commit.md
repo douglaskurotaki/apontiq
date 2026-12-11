@@ -12,7 +12,10 @@ Como os PRs são encontrados:
   - junto com o PR, na mesma query, para o relatório e o `--json`;
   - de novo logo antes do POST, numa chamada a mais (1 ponto de rate limit), e é essa leitura que decide o estado, a descrição e o código de saída. Assim conta o PR que abriu ou fechou enquanto as threads eram classificadas.
 - **Pelo SHA que recebe o status:** a segunda leitura busca o commit pelo SHA, não pela cabeça atual do PR, que um push durante a execução pode ter mudado.
-- **Todas as páginas:** as duas listas são lidas até o fim. Se o GitHub para de devolver uma lista no meio, o comando falha sem publicar, porque a lista cortada passaria por "nenhum outro PR".
+- **Todas as páginas:** as duas listas são lidas até o fim, e uma lista cortada nunca passa por "nenhum outro PR".
+- **Leitura que falha:**
+  - Na releitura antes do POST, a falha (inclusive uma lista que o GitHub para de devolver no meio) não impede a publicação: o status sai `failure` com essa causa no começo da descrição, e o comando sai com código 1. Sem publicar, um `success` anterior continuaria no SHA.
+  - Na primeira leitura, junto com o PR, a falha para o comando antes de classificar, como qualquer falha ao ler o PR.
 
 O que fica de fora:
 - **A corrida entre PRs diferentes não fecha.** Entre a segunda leitura e o POST sobra uma janela curta. Se o outro PR abre e publica `failure` nesse intervalo, este PR ainda publica por cima. Fechar essa janela pediria coordenar as publicações por SHA, e não há onde:
@@ -21,6 +24,7 @@ O que fica de fora:
   - o `concurrency` do workflow agrupa por PR.
 
   A próxima execução de qualquer um dos dois PRs corrige o estado.
+- **Status antigo quando nada sai.** Se a leitura do PR falha, ou se o próprio POST falha, o status anterior continua no SHA até a próxima execução.
 - **A volta também espera uma execução.** Fechar o outro PR não dispara o workflow deste, então o `failure` fica até o próximo push, review ou comentário de revisão, ou até a execução ser refeita.
 - **Branches irmãs com o commit já na branch padrão.** Duas branches diferentes podem apontar para um SHA que já está na branch padrão (duas branches de release no mesmo commit, por exemplo). Aí a lista do commit traz só o PR mergeado, e a da branch só os PRs da própria branch, então o PR da outra branch não aparece. Para cobrir esse caso, cada `status` teria de listar todos os PRs abertos do repositório.
 - **PR de fork.** Lida do repositório base, a lista do commit só traz os PRs cuja branch de cabeça mora nele. Um PR de fork com o mesmo SHA não aparece, e a Action não publica o status num PR de fork.

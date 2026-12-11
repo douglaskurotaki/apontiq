@@ -10,7 +10,7 @@ import type { Classification } from "../src/domain/types.ts";
 import type { GraphQL } from "../src/github/graphql.ts";
 import { createRest, type Rest } from "../src/github/rest.ts";
 import { commitStatusPayload } from "../src/report/commit-status.ts";
-import { SAME_HEAD_QUERY, type HeadPullRequestNode, type PullRequestNode } from "../src/github/pull-requests.ts";
+import { PULL_REQUEST_QUERY, SAME_HEAD_QUERY, type HeadPullRequestNode, type PullRequestNode } from "../src/github/pull-requests.ts";
 import { messagesFor, type Language } from "../src/i18n/language.ts";
 import { main } from "../src/main.ts";
 import { renderStatusMarkdown } from "../src/report/status-markdown.ts";
@@ -621,6 +621,42 @@ describe("status with another open PR on the same head commit", () => {
       const closed = await run(sharingHead(openPr(), [openOn(8)]), []);
       assert.equal(closed.code, 0, closed.ctx.logs.join("\n"));
       assert.deepEqual(closed.posted[0], { state: "success", context: "apontiq/fechamento", description: "4 pendentes · 3 decididos", target_url: "https://github.com/acme/api/pull/7" });
+    });
+  });
+
+  it("publishes failure, and exits with 1, when the other PRs cannot be read again before posting", async () => {
+    await withCacheDir(async (dir) => {
+      const run = async (language: Language, atPost: (query: string) => unknown) => {
+        const posted: unknown[] = [];
+        const ctx = sameHeadContext(dir, openPr(), language, posted);
+        ctx.graphql = async () =>
+          (async (query: string) => (query === PULL_REQUEST_QUERY ? { repository: { pullRequest: openPr() } } : atPost(query))) as GraphQL;
+        return { code: await main(POST, ctx), posted: posted as Array<{ state: string; description: string }>, logs: ctx.logs.join("\n") };
+      };
+
+      const refused = await run("pt-BR", () => Promise.reject(new Error("GitHub respondeu 502")));
+      assert.equal(refused.code, 1);
+      assert.deepEqual(refused.posted.map(({ state, description }) => [state, description]), [["failure", "não deu para conferir os outros PRs com este commit · 4 pendentes · 3 decididos"]]);
+      assert.match(refused.logs, /^Não deu para conferir os outros PRs abertos com este commit de cabeça \(GitHub respondeu 502\), então o status é failure\. Rode de novo\.$/m);
+
+      const list = (hasNextPage: boolean) => ({ pageInfo: { hasNextPage, endCursor: hasNextPage ? "c-1" : null }, nodes: [openOn(7)] });
+      const cut = await run("en", (query) =>
+        query === SAME_HEAD_QUERY ? { repository: { object: { id: "C_HEAD", associatedPullRequests: list(true) }, pullRequest: { headRef: null } } } : { node: null },
+      );
+      assert.equal(cut.code, 1);
+      assert.deepEqual(cut.posted.map(({ state, description }) => [state, description]), [["failure", "could not check the other PRs with this commit · 4 pending · 3 decided"]]);
+      assert.match(cut.logs, /^Could not check the other open PRs with this head commit \(GitHub stopped returning the PRs on the head commit of PR #7\.\), so the status is failure\. Run it again\.$/m);
+    });
+  });
+
+  it("still ends with the POST's own error when that fails too", async () => {
+    await withCacheDir(async (dir) => {
+      const ctx = sameHeadContext(dir, openPr());
+      ctx.graphql = async () =>
+        (async (query: string) => (query === PULL_REQUEST_QUERY ? { repository: { pullRequest: openPr() } } : Promise.reject(new Error("GitHub respondeu 502")))) as GraphQL;
+      ctx.rest = async () => (async () => Promise.reject(new Error("GitHub respondeu 403"))) as Rest;
+      assert.equal(await main(POST, ctx), 1);
+      assert.equal(ctx.logs.at(-1), "apontiq: GitHub respondeu 403");
     });
   });
 

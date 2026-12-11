@@ -226,7 +226,10 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
           "e a execução de um PR sobrescreveria a do outro: o status é failure. Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo."
         : `Outros PRs abertos, ${formatPullRequests(prs, "pt-BR")}, têm este mesmo commit de cabeça. O commit status é do commit, não do PR, ` +
           "e a execução de um PR sobrescreveria a de outro: o status é failure. Feche os outros PRs ou faça este apontar para um commit de cabeça diferente, e rode de novo.",
+    sameHeadUncheckedFailure: (error) =>
+      `Não deu para conferir os outros PRs abertos com este commit de cabeça (${error}), então o status é failure. Rode de novo.`,
     commitStatus: {
+      sameHeadUnchecked: "não deu para conferir os outros PRs com este commit",
       sameHead: (prs) => (prs === 1 ? "outro PR aberto tem este mesmo commit" : `${prs} outros PRs abertos têm este mesmo commit`),
       sameHeadList: (shown, hidden) =>
         `${shown.length + hidden === 1 ? "PR" : "PRs"} ${shown.map((number) => `#${number}`).join(", ")}${hidden > 0 ? ` +${hidden}` : ""}`,

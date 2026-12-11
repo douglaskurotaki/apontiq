@@ -8,6 +8,7 @@ import { fetchPullRequest, fetchSameHeadPullRequests } from "../github/pull-requ
 import { formatRepo, parseRepoSlug } from "../github/repo.ts";
 import type { Rest } from "../github/rest.ts";
 import { messagesFor, type Language } from "../i18n/language.ts";
+import { errorText } from "../i18n/localized-error.ts";
 import { commitStatusPayload, STATUS_CONTEXT, type CommitStatusPayload } from "../report/commit-status.ts";
 import { renderStatusMarkdown } from "../report/status-markdown.ts";
 import { buildStatusReport, type StatusReport } from "../report/status.ts";
@@ -70,6 +71,8 @@ export interface PostedStatus extends CommitStatusPayload {
   unthemed: number;
   /** Other open PRs on the same head commit, read right before posting; any of them makes the status `failure`. */
   sameHead: number[];
+  /** Why those PRs could not be read, in the language of the run; then the status is `failure` too. */
+  sameHeadError: string | null;
 }
 
 /**
@@ -90,11 +93,19 @@ export async function postClosureStatus(
 ): Promise<PostedStatus> {
   const unthemed = options.classifierRan ? report.summary.threads - report.summary.classified : 0;
   const { headSha: sha, url, number } = report.pullRequest;
-  const sameHead = await fetchSameHeadPullRequests(deps.graphql, parseRepoSlug(report.repo), number, sha);
-  const { state, description } = commitStatusPayload(report.summary, options.language, { unthemed, sameHead });
+  let sameHead: number[] = [];
+  let sameHeadError: string | null = null;
+  try {
+    sameHead = await fetchSameHeadPullRequests(deps.graphql, parseRepoSlug(report.repo), number, sha);
+  } catch (error) {
+    // Not publishing would leave an earlier success on this SHA in place.
+    sameHeadError = errorText(error, options.language);
+  }
+  const sameHeadUnchecked = sameHeadError !== null;
+  const { state, description } = commitStatusPayload(report.summary, options.language, { unthemed, sameHead, sameHeadUnchecked });
   const body = { state, context: STATUS_CONTEXT, description, target_url: url };
   if (!options.dryRun) await deps.rest("POST", `/repos/${report.repo}/statuses/${sha}`, body);
-  return { ...body, sha, posted: !options.dryRun, unthemed, sameHead };
+  return { ...body, sha, posted: !options.dryRun, unthemed, sameHead, sameHeadError };
 }
 
 function describePosted(posted: PostedStatus, language: Language): string {
@@ -158,9 +169,10 @@ export const statusCommand: Command = {
       // stdout carries the JSON report with --json, so the confirmation goes to stderr then.
       if (values.json) context.log(describePosted(posted, context.language));
       else context.stdout(`\n${describePosted(posted, context.language)}\n`);
+      if (posted.sameHeadError !== null) context.log(t.sameHeadUncheckedFailure(posted.sameHeadError));
       if (posted.sameHead.length > 0) context.log(t.sameHeadFailure(posted.sameHead));
       if (posted.unthemed > 0) context.log(t.unthemedFailure(posted.unthemed));
-      if (posted.sameHead.length > 0 || posted.unthemed > 0) return 1;
+      if (posted.sameHeadError !== null || posted.sameHead.length > 0 || posted.unthemed > 0) return 1;
     }
   },
 };

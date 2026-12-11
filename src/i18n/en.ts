@@ -249,8 +249,12 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
           "so one PR's run would overwrite the other's: the status is failure. Close the other PR or make this one point to a different head commit, and run it again."
         : `Other open PRs, ${formatPullRequests(prs, "en")}, have this same head commit. The commit status belongs to the commit, not to the PR, ` +
           "so one PR's run would overwrite another's: the status is failure. Close the other PRs or make this one point to a different head commit, and run it again.",
+    /** `error` is why GitHub did not return the PRs, already in the language of the run. */
+    sameHeadUncheckedFailure: (error: string) =>
+      `Could not check the other open PRs with this head commit (${error}), so the status is failure. Run it again.`,
     /** The parts of the commit status description, which GitHub cuts at 140 characters. */
     commitStatus: {
+      sameHeadUnchecked: "could not check the other PRs with this commit",
       sameHead: (prs: number) => (prs === 1 ? "another open PR has this same commit" : `${prs} other open PRs have this same commit`),
       /** `shown` are whole PR numbers; `hidden` counts the ones the 140 characters left out. */
       sameHeadList: (shown: readonly number[], hidden: number) =>
