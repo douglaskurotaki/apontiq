@@ -620,11 +620,23 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
         `${plural(prs, "PR tinha", "PRs tinham")} mais threads, comentários ou commits do que o scan lê ` +
         "(100 threads, 20 comentários por thread e os 100 últimos commits por PR): os números desses PRs podem estar incompletos. " +
         "Para um PR só, `apontiq status` lê tudo.",
+      withoutClassifier: (unclassified, threads) => {
+        const lead = unclassified === threads ? "**Sem classificador:** o Corrigido" : `**${unclassified} de ${threads} threads sem classificação:** nelas, o Corrigido`;
+        return (
+          `${lead} só conta a resposta em que o autor do PR ou de um commit cita o SHA de um commit do PR. ` +
+          "As outras respostas ficam sem veredito: sem o classificador, o relatório não sabe se foram correção ou recusa."
+        );
+      },
     },
     closure: {
       heading: "Fechamento",
       intro: "Estado de cada achado no merge. **Ignorado**: nenhuma resposta com decisão, thread não resolvida e código intocado.",
-      unclassified: (threads) => `${threads} threads sem classificação: nas que têm resposta sem SHA, o estado vem só das flags resolvida/desatualizada.`,
+      introWithoutVerdict:
+        "Estado de cada achado no merge. **Sem resposta**: nenhuma resposta de pessoa com decisão, thread não resolvida e código intocado. " +
+        "**Com resposta, sem veredito**: uma pessoa respondeu sem citar SHA, a thread não foi resolvida e o código ficou intocado, " +
+        "mas falta o veredito do classificador para dizer se foi correção ou recusa. As duas colunas somam o estado `ignorado`.",
+      noReply: "Sem resposta",
+      repliedWithoutVerdict: "Com resposta, sem veredito",
       noThreads: "Nenhuma thread de review nos PRs desta janela: não há temas para mostrar. Aumente `--since` ou `--max-prs`.",
     },
     graveIgnored: {

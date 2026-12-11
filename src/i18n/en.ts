@@ -653,12 +653,25 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
         `${plural(prs, "PR had", "PRs had")} more threads, comments or commits than the scan reads ` +
         "(100 threads, 20 comments per thread and the last 100 commits per PR): the numbers of those PRs may be incomplete. " +
         "For a single PR, `apontiq status` reads everything.",
+      /** Shown above the closure whenever some thread has no verdict. */
+      withoutClassifier: (unclassified: number, threads: number) => {
+        const lead = unclassified === threads ? "**Without a classifier:** Fixed" : `**${unclassified} of ${threads} threads without a classification:** in them, Fixed`;
+        return (
+          `${lead} counts only a reply in which the author of the PR or of a commit cites the SHA of a PR commit. ` +
+          "The other replies have no verdict: without the classifier, the report cannot tell a fix from a refusal."
+        );
+      },
     },
     closure: {
       heading: "Closure",
       intro: "State of each finding at merge. **Ignored**: no reply with a decision, thread not resolved and code untouched.",
-      unclassified: (threads: number) =>
-        `${plural(threads, "thread", "threads")} without a classification: where a reply has no SHA, the state comes only from the resolved/outdated flags.`,
+      /** `intro` when some thread has no verdict and the Ignored column splits in two. */
+      introWithoutVerdict:
+        "State of each finding at merge. **No reply**: no reply from a person with a decision, thread not resolved and code untouched. " +
+        "**Replied, no verdict**: a person replied without citing a SHA, the thread was not resolved and the code was left untouched, " +
+        "but there is no classifier verdict to tell a fix from a refusal. The two columns add up to the `ignorado` state.",
+      noReply: "No reply",
+      repliedWithoutVerdict: "Replied, no verdict",
       noThreads: "No review threads in this window's PRs: there are no themes to show. Widen `--since` or `--max-prs`.",
     },
     graveIgnored: {

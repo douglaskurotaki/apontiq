@@ -167,8 +167,12 @@ describe("reviewer scorecard", () => {
     assert.deepEqual(bare.reviewerScorecard.map((row) => row.classified), [0, 0, 0, 0]);
     const table = section(renderMarkdown(bare, "pt-BR"));
     assert.doesNotMatch(table, /Tema grave|Graves ignorados/);
-    assert.match(table, /\| Revisor \| Achados \| PRs \| Corrigido \| Recusado \| Resolvido, linha alterada \| Resolvido, sem mudança \| Alterado sem registro \| Ignorado \| Mudou o código \|\n/);
-    assert.match(table, /\| `coderabbitai\[bot\]` \| 4 \| 2 \| 0% \| 0% \| 25% \| 25% \| 0% \| 50% \| 25% \|\n/);
+    assert.match(
+      table,
+      /\| Revisor \| Achados \| PRs \| Corrigido \| Recusado \| Resolvido, linha alterada \| Resolvido, sem mudança \| Alterado sem registro \| Sem resposta \| Com resposta, sem veredito \| Mudou o código \|\n/,
+    );
+    assert.match(table, /\| `coderabbitai\[bot\]` \| 4 \| 2 \| 0% \| 0% \| 25% \| 25% \| 0% \| 50% \| 0% \| 25% \|\n/);
+    assert.match(table, /\| Colegas \| 2 \| 2 \| 0% \| 0% \| 0% \| 0% \| 50% \| 0% \| 50% \| 50% \|\n/);
     assert.match(table, /fatia em tema grave e a de graves ignorados dependem do classificador/);
   });
 

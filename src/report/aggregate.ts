@@ -1,4 +1,4 @@
-import { closureOf, hasBotAndPersonReplies, reviewerKind, withoutBotReplies } from "../domain/closure.ts";
+import { closureOf, hasBotAndPersonReplies, hasPersonReplies, reviewerKind, withoutBotReplies } from "../domain/closure.ts";
 import { measurePreflight, type MeasuredRun, type PreflightMeasure } from "../domain/preflight-measure.ts";
 import { pathPriors, type PathPrior } from "../domain/priors.ts";
 import { isGrave } from "../domain/taxonomy.ts";
@@ -19,6 +19,10 @@ export interface FindingRow {
   closure: Closure;
   /** `closure` as only people's replies decide it: what the Placar dos revisores counts. */
   closureWithoutBotReplies: Closure;
+  /** `closure` is `ignorado`, but a person replied and the thread has no verdict to tell a fix from a refusal. */
+  repliedWithoutVerdict: boolean;
+  /** The same for `closureWithoutBotReplies`, which reads the verdict over people's replies. */
+  repliedWithoutPeopleVerdict: boolean;
   /** null while the thread has no classification. */
   theme: string | null;
   newLabel: string | null;
@@ -34,6 +38,9 @@ export function toRows(prs: readonly PullRequest[], classifications: ReadonlyMap
       // Only where bots and people both replied can the two verdicts differ. A cache
       // entry from before `peopleVerdict` lacks it there, and the closure goes without a verdict.
       const peopleVerdict = hasBotAndPersonReplies(thread, pr.author) ? classification?.peopleVerdict : classification?.verdict;
+      const closure = closureOf(thread, pr, classification?.verdict);
+      const closureWithoutBotReplies = closureOf(withoutBotReplies(thread, pr.author), pr, peopleVerdict);
+      const personReplied = hasPersonReplies(thread, pr.author);
       rows.push({
         pr: pr.number,
         prUrl: pr.url,
@@ -42,8 +49,10 @@ export function toRows(prs: readonly PullRequest[], classifications: ReadonlyMap
         kind: reviewerKind(opening, pr.author),
         reviewer: opening.author,
         outdated: thread.isOutdated,
-        closure: closureOf(thread, pr, classification?.verdict),
-        closureWithoutBotReplies: closureOf(withoutBotReplies(thread, pr.author), pr, peopleVerdict),
+        closure,
+        closureWithoutBotReplies,
+        repliedWithoutVerdict: closure === "ignorado" && personReplied && classification?.verdict === undefined,
+        repliedWithoutPeopleVerdict: closureWithoutBotReplies === "ignorado" && personReplied && peopleVerdict === undefined,
         theme: classification?.theme ?? null,
         newLabel: classification?.newLabel ?? null,
       });
@@ -52,7 +61,11 @@ export function toRows(prs: readonly PullRequest[], classifications: ReadonlyMap
   return rows;
 }
 
-export type ClosureCounts = Record<Closure, number> & { total: number };
+export type ClosureCounts = Record<Closure, number> & {
+  total: number;
+  /** Of `ignorado`: a person replied, but the thread has no verdict to tell a fix from a refusal. */
+  repliedWithoutVerdict: number;
+};
 
 export interface ThemeStat {
   theme: string;
@@ -106,10 +119,26 @@ export interface ScanReport {
   teamRules?: TeamRulesSection;
 }
 
-function countClosures(rows: readonly FindingRow[], closureOfRow: (row: FindingRow) => Closure = (row) => row.closure): ClosureCounts {
+/** How a count reads each row: over every reply, or over people's replies alone. */
+interface ClosureView {
+  closure: (row: FindingRow) => Closure;
+  repliedWithoutVerdict: (row: FindingRow) => boolean;
+}
+
+const ALL_REPLIES: ClosureView = { closure: (row) => row.closure, repliedWithoutVerdict: (row) => row.repliedWithoutVerdict };
+const PEOPLE_REPLIES: ClosureView = {
+  closure: (row) => row.closureWithoutBotReplies,
+  repliedWithoutVerdict: (row) => row.repliedWithoutPeopleVerdict,
+};
+
+function countClosures(rows: readonly FindingRow[], view: ClosureView = ALL_REPLIES): ClosureCounts {
   const counts = { total: rows.length } as ClosureCounts;
   for (const closure of CLOSURES) counts[closure] = 0;
-  for (const row of rows) counts[closureOfRow(row)] += 1;
+  counts.repliedWithoutVerdict = 0;
+  for (const row of rows) {
+    counts[view.closure(row)] += 1;
+    if (view.repliedWithoutVerdict(row)) counts.repliedWithoutVerdict += 1;
+  }
   return counts;
 }
 
@@ -131,7 +160,7 @@ function reviewerScorecard(rows: readonly FindingRow[], grave: (theme: string) =
   }
 
   const scores = [...groups.values()].map(({ reviewer, kind, rows: own }): ReviewerScore => {
-    const closure = countClosures(own, (row) => row.closureWithoutBotReplies);
+    const closure = countClosures(own, PEOPLE_REPLIES);
     const resolved = own.filter((row) => row.closureWithoutBotReplies === "resolvido_sem_registro");
     const resolvedChangedLine = resolved.filter((row) => row.outdated).length;
     const classified = own.filter((row) => row.theme !== null);
