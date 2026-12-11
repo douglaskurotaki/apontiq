@@ -18,6 +18,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 ### Corrigido
 
 - `scan` sem classificador (`--no-classify` ou lote que falhou): a thread em que uma pessoa respondeu sem citar SHA não aparece mais como ignorada. No Fechamento e no Placar dos revisores, a coluna Ignorado se divide em "Sem resposta" e "Com resposta, sem veredito", e resposta de bot não conta como resposta. Uma linha no topo do relatório diz que, sem classificador, o Corrigido só conta o SHA citado pelo autor. No `--json`, cada contagem de fechamento ganha `repliedWithoutVerdict`; os estados não mudam.
+- `status --post`: outro PR aberto do repositório com o mesmo commit de cabeça não sobrescreve mais o `apontiq/fechamento`. O commit status é do commit, então a execução de um PR sem achados deixava verde outro PR com um achado grave pendente. Agora o status sai `failure` com o outro PR no começo da descrição ("outro PR aberto, #57, tem este mesmo commit"), e o comando sai com código 1, também na GitHub Action. Sem `--post`, o relatório avisa abaixo do link do PR. Um PR que só contém o commit, com mais commits por cima (uma branch empilhada), não conta. No `--json`, o `pullRequest` ganha `sameHeadPullRequests`, e a `schemaVersion` continua 2.
 
 ## [0.2.0] - 2026-12-10
 
