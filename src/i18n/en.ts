@@ -252,8 +252,8 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     commitStatus: {
       sameHead: (prs: readonly number[]) =>
         prs.length === 1
-          ? `another open PR, ${formatPullRequests(prs, "en")}, has this same commit`
-          : `other open PRs, ${formatPullRequests(prs, "en")}, have this same commit`,
+          ? `another open PR has this same commit: ${formatPullRequests(prs, "en")}`
+          : `other open PRs have this same commit: ${formatPullRequests(prs, "en")}`,
       unthemed: (threads: number) => plural(threads, "thread without a theme", "threads without a theme"),
       gravePending: (findings: number) => `${findings} severe pending`,
       pending: (findings: number) => `${findings} pending`,

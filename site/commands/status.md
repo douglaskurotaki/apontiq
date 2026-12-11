@@ -136,7 +136,7 @@ https://github.com/acme/api/pull/42 · open · by ana
 
 _Another open PR, #57, has this same head commit: `apontiq/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one has a different head commit._
 …
-Status published on a1b2c3d: apontiq/fechamento · failure · another open PR, #57, has this same commit · 4 pending · 3 decided
+Status published on a1b2c3d: apontiq/fechamento · failure · another open PR has this same commit: #57 · 4 pending · 3 decided
 Another open PR, #57, has this same head commit. The commit status belongs to the commit, not to the PR, so one PR's run would overwrite the other's: the status is failure. Close the other PR or make this one point to a different head commit, and run it again.
 ```
 

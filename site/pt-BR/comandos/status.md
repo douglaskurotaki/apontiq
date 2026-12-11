@@ -134,7 +134,7 @@ https://github.com/acme/api/pull/42 · aberto · de ana
 
 _Outro PR aberto, #57, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._
 …
-Status publicado em a1b2c3d: apontiq/fechamento · failure · outro PR aberto, #57, tem este mesmo commit · 4 pendentes · 3 decididos
+Status publicado em a1b2c3d: apontiq/fechamento · failure · outro PR aberto tem este mesmo commit: #57 · 4 pendentes · 3 decididos
 Outro PR aberto, #57, tem este mesmo commit de cabeça. O commit status é do commit, não do PR, e a execução de um PR sobrescreveria a do outro: o status é failure. Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo.
 ```
 

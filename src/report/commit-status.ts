@@ -16,6 +16,8 @@ export interface CommitStatusPayload {
  * the 140-char cut never drops them: another open PR on the same head commit
  * (`sameHead`), whose run would publish over this one, and `unthemed` threads
  * (the classifier ran but left them without a theme), whose graves are unknown.
+ * The `sameHead` part says the cause before the PR numbers, so a long list is
+ * what the cut takes.
  */
 export function commitStatusPayload(
   counts: Pick<FindingCounts, "gravePending" | "pending" | "decided">,

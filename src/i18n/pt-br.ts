@@ -228,8 +228,8 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     commitStatus: {
       sameHead: (prs) =>
         prs.length === 1
-          ? `outro PR aberto, ${formatPullRequests(prs, "pt-BR")}, tem este mesmo commit`
-          : `outros PRs abertos, ${formatPullRequests(prs, "pt-BR")}, têm este mesmo commit`,
+          ? `outro PR aberto tem este mesmo commit: ${formatPullRequests(prs, "pt-BR")}`
+          : `outros PRs abertos têm este mesmo commit: ${formatPullRequests(prs, "pt-BR")}`,
       unthemed: (threads) => plural(threads, "thread sem tema", "threads sem tema"),
       gravePending: (findings) => plural(findings, "grave pendente", "graves pendentes"),
       pending: (findings) => plural(findings, "pendente", "pendentes"),

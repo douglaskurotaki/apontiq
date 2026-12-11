@@ -542,11 +542,11 @@ describe("status with another open PR on the same head commit", () => {
         {
           state: "failure",
           context: "apontiq/fechamento",
-          description: "outro PR aberto, #8, tem este mesmo commit · 4 pendentes · 3 decididos",
+          description: "outro PR aberto tem este mesmo commit: #8 · 4 pendentes · 3 decididos",
           target_url: "https://github.com/acme/api/pull/7",
         },
       ]);
-      assert.match(ctx.out.join(""), /Status publicado em a1b2c3d: apontiq\/fechamento · failure · outro PR aberto, #8, tem este mesmo commit · /);
+      assert.match(ctx.out.join(""), /Status publicado em a1b2c3d: apontiq\/fechamento · failure · outro PR aberto tem este mesmo commit: #8 · /);
       assert.match(ctx.logs.join("\n"), /^Outro PR aberto, #8, tem este mesmo commit de cabeça\. .*Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo\.$/m);
     });
   });
@@ -555,7 +555,7 @@ describe("status with another open PR on the same head commit", () => {
     await withCacheDir(async (dir) => {
       const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(9), openOn(8)]));
       assert.equal(await main([...POST, "--dry-run"], ctx), 1, ctx.logs.join("\n"));
-      assert.match(ctx.out.join(""), /\(--dry-run\) em a1b2c3d: apontiq\/fechamento · failure · outros PRs abertos, #8 e #9, têm este mesmo commit · 4 pendentes/);
+      assert.match(ctx.out.join(""), /\(--dry-run\) em a1b2c3d: apontiq\/fechamento · failure · outros PRs abertos têm este mesmo commit: #8 e #9 · 4 pendentes/);
       assert.match(ctx.logs.join("\n"), /^Outros PRs abertos, #8 e #9, têm este mesmo commit de cabeça\. .*Feche os outros PRs ou faça este apontar para um commit de cabeça diferente/m);
     });
   });
@@ -610,7 +610,7 @@ describe("status with another open PR on the same head commit", () => {
       const posted: unknown[] = [];
       const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(8)]), "en", posted);
       assert.equal(await main(POST, ctx), 1, ctx.logs.join("\n"));
-      assert.equal((posted[0] as { description: string }).description, "another open PR, #8, has this same commit · 4 pending · 3 decided");
+      assert.equal((posted[0] as { description: string }).description, "another open PR has this same commit: #8 · 4 pending · 3 decided");
       assert.match(
         ctx.out.join(""),
         /\n_Another open PR, #8, has this same head commit: `apontiq\/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one has a different head commit\._\n/,
@@ -622,22 +622,32 @@ describe("status with another open PR on the same head commit", () => {
   it("builds the description with the other PRs first, before threads without a theme, in both languages", () => {
     assert.deepEqual(commitStatusPayload({ gravePending: 0, pending: 0, decided: 0 }, "pt-BR", { sameHead: [8] }), {
       state: "failure",
-      description: "outro PR aberto, #8, tem este mesmo commit · 0 pendentes · 0 decididos",
+      description: "outro PR aberto tem este mesmo commit: #8 · 0 pendentes · 0 decididos",
     });
     assert.equal(
       commitStatusPayload({ gravePending: 1, pending: 2, decided: 0 }, "en", { sameHead: [8, 9, 10], unthemed: 1 }).description,
-      "other open PRs, #8, #9, and #10, have this same commit · 1 thread without a theme · 1 severe pending · 2 pending · 0 decided",
+      "other open PRs have this same commit: #8, #9, and #10 · 1 thread without a theme · 1 severe pending · 2 pending · 0 decided",
     );
     assert.equal(commitStatusPayload({ gravePending: 0, pending: 1, decided: 0 }, "pt-BR", { sameHead: [] }).state, "success");
   });
 
   it("keeps the cause first and the description within 140 characters with large numbers", () => {
     const most = Number.MAX_SAFE_INTEGER;
-    for (const [language, cause] of [["en", "another open PR, #999999, has this same commit"], ["pt-BR", "outro PR aberto, #999999, tem este mesmo commit"]] as const) {
+    for (const [language, cause] of [["en", "another open PR has this same commit: #999999"], ["pt-BR", "outro PR aberto tem este mesmo commit: #999999"]] as const) {
       const { state, description } = commitStatusPayload({ gravePending: most, pending: most, decided: most }, language, { sameHead: [999999], unthemed: most });
       assert.equal(state, "failure");
       assert.ok(description.length <= 140, `${language}: ${description.length} characters`);
       assert.ok(description.startsWith(`${cause} · `), description);
+    }
+  });
+
+  it("says the cause before the PR numbers, so many six-digit PRs only lose numbers to the 140-character cut", () => {
+    const prs = Array.from({ length: 20 }, (_, index) => 100001 + index);
+    for (const [language, cause] of [["en", "other open PRs have this same commit: "], ["pt-BR", "outros PRs abertos têm este mesmo commit: "]] as const) {
+      const { state, description } = commitStatusPayload({ gravePending: 0, pending: 1, decided: 1 }, language, { sameHead: prs });
+      assert.equal(state, "failure");
+      assert.equal(description.length, 140, description);
+      assert.ok(description.startsWith(`${cause}#100001, #100002, `), description);
     }
   });
 });
