@@ -154,7 +154,7 @@ Estado de cada achado no merge. **Sem resposta**: nenhuma resposta de pessoa com
 …
 ```
 
-O estado no `--json` não muda: as duas colunas continuam sendo `ignorado`. Cada contagem de fechamento (`closure`, `closureByKind` e o `closure` de cada linha do `reviewerScorecard`) ganha `repliedWithoutVerdict`, quantas das ignoradas tiveram resposta de pessoa sem veredito, e o relatório ganha `withoutVerdict`, quantas threads ficaram sem veredito. Com classificador, esse número é 0, e o relatório fica como antes. O fechamento do `status` e o portão não mudam: lá, uma resposta sem veredito continua pendente.
+O estado no `--json` não muda: as duas colunas continuam sendo `ignorado`. Cada contagem de fechamento (`closure`, `closureByKind` e o `closure` de cada linha do `reviewerScorecard`) ganha `repliedWithoutVerdict`, quantas das ignoradas tiveram resposta de pessoa sem veredito, e o relatório ganha `withoutVerdict`, quantas threads ficaram sem veredito. Quando toda thread tem veredito, os dois números são 0, e o relatório fica como antes. O fechamento do `status` e o portão não mudam: lá, uma resposta sem veredito continua pendente.
 
 ### Achados graves ignorados
 
