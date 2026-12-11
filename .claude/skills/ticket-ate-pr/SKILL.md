@@ -29,5 +29,5 @@ As convenções de worktree, branch, commit, PR e docs estão no `AGENTS.md`. Es
    - PR com título `[#N] tipo: frase em inglês`.
    - Corpo em pt-BR. A primeira linha é `Closes #N` quando o PR cumpre todos os critérios, e `Refs #N` quando algum ficou pendente, para o merge não fechar a issue antes da hora. Depois vêm `## Por que`, `## O que muda`, `## Como revisar` e `## Verificação`. A verificação diz que o teste novo falha sem a mudança e traz a contagem do `npm test`.
    - Pronto quando o PR estiver aberto e o CI tiver passado.
-8. **Merge e limpeza.** Se o PR ficar em conflito com a `main`, traga a `origin/main` para a branch no próprio worktree e resolva. Depois do merge, remova o worktree e a branch local.
+8. **Merge e limpeza.** Se o PR ficar em conflito com a `main`, traga a `origin/main` para a branch no próprio worktree e resolva. Depois do merge, remova o worktree e a branch local a partir do checkout principal.
    - Pronto quando `git worktree list` não mostrar mais o `../review-hub-<N>`.

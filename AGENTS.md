@@ -107,7 +107,7 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
   - Para criar: `git worktree add ../review-hub-<N> -b <tipo>/<N>-<slug> origin/main` e `npm ci` dentro dele (também em `site/`, se o ticket mexe no site). Sem as dependências, o typecheck do hook de commit falha e bloqueia o commit.
   - Trabalho pela metade vai num commit na própria branch, porque a pilha do `git stash` é a mesma para todos os worktrees.
   - Quando a `main` anda e o PR fica em conflito, a sessão que escreveu a mudança atualiza e traz a `origin/main` para a branch (`git fetch origin && git merge origin/main`) e resolve. O `[Não lançado]` do CHANGELOG e `src/i18n/` são os arquivos em que dois tickets mais se chocam.
-  - Depois do merge: `git worktree remove ../review-hub-<N>` e `git branch -D <tipo>/<N>-<slug>`.
+  - Depois do merge, a partir do checkout principal (o worktree some no primeiro comando): `git worktree remove ../review-hub-<N>` e `git branch -D <tipo>/<N>-<slug>`.
 - **Skills:** o `.claude/settings.json` habilita o plugin `mattpocock-skills`. Use-o para spec e tickets (`grilling`, `to-spec`, `to-tickets`, `triage`), código (`tdd`, `diagnosing-bugs`), glossário e ADRs (`domain-modeling`) e review (`code-review`). Do ticket ao PR, a skill é a `ticket-ate-pr` deste repositório, que segue as convenções daqui; a versão nova sai pela `release`.
 - **Commit:** frase curta em inglês, no imperativo (`Let reply record a decision on resolved threads`). Rode `npm run typecheck` e `npm test` antes de cada commit.
 - **Título do PR:** `[#N] tipo: frase em inglês` (`[#77] fix: let reply record a decision on threads resolved without one`).
