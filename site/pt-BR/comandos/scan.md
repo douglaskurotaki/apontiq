@@ -125,7 +125,7 @@ Sem veredito do classificador, nenhuma resposta vira Recusado, e o Corrigido só
 - Uma linha no topo, logo abaixo do resumo, avisa que o Corrigido só conta o SHA citado. Quando só parte das threads ficou sem veredito, a linha diz quantas.
 - A coluna Ignorado se divide em duas. **Sem resposta** é a thread em que nenhuma pessoa respondeu com decisão. **Com resposta, sem veredito** é a thread em que uma pessoa respondeu sem citar SHA, sem resolver a thread e sem mudar a linha: pode ter sido correção ou recusa, e só o classificador diria qual.
 - Só resposta de pessoa conta. A resposta de um bot, seja o próprio revisor dizendo "Addressed in …" ou outro bot, deixa a thread em Sem resposta.
-- O Placar dos revisores se divide do mesmo jeito.
+- O Placar dos revisores se divide do mesmo jeito. Ele se divide também quando só falta o veredito sobre as respostas de pessoas, numa entrada de cache anterior a esse veredito, e a legenda dele explica as duas colunas.
 
 ```bash
 apontiq scan --repo dono/nome --no-classify

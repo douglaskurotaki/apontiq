@@ -176,6 +176,22 @@ describe("reviewer scorecard", () => {
     assert.match(table, /fatia em tema grave e a de graves ignorados dependem do classificador/);
   });
 
+  it("splits on its own when only the people-only verdict is missing", () => {
+    const mixed = thread([bot("coderabbitai", "falta timeout"), comment("ana", "vou verificar"), bot("coderabbitai", "Corrigido.")]);
+    const legacyPrs = [pullRequest(7, [mixed])];
+    const legacy = new Map<string, Classification>([[mixed.id, { theme: "timeout-retry-externo", newLabel: null, verdict: "ambigua" }]]);
+    const legacyReport = buildReport({ repo: "acme/api", since: new Date(), until: new Date(), prs: legacyPrs, rows: toRows(legacyPrs, legacy), classifiers: ["old:model"] });
+    assert.equal(legacyReport.withoutVerdict, 0);
+    assert.equal(legacyReport.reviewerScorecard[0]!.closure.repliedWithoutVerdict, 1);
+
+    const markdown = renderMarkdown(legacyReport, "pt-BR");
+    assert.match(markdown, /\| Alterado sem registro \| Ignorado \|\n/, "the closure table has every verdict it reads");
+    const table = section(markdown);
+    assert.match(table, /\| Alterado sem registro \| Sem resposta \| Com resposta, sem veredito \| Mudou o código \|/);
+    assert.match(table, /\| `coderabbitai\[bot\]` \| 1 \| 1 \| 0% \| 0% \| 0% \| 0% \| 0% \| 0% \| 100% \| 0% \|/);
+    assert.match(table, /\*\*Com resposta, sem veredito\*\*: /);
+  });
+
   it("is left out when the window has no review threads", () => {
     const quiet = [pullRequest(9, [])];
     const empty = buildReport({ repo: "acme/api", since: new Date(), until: new Date(), prs: quiet, rows: toRows(quiet, new Map()), classifiers: [] });

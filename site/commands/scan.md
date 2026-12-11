@@ -125,7 +125,7 @@ With no verdict from the classifier, no reply becomes `Refused`, and `Fixed` cou
 - A line at the top, right under the summary, warns that `Fixed` counts only a cited SHA. When only some threads have no verdict, the line says how many.
 - The `Ignored` column splits in two. **No reply** is a thread where no person replied with a decision. **Replied, no verdict** is a thread where a person replied without citing a SHA, without resolving the thread and without changing the line: it may have been a fix or a refusal, and only the classifier would tell which.
 - Only a person's reply counts. A reply from a bot, the reviewer itself saying "Addressed in …" or another bot, leaves the thread in `No reply`.
-- The reviewer scorecard splits the same way.
+- The reviewer scorecard splits the same way. It also splits when only the verdict over people's replies is missing, in a cache entry from before that verdict, and its legend explains the two columns.
 
 ```bash
 apontiq scan --repo owner/name --no-classify

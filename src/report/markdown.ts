@@ -48,13 +48,20 @@ export function prLinks(prs: ReadonlyArray<{ number: number; url: string }>, t: 
   return prs.length > MAX_PR_LINKS ? `${links}${t.andMore(prs.length - MAX_PR_LINKS)}` : links;
 }
 
-function scorecardLines(report: ScanReport, writer: Writer): string[] {
+function scorecardLines(report: ScanReport, closureWriter: Writer): string[] {
+  // The scorecard reads the people-only verdict, which an old cache entry lacks
+  // even when the closure table has every verdict it reads.
+  const splitIgnored = closureWriter.splitIgnored || report.reviewerScorecard.some((score) => score.closure.repliedWithoutVerdict > 0);
+  const writer: Writer = { ...closureWriter, splitIgnored };
   const { t, language } = writer;
   const { scorecard, label, closureLabel } = t;
   const withThemes = report.classified > 0;
   const out = [`## ${scorecard.heading}`, ""];
   out.push(scorecard.intro, "");
-  out.push(withThemes ? `${scorecard.legend} ${scorecard.legendGrave}` : scorecard.legend, "");
+  const legend = [scorecard.legend];
+  if (splitIgnored) legend.push(scorecard.legendWithoutVerdict);
+  if (withThemes) legend.push(scorecard.legendGrave);
+  out.push(legend.join(" "), "");
   const headers = [
     label.reviewer,
     label.findings,

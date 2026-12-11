@@ -651,6 +651,8 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
       legend:
         "**Resolvido, linha alterada**: thread resolvida e com a linha já mudada, provável correção. **Resolvido, sem mudança**: resolvida com a linha intacta, provável dispensa. " +
         "**Mudou o código** soma corrigido, resolvido com a linha alterada e alterado sem registro: é um sinal, não prova, porque a linha pode ter mudado por outro motivo.",
+      legendWithoutVerdict:
+        "**Com resposta, sem veredito**: uma pessoa respondeu sem citar SHA, mas falta o veredito do classificador sobre as respostas de pessoas; **Sem resposta** é o resto do ignorado.",
       legendGrave: "**Tema grave**: fatia dos achados classificados que caiu em tema grave. **Graves ignorados**: fatia dos graves que chegou ao merge sem decisão.",
       groupLabel: { bot: "Bot", peer: "Colegas", self: "Autor do PR (self-review)" },
       resolvedChangedLine: "Resolvido, linha alterada",

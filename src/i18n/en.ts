@@ -686,6 +686,8 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
       legend:
         "**Resolved, line changed**: thread resolved with the line already changed, a likely fix. **Resolved, unchanged**: resolved with the line intact, a likely dismissal. " +
         "**Changed the code** adds up fixed, resolved with the line changed and changed without a record: it is a signal, not proof, because the line may have changed for another reason.",
+      legendWithoutVerdict:
+        "**Replied, no verdict**: a person replied without citing a SHA, but there is no classifier verdict over people's replies; **No reply** is the rest of the ignored.",
       legendGrave:
         "**Severe theme**: share of the classified findings that fell in a severe theme. **Severe ignored**: share of the severe ones that reached the merge without a decision.",
       groupLabel: { bot: "Bot", peer: "Peers", self: "PR author (self-review)" } satisfies Record<ReviewerKind, string>,
