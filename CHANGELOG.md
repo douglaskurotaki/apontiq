@@ -4,6 +4,10 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ## [Não lançado]
 
+### Adicionado
+
+- Página da GitHub Action: workflow para repositório público. O job só roda em PR de uma branch do próprio repositório e nos eventos de quem tem acesso (dono, membro, colaborador ou app instalado), com o `concurrency` dentro do job. Assim, o comentário de uma conta de fora não roda a classificação cobrada na chave do time nem cancela a execução em andamento. O exemplo de repositório privado não muda.
+
 ## [0.2.0] - 2026-12-10
 
 ### Adicionado
