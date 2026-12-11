@@ -80,7 +80,7 @@ jobs:
 
 Em relação ao workflow do começo desta página:
 
-- O `if` só roda o job em PR de uma branch do próprio repositório e quando o evento vem de quem tem acesso: o autor do comentário, do review ou do PR é dono, membro ou colaborador (`author_association`), ou o evento é do dono de um repositório pessoal ou de um app instalado no repositório (`sender.type == 'Bot'`, como um bot de review).
+- O `if` só roda o job em PR de uma branch do próprio repositório e quando o autor do comentário, do review ou, nos outros eventos, do PR é dono, membro ou colaborador (`author_association`), ou quando o evento é do dono de um repositório pessoal ou de um app instalado no repositório (`sender.type == 'Bot'`, como um bot de review). O evento não diz se quem o disparou tem acesso, então o `if` vai pelo autor: quando alguém com acesso edita, apaga ou descarta o comentário ou o review de uma conta de fora, o job também pula.
 - O `concurrency` fica dentro do job: o evento que pula o job não entra no grupo, então não cancela a execução em andamento.
 
 O que muda para o time: o comentário de uma conta de fora não roda o job, então o status fica como a última execução deixou. Se estava `success`, continua verde, e, se o status for obrigatório, o merge pode sair antes de esse comentário ser classificado. O próximo evento que passa pelo `if` classifica as threads que ficaram para trás. Isso inclui o comentário de fora, que chega ao classificador citado, como qualquer comentário ([O que vai para o modelo](/pt-BR/guia/privacidade#o-que-vai-para-o-modelo)). O classificador roda sem ferramentas, então um comentário não alcança a chave. O PR de fork pula o job (veja [Limitação: PR vindo de um fork](#limitacao-pr-vindo-de-um-fork)).
