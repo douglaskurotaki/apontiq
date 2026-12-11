@@ -14,7 +14,7 @@ codex exec --ignore-user-config --ignore-rules \
   -
 ```
 
-- **`:minimal`** dá leitura ao mínimo do sistema que as ferramentas comuns pedem. **`:workspace_roots` com `"."`** dá leitura e escrita na árvore de trabalho, que é o cwd, a raiz do repositório. O resto não é lido: nem a home (o `--run` recusa uma raiz que a contenha, como diz abaixo), nem o `$TMPDIR`.
+- **`:minimal`** dá leitura ao mínimo do sistema que as ferramentas comuns pedem. **`:workspace_roots` com `"."`** dá leitura e escrita na árvore de trabalho, que é o cwd, a raiz do repositório. O resto não é lido: nem a home (o `--run` recusa uma raiz que a contenha, como diz abaixo), nem o `$TMPDIR`. A exceção é uma home dentro de uma pasta que o `:minimal` lê, como o `/tmp` no macOS.
 - **A rede fica desligada** (`network.enabled=false`).
 - **O perfil vale para os comandos e as edições do agente**, não para o processo do Codex. Ele continua lendo o `auth.json` e autenticando pela assinatura.
 - **Nada de `--sandbox` nem de `sandbox_mode`.** Qualquer um dos dois faz o Codex voltar ao sandbox antigo e ignorar o perfil. Um teste garante isso.
@@ -50,7 +50,8 @@ O Apontiq não confere a versão do Codex, porque nenhuma versão ignora o perfi
 
 ## O que fica aberto ou muda
 
-- **O `/tmp` é lido.** O `:minimal` do macOS inclui o `/tmp`; o `$TMPDIR` do usuário fica fora.
+- **O `/tmp` é lido.** O `:minimal` do macOS inclui o `/tmp`; o `$TMPDIR` do usuário fica fora. Uma home dentro do `/tmp` fica, então, legível.
+- **A proteção é da home, não de credenciais dentro da árvore de trabalho.** Um repositório que guarda uma credencial, como um clone em `~/.codex` com o `auth.json`, a entrega ao agente junto com a árvore.
 - **O agente não roda o que está fora do mínimo do sistema.** Ficam de fora as ferramentas do Homebrew e do nvm, e o `git`, que lê o `~/.gitconfig` (no macOS, o `/usr/bin/git` ainda depende das ferramentas do Xcode). Os comandos do sistema (`cat`, `sed`, `grep`, `find`) funcionam, e a busca e a edição do próprio Codex também. Quem confere o diff é o dev, como no Claude ([ADR-0006](0006-run-so-edita.md)).
 - **O agente não escreve mais no `/tmp` nem no `$TMPDIR`.**
 - **Num worktree ligado** (`git worktree add`), o `.git` da árvore aponta para o clone principal, que fica fora do perfil.
