@@ -61,14 +61,25 @@ git commit -m "Prepare the repository for Apontiq"
 
 With Codex, edit `.apontiq.json` before `git add`, as the comment says, so the setting goes into the commit for every clone. `--classifier` only applies to the command it is passed to; without it, `status` and `resolve` use the provider in `.apontiq.json`, which is Claude Code unless the file says otherwise ([Configuration](/guide/configuration)).
 
-**Or the skill as a Claude Code plugin.** If you only use Claude Code, the plugin replaces `init` for the skill, with nothing to commit. In a Claude Code session:
+**Or the skill as a Claude Code plugin.** If you only use Claude Code, the plugin replaces `init` for the skill. Install it for the repository (project scope), from the repository root:
+
+```bash
+claude plugin marketplace add douglaskurotaki/apontiq --scope project
+claude plugin install apontiq@apontiq --scope project
+git add .claude/settings.json
+git commit -m "Enable the Apontiq plugin"
+```
+
+Both commands write to the repository's `.claude/settings.json`: the first declares the marketplace, the second enables the plugin. Once the file is committed, the skill applies only to this repository, and each teammate runs the same `claude plugin install` once in their own clone. In a Claude Code session, `/plugin install apontiq` opens the plugin's details, where you can choose the same scope.
+
+To have the skill in every repository you open, install it for yourself (user scope) in a Claude Code session. The skill then also shows up in repositories that don't use Apontiq:
 
 ```
 /plugin marketplace add douglaskurotaki/apontiq
 /plugin install apontiq@apontiq
 ```
 
-The plugin brings only the skill, in English: the same text that `init` writes with the CLI in English. By default it is installed for you in every repository; to keep it to one repository, pick the scope in the `/plugin` panel. Without `init`, the CLI uses the [configuration](/guide/configuration) defaults, and Codex and other agents go without the AGENTS.md block. Keep either the plugin or the skill from `init`, not both, or Claude Code loads the same instructions twice. To get a newer skill: `/plugin marketplace update apontiq`.
+The plugin brings only the skill, in English: the same text that `init` writes with the CLI in English. Without `init`, the CLI uses the [configuration](/guide/configuration) defaults, and Codex and other agents go without the AGENTS.md block. Keep either the plugin or the skill from `init`, not both, or Claude Code loads the same instructions twice. To get a newer skill: `/plugin marketplace update apontiq`.
 
 **3. Close the loop on a PR.**
 
