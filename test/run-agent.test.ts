@@ -284,6 +284,21 @@ describe("realExecutablePath", () => {
     });
   });
 
+  it("resolves a PATH entry with a symlink and `..` as the kernel does, keeping the native lookup's choice", async () => {
+    await withPath(async (dir) => {
+      await mkdir(join(dir, "real", "sub"), { recursive: true });
+      await symlink(join(dir, "real", "sub"), join(dir, "link"));
+      // `link/..` is `real` for the kernel, which follows the link first; a lexical join makes it `dir`.
+      await writeFile(join(dir, "real", "agent"), '#!/bin/sh\nprintf real > "$1"\n', { mode: 0o755 });
+      await writeFile(join(dir, "agent"), '#!/bin/sh\nprintf lexical > "$1"\n', { mode: 0o755 });
+      const env = { PATH: `${join(dir, "link")}/..:/usr/bin:/bin` };
+
+      assert.equal(await realExecutablePath("agent", env), join(dir, "real", "agent"));
+      assert.equal(await streamCommand("agent", [join(dir, "native.txt")], "", { env, cwd: dir }), 0);
+      assert.equal(await readFile(join(dir, "native.txt"), "utf8"), "real");
+    });
+  });
+
   it("gives back the bare name when it is not on the PATH, so spawning it says what to install", async () => {
     await withPath(async (dir) => {
       assert.equal(await realExecutablePath("codex", { PATH: dir }), "codex");

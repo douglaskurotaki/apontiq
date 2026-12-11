@@ -48,7 +48,8 @@ export async function realExecutablePath(bin: string, env: NodeJS.ProcessEnv): P
   for (const dir of (env.PATH ?? "").split(delimiter)) {
     if (!isAbsolute(dir)) continue;
     try {
-      const real = await realpath(join(dir, bin));
+      // The dir first: the kernel follows a symlink before the `..` after it, which join would drop.
+      const real = await realpath(join(await realpath(dir), bin));
       if (!(await stat(real)).isFile()) continue;
       await access(real, constants.X_OK);
       return real;
