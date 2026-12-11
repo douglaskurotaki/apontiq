@@ -136,11 +136,11 @@ https://github.com/acme/api/pull/42 · open · by ana
 
 _Another open PR, #57, has this same head commit: `apontiq/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one has a different head commit._
 …
-Status published on a1b2c3d: apontiq/fechamento · failure · another open PR has this same commit: #57 · 4 pending · 3 decided
+Status published on a1b2c3d: apontiq/fechamento · failure · another open PR has this same commit · PR #57 · 4 pending · 3 decided
 Another open PR, #57, has this same head commit. The commit status belongs to the commit, not to the PR, so one PR's run would overwrite the other's: the status is failure. Close the other PR or make this one point to a different head commit, and run it again.
 ```
 
-GitHub accepts at most 140 characters in the description. The cause of a failure comes first, so a cut would never drop it, and the four counts fit with room to spare in both languages.
+GitHub accepts at most 140 characters in the description. The causes of a failure come first, so a cut would never drop them, and the four counts fit with room to spare in both languages. The numbers of the other PRs on the same commit go between the causes and the counts, only as many whole numbers as fit, with `+N` for the rest (`PRs #100001, #100002, #100003, #100004 +16`).
 
 - Open PRs only: a merged or closed PR has nothing left to protect, and the command refuses with a message.
 - `--dry-run` shows the state and the description without calling the API.

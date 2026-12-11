@@ -134,11 +134,11 @@ https://github.com/acme/api/pull/42 · aberto · de ana
 
 _Outro PR aberto, #57, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._
 …
-Status publicado em a1b2c3d: apontiq/fechamento · failure · outro PR aberto tem este mesmo commit: #57 · 4 pendentes · 3 decididos
+Status publicado em a1b2c3d: apontiq/fechamento · failure · outro PR aberto tem este mesmo commit · PR #57 · 4 pendentes · 3 decididos
 Outro PR aberto, #57, tem este mesmo commit de cabeça. O commit status é do commit, não do PR, e a execução de um PR sobrescreveria a do outro: o status é failure. Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo.
 ```
 
-O GitHub aceita no máximo 140 caracteres na descrição. A causa de uma falha vem primeiro, para um corte nunca a perder, e as quatro contagens cabem com folga nos dois idiomas.
+O GitHub aceita no máximo 140 caracteres na descrição. As causas de uma falha vêm primeiro, para um corte nunca as perder, e as quatro contagens cabem com folga nos dois idiomas. Os números dos outros PRs com o mesmo commit ficam entre as causas e as contagens, só os números inteiros que cabem, com `+N` para o resto (`PRs #100001, #100002, #100003, #100004 +16`).
 
 - Só PR aberto: num PR mergeado ou fechado não há o que proteger, e o comando recusa com uma mensagem.
 - `--dry-run` mostra o estado e a descrição sem chamar a API.

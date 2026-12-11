@@ -4,6 +4,7 @@ import { messagesFor, type Language } from "../i18n/language.ts";
 /** The same in every language: branch protection names it as a required check (ADR-0011). */
 export const STATUS_CONTEXT = "apontiq/fechamento";
 const MAX_DESCRIPTION = 140;
+const SEPARATOR = " · ";
 
 export interface CommitStatusPayload {
   state: "failure" | "success";
@@ -16,8 +17,8 @@ export interface CommitStatusPayload {
  * the 140-char cut never drops them: another open PR on the same head commit
  * (`sameHead`), whose run would publish over this one, and `unthemed` threads
  * (the classifier ran but left them without a theme), whose graves are unknown.
- * The `sameHead` part says the cause before the PR numbers, so a long list is
- * what the cut takes.
+ * The other PRs' numbers come after both causes and take only the room the
+ * counts leave: whole numbers, then how many did not fit.
  */
 export function commitStatusPayload(
   counts: Pick<FindingCounts, "gravePending" | "pending" | "decided">,
@@ -27,14 +28,26 @@ export function commitStatusPayload(
   const t = messagesFor(language).status.commitStatus;
   const unthemed = options.unthemed ?? 0;
   const sameHead = options.sameHead ?? [];
-  const parts: string[] = [];
-  if (sameHead.length > 0) parts.push(t.sameHead(sameHead));
-  if (unthemed > 0) parts.push(t.unthemed(unthemed));
-  if (counts.gravePending > 0) parts.push(t.gravePending(counts.gravePending));
-  parts.push(t.pending(counts.pending));
-  parts.push(t.decided(counts.decided));
+  const causes: string[] = [];
+  if (sameHead.length > 0) causes.push(t.sameHead(sameHead.length));
+  if (unthemed > 0) causes.push(t.unthemed(unthemed));
+  const tally: string[] = [];
+  if (counts.gravePending > 0) tally.push(t.gravePending(counts.gravePending));
+  tally.push(t.pending(counts.pending));
+  tally.push(t.decided(counts.decided));
+  const room = MAX_DESCRIPTION - [...causes, ...tally].join(SEPARATOR).length - SEPARATOR.length;
+  const list = fitPullRequests(sameHead, room, t.sameHeadList);
   return {
     state: counts.gravePending > 0 || unthemed > 0 || sameHead.length > 0 ? "failure" : "success",
-    description: parts.join(" · ").slice(0, MAX_DESCRIPTION),
+    description: [...causes, ...(list === null ? [] : [list]), ...tally].join(SEPARATOR).slice(0, MAX_DESCRIPTION),
   };
+}
+
+/** The most leading PR numbers that fit in `room`, with how many were left out; null when not even one fits. */
+function fitPullRequests(prs: readonly number[], room: number, format: (shown: readonly number[], hidden: number) => string): string | null {
+  for (let shown = prs.length; shown > 0; shown--) {
+    const text = format(prs.slice(0, shown), prs.length - shown);
+    if (text.length <= room) return text;
+  }
+  return null;
 }

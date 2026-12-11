@@ -251,10 +251,10 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
           "so one PR's run would overwrite another's: the status is failure. Close the other PRs or make this one point to a different head commit, and run it again.",
     /** The parts of the commit status description, which GitHub cuts at 140 characters. */
     commitStatus: {
-      sameHead: (prs: readonly number[]) =>
-        prs.length === 1
-          ? `another open PR has this same commit: ${formatPullRequests(prs, "en")}`
-          : `other open PRs have this same commit: ${formatPullRequests(prs, "en")}`,
+      sameHead: (prs: number) => (prs === 1 ? "another open PR has this same commit" : `${prs} other open PRs have this same commit`),
+      /** `shown` are whole PR numbers; `hidden` counts the ones the 140 characters left out. */
+      sameHeadList: (shown: readonly number[], hidden: number) =>
+        `${shown.length + hidden === 1 ? "PR" : "PRs"} ${shown.map((number) => `#${number}`).join(", ")}${hidden > 0 ? ` +${hidden}` : ""}`,
       unthemed: (threads: number) => plural(threads, "thread without a theme", "threads without a theme"),
       gravePending: (findings: number) => `${findings} severe pending`,
       pending: (findings: number) => `${findings} pending`,

@@ -227,10 +227,9 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
         : `Outros PRs abertos, ${formatPullRequests(prs, "pt-BR")}, têm este mesmo commit de cabeça. O commit status é do commit, não do PR, ` +
           "e a execução de um PR sobrescreveria a de outro: o status é failure. Feche os outros PRs ou faça este apontar para um commit de cabeça diferente, e rode de novo.",
     commitStatus: {
-      sameHead: (prs) =>
-        prs.length === 1
-          ? `outro PR aberto tem este mesmo commit: ${formatPullRequests(prs, "pt-BR")}`
-          : `outros PRs abertos têm este mesmo commit: ${formatPullRequests(prs, "pt-BR")}`,
+      sameHead: (prs) => (prs === 1 ? "outro PR aberto tem este mesmo commit" : `${prs} outros PRs abertos têm este mesmo commit`),
+      sameHeadList: (shown, hidden) =>
+        `${shown.length + hidden === 1 ? "PR" : "PRs"} ${shown.map((number) => `#${number}`).join(", ")}${hidden > 0 ? ` +${hidden}` : ""}`,
       unthemed: (threads) => plural(threads, "thread sem tema", "threads sem tema"),
       gravePending: (findings) => plural(findings, "grave pendente", "graves pendentes"),
       pending: (findings) => plural(findings, "pendente", "pendentes"),
