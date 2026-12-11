@@ -62,11 +62,11 @@ Com a 0.131.0 e a 0.132.0, o Codex recusa o perfil e não roda o comando. Com a 
 
 ## Versões do Codex
 
-O `--run codex` pede o Codex 0.156.0 ou mais novo. O Apontiq não confere a versão: nenhuma versão abre a home, e a única faixa que ignora parte do perfil em silêncio, da 0.133.0 à 0.155.x, deixa aberto só o que já estava aberto antes do #219, as pastas temporárias. Onde não diz que rodou, a conclusão vem das notas de versão e do código do Codex:
+O `--run codex` pede o Codex 0.156.0 ou mais novo. O Apontiq documenta esse mínimo, mas não confere a versão. A faixa que ignora parte do perfil em silêncio, da 0.133.0 à 0.155.x, deixa aberto o que já estava aberto antes do #219: as pastas temporárias e, no macOS, uma home dentro delas. Onde não diz que rodou, a conclusão vem das notas de versão e do código do Codex:
 
 - **Antes da 0.122.0:** o `codex exec` não conhece o `--ignore-user-config` e para com erro de argumento, como já acontecia.
 - **Da 0.122.0 à 0.132.x:** o Codex já lê perfis (desde a 0.113.0), mas só conhece `read`, `write` e `none` (o `deny` chegou na 0.133.0, no [commit 3c76081](https://github.com/openai/codex/commit/3c760818767ed2e2271673e2ff7771039e873fe7) do Codex). Ele recusa o perfil inteiro com um erro de configuração (`data did not match any variant of untagged enum FilesystemPermissionToml`), e o agente não começa. A falha é fechada. Rodado com a 0.131.0 e a 0.132.0.
-- **Da 0.133.0 à 0.155.x:** o perfil vale, menos as duas entradas `deny`. O `:minimal` do macOS libera leitura e escrita no `/tmp`, no `/var/tmp` e nos `/private/` deles depois das regras do perfil, e as duas pastas ficam abertas, como antes do #219. A home continua fechada, e o agente edita a árvore. Rodado com a 0.133.0 e a 0.155.1.
+- **Da 0.133.0 à 0.155.x:** o perfil vale, menos as duas entradas `deny`. O `:minimal` do macOS libera leitura e escrita no `/tmp`, no `/var/tmp` e nos `/private/` deles depois das regras do perfil, e as duas pastas ficam abertas, como antes do #219. A home continua fechada, menos uma home dentro do `/tmp` ou do `/var/tmp`: o agente a lê e pode copiá-la para a árvore. O agente edita a árvore. Rodado com a 0.133.0 e a 0.155.1.
 - **A partir da 0.156.0:** o espaço de rascunho do macOS passa pelas exclusões do perfil ([commit d84ebff](https://github.com/openai/codex/commit/d84ebff59295a5fc897bd7b703ade933c5312198) do Codex), e o `deny` fecha as duas pastas. Rodado com a 0.156.0 e a 0.177.1.
 
 ## O que fica aberto ou muda
@@ -86,7 +86,7 @@ O `--run codex` pede o Codex 0.156.0 ou mais novo. O Apontiq não confere a vers
 - **Só documentar o limite e recomendar o `--run claude` (o caminho 3):** era o mínimo, se o Codex não tivesse como restringir a leitura.
 - **`"none"` no lugar de `"deny"`:** o Codex 0.131.0 e o 0.132.0 aceitariam o perfil, mas sem fechar o `/tmp` (rodado), então o mínimo seria o mesmo. Desde a 0.133.0, o `none` é um apelido do `deny` que o Codex diz manter só por um tempo; quando ele sair, o `--run codex` pararia em toda versão nova.
 - **`":slash_tmp"="deny"`, o nome do Codex para o `/tmp`:** dispensaria a exceção do Windows para o `/tmp`, mas o Codex só o reconhece desde a 0.137.0 (antes, avisa do nome desconhecido e o ignora), e não há nome para o `/var/tmp`.
-- **Conferir a versão do Codex antes do brief:** fecharia a faixa da 0.133.0 à 0.155.x, mas pediria uma segunda chamada ao `codex`, pela mesma busca do binário (caminho real, `cmd.exe` no Windows), com a saída capturada, que hoje vai direto ao terminal. Nessa faixa, só as pastas temporárias ficam abertas, como antes do #219.
+- **Conferir a versão do Codex antes do brief:** fecharia a faixa da 0.133.0 à 0.155.x, mas pediria uma segunda chamada ao `codex`, pela mesma busca do binário (caminho real, `cmd.exe` no Windows), com a saída capturada, que hoje vai direto ao terminal. Nessa faixa, ficam abertas as pastas temporárias e, no macOS, uma home dentro delas, como antes do #219.
 - **Negar só o `/tmp`, como pedia o #219:** o `/var/tmp` ficaria com leitura e escrita no macOS, pelo mesmo `:minimal`, e o mesmo segredo poderia estar lá.
 - **Ler a raiz toda e negar só a home (`":root"="read"` e `"~"="deny"`):** o `git`, o Homebrew e o nvm voltariam a rodar, mas o agente leria o resto do disco (`/etc`, outros volumes, o `$TMPDIR`). E um Codex instalado dentro da home, como pelo nvm, cairia na mesma negação.
 - **Liberar no perfil a leitura da pasta do binário, em vez de chamar pelo caminho real:** daria o mesmo resultado, com uma entrada a mais no perfil, montada a partir de um caminho da máquina do dev.
