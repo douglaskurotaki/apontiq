@@ -7,6 +7,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 ### Adicionado
 
 - Página da GitHub Action: workflow para repositório público. O job só roda em PR de uma branch do próprio repositório e nos eventos de quem tem acesso (dono, membro, colaborador ou app instalado), com o `concurrency` dentro do job. Assim, o comentário de uma conta de fora não roda a classificação cobrada na chave do time nem cancela a execução em andamento. O push na branch do PR (`synchronize`) roda o job seja quem for o autor do PR, porque atualizar essa branch exige escrita no repositório: o push no PR de um membro com o vínculo privado também roda o job. O exemplo de repositório privado não muda.
+- Página da GitHub Action: seção "Resolver ou reabrir uma thread". Resolver ou reabrir uma thread não dispara o workflow, então o `apontiq/fechamento` só se atualiza no próximo push, review ou comentário, ou ao refazer a última execução (`gh run rerun <id>`, só com escrita no repositório).
 
 ### Corrigido
 
