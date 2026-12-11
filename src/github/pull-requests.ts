@@ -84,6 +84,19 @@ query($owner: String!, $name: String!, $number: Int!) {
   }
 }`;
 
+/**
+ * The two lists of SAME_HEAD_FIELDS, read again right before a commit status
+ * goes out: by the SHA that receives it, which a push during the run may have
+ * left behind as the PR's head.
+ */
+export const SAME_HEAD_QUERY = `
+query($owner: String!, $name: String!, $number: Int!, $sha: GitObjectID!) {
+  repository(owner: $owner, name: $name) {
+    object(oid: $sha) { ... on Commit { id associatedPullRequests(first: 100) { ${HEAD_PULL_REQUESTS_PAGE} } } }
+    pullRequest(number: $number) { headRef { id associatedPullRequests(states: OPEN, first: 100) { ${HEAD_PULL_REQUESTS_PAGE} } } }
+  }
+}`;
+
 /** The next page of either list of SAME_HEAD_FIELDS, by the node id of the commit or of the head branch. */
 export const HEAD_PULL_REQUESTS_QUERY = `
 query($id: ID!, $cursor: String!) {
@@ -396,6 +409,20 @@ export async function fetchPullRequest(graphql: GraphQL, repo: RepoRef, number: 
   const owners = [...(node.headCommit?.nodes.map((entry) => entry.commit) ?? []), node.headRef];
   const sameHead = await sameHeadPullRequests(graphql, owners, { repo, number, sha: node.headRefOid });
   return { ...toPullRequest(node), sameHeadPullRequests: sameHead };
+}
+
+/** Numbers of the other open PRs of `repo` whose head is `sha`, read anew for PR `number`'s commit status. */
+export async function fetchSameHeadPullRequests(graphql: GraphQL, repo: RepoRef, number: number, sha: string): Promise<number[]> {
+  const data = await graphql<{
+    repository: { object: Partial<HeadPullRequestsOwner> | null; pullRequest: { headRef: HeadPullRequestsOwner | null } | null } | null;
+  }>(SAME_HEAD_QUERY, { owner: repo.owner, name: repo.name, number, sha }).catch((error: unknown) => {
+    throw translateNotFound(error, repo, number);
+  });
+  if (!data.repository) throw notFound(repo);
+  if (!data.repository.pullRequest) throw new LocalizedError((messages) => messages.github.pullRequestNotFound(number, formatRepo(repo)));
+  const { object, pullRequest } = data.repository;
+  const commit = object?.id && object.associatedPullRequests ? { id: object.id, associatedPullRequests: object.associatedPullRequests } : null;
+  return sameHeadPullRequests(graphql, [commit, pullRequest.headRef], { repo, number, sha });
 }
 
 /** Every PR of the list, page by page. A list GitHub stops returning fails the command: a cut list would pass for no other PR. */
