@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, rm, symlink, unlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { hooksDir, parseRunFlag, runAgent, snapshotWorktree, type StreamCommand } from "../src/agent/run.ts";
+import { hooksDir, parseRunFlag, realExecutablePath, runAgent, snapshotWorktree, streamCommand, type StreamCommand } from "../src/agent/run.ts";
 import { API_CREDENTIALS, GITHUB_TOKENS as GITHUB_TOKEN_NAMES, RUN_AGENT_ENV, agentEnv } from "../src/child-env.ts";
 import { touchedSensitivePaths } from "../src/domain/sensitive-paths.ts";
 import { preflightNextSteps, resolveNextSteps, runModeSection, sensitivePathsWarning } from "../src/report/run-mode.ts";
@@ -14,6 +14,7 @@ interface Call {
   input: string;
   cwd: string;
   env: NodeJS.ProcessEnv;
+  realPath: boolean | undefined;
 }
 
 function recorder(code: number | null = 0): { spawn: StreamCommand; calls: Call[] } {
@@ -21,7 +22,7 @@ function recorder(code: number | null = 0): { spawn: StreamCommand; calls: Call[
   return {
     calls,
     spawn: async (bin, args, input, options) => {
-      calls.push({ bin, args, input, cwd: options.cwd, env: options.env });
+      calls.push({ bin, args, input, cwd: options.cwd, env: options.env, realPath: options.realPath });
       return code;
     },
   };
@@ -58,6 +59,7 @@ describe("runAgent", () => {
       "--tools", "Read,Edit,Write,Glob,Grep",
       "--permission-mode", "acceptEdits",
     ]);
+    assert.equal(call!.realPath, false);
     assert.equal(call!.input, "# Brief");
     assert.equal(call!.cwd, "/work/api");
     assert.equal(call!.env.ANTHROPIC_API_KEY, undefined, "the key would bill API credits instead of the subscription");
@@ -65,7 +67,7 @@ describe("runAgent", () => {
     assert.equal(ENV.ANTHROPIC_API_KEY, "sk-ant", "the caller's env is not mutated");
   });
 
-  it("runs codex exec without the user config, in the workspace-write sandbox with the network forced off, without the OpenAI keys", async () => {
+  it("runs codex exec without the user config, under a permission profile that reads only the working tree and the system minimum, with the network off, by its real path, without the OpenAI keys", async () => {
     const { spawn, calls } = recorder();
     await runAgent({ agent: "codex", brief: "# Brief", root: "/work/api" }, { spawn, env: ENV, language: "pt-BR" });
 
@@ -75,15 +77,28 @@ describe("runAgent", () => {
       "exec",
       "--ignore-user-config",
       "--ignore-rules",
-      "--sandbox", "workspace-write",
-      "-c", "sandbox_workspace_write.network_access=false",
+      "-c", 'default_permissions="apontiq"',
+      "-c", 'permissions.apontiq.filesystem={":minimal"="read",":workspace_roots"={"."="write"}}',
+      "-c", "permissions.apontiq.network.enabled=false",
       "-",
     ]);
+    assert.equal(call!.realPath, true, "codex re-runs its own path inside the sandbox, and a symlink there points outside what the profile reads");
     assert.equal(call!.input, "# Brief");
     assert.equal(call!.cwd, "/work/api");
     assert.equal(call!.env.OPENAI_API_KEY, undefined);
     assert.equal(call!.env.CODEX_API_KEY, undefined);
     assert.equal(call!.env.HOME, "/home/ana");
+  });
+
+  it("never brings codex back to the legacy sandbox, which reads the whole disk", async () => {
+    const { spawn, calls } = recorder();
+    await runAgent({ agent: "codex", brief: "x", root: "/r" }, { spawn, env: {}, language: "pt-BR" });
+    const args = calls[0]!.args;
+    // --sandbox or a sandbox_mode makes codex ignore default_permissions.
+    assert.ok(!args.includes("--sandbox") && !args.includes("-s"), args.join(" "));
+    assert.doesNotMatch(args.join(" "), /sandbox_mode|sandbox_workspace_write/);
+    // A codex from before 0.122.0 stops on this flag instead of running.
+    assert.ok(args.includes("--ignore-user-config"));
   });
 
   it("keeps the GitHub tokens out of either agent, and the subscription token only in claude, which has no terminal", async () => {
@@ -158,7 +173,7 @@ describe("runAgent", () => {
     await runAgent({ agent: "claude", brief: "x", root: "/r" }, { spawn, env: {}, language: "pt-BR" });
     await runAgent({ agent: "codex", brief: "x", root: "/r" }, { spawn, env: {}, language: "pt-BR" });
     const args = calls.flatMap((call) => call.args).join(" ");
-    assert.doesNotMatch(args, /dangerously|bypass|danger-full-access|allowedTools|allowed-tools|Bash|WebFetch|WebSearch|network_access=true/);
+    assert.doesNotMatch(args, /dangerously|bypass|danger-full-access|allowedTools|allowed-tools|Bash|WebFetch|WebSearch|network_access=true|enabled=true|:root|"~/);
   });
 
   it("returns the agent's exit code", async () => {
@@ -172,6 +187,59 @@ describe("runAgent", () => {
     };
     await assert.rejects(runAgent({ agent: "claude", brief: "x", root: "/r" }, { spawn: missing, env: {}, language: "pt-BR" }), /Não achei o `claude` no PATH\. Instale o Claude Code/);
     await assert.rejects(runAgent({ agent: "codex", brief: "x", root: "/r" }, { spawn: missing, env: {}, language: "pt-BR" }), /Não achei o `codex` no PATH\. Instale o Codex CLI/);
+  });
+});
+
+describe("realExecutablePath", () => {
+  async function withPath(fn: (dir: string) => Promise<void>): Promise<void> {
+    const dir = await realpath(await mkdtemp(join(tmpdir(), "apontiq-bin-")));
+    try {
+      await fn(dir);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("follows the symlink on the PATH to the binary, skipping what is not an executable file", async () => {
+    await withPath(async (dir) => {
+      await mkdir(join(dir, "cask", "bin"), { recursive: true });
+      await mkdir(join(dir, "a", "codex"), { recursive: true });
+      await mkdir(join(dir, "b"));
+      await mkdir(join(dir, "c"));
+      await writeFile(join(dir, "b", "codex"), "not executable\n");
+      await writeFile(join(dir, "cask", "bin", "codex"), "#!/bin/sh\n", { mode: 0o755 });
+      await symlink(join(dir, "cask", "bin", "codex"), join(dir, "c", "codex"));
+      const PATH = [join(dir, "a"), join(dir, "b"), join(dir, "c")].join(":");
+
+      assert.equal(await realExecutablePath("codex", { PATH }, "/"), join(dir, "cask", "bin", "codex"));
+    });
+  });
+
+  it("gives back the bare name when it is not on the PATH, so spawning it says what to install", async () => {
+    await withPath(async (dir) => {
+      assert.equal(await realExecutablePath("codex", { PATH: dir }, "/"), "codex");
+      assert.equal(await realExecutablePath("codex", {}, "/"), "codex");
+    });
+  });
+});
+
+describe("streamCommand", () => {
+  it("spawns by the real path when asked, so the program sees its own file and not the symlink", async () => {
+    const dir = await realpath(await mkdtemp(join(tmpdir(), "apontiq-spawn-")));
+    try {
+      await mkdir(join(dir, "real"));
+      await mkdir(join(dir, "bin"));
+      await writeFile(join(dir, "real", "agent"), '#!/bin/sh\nprintf "%s" "$0" > "$1"\n', { mode: 0o755 });
+      await symlink(join(dir, "real", "agent"), join(dir, "bin", "agent"));
+      const env = { PATH: `${join(dir, "bin")}:/usr/bin:/bin` };
+
+      assert.equal(await streamCommand("agent", [join(dir, "real.txt")], "", { env, cwd: dir, realPath: true }), 0);
+      assert.equal(await readFile(join(dir, "real.txt"), "utf8"), join(dir, "real", "agent"));
+      assert.equal(await streamCommand("agent", [join(dir, "link.txt")], "", { env, cwd: dir }), 0);
+      assert.equal(await readFile(join(dir, "link.txt"), "utf8"), join(dir, "bin", "agent"));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
