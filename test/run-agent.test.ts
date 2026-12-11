@@ -507,6 +507,26 @@ describe("streamCommand on Windows", () => {
     assert.equal(spawned[0]!.file, `${PERCENT}\\codex.exe`, "an .exe is spawned without cmd.exe, so its path stays as it is");
   });
 
+  it("refuses a .cmd agent before handing it the brief when the repository root is a UNC path, where cmd.exe would start in the Windows folder", async () => {
+    const { stream, spawned } = windows([`${NPM}\\claude.cmd`, `${NPM}\\codex.exe`]);
+    const env = { ...SYSTEM, PATH: NPM };
+    for (const root of [String.raw`\\server\share\api`, "//server/share/api"]) {
+      await assert.rejects(
+        runAgent({ agent: "claude", brief: "x", root }, { spawn: stream, env, language: "pt-BR", platform: "win32" }),
+        new RegExp(`^Error: A raiz do repositório, ${root.replaceAll("\\", "\\\\")}, é um caminho de rede \\(UNC\\), e o \`claude\` do PATH é o C:\\\\Users\\\\ana\\\\AppData\\\\Roaming\\\\npm\\\\claude\\.cmd, um \\.cmd ou \\.bat\\.`),
+      );
+    }
+    await assert.rejects(runAgent({ agent: "claude", brief: "x", root: "//server/share/api" }, { spawn: stream, env, language: "en", platform: "win32" }), {
+      message:
+        "The repository root, //server/share/api, is a network (UNC) path, and `claude` on the PATH is C:\\Users\\ana\\AppData\\Roaming\\npm\\claude.cmd, a .cmd or .bat. It runs only through cmd.exe, which cannot start in a UNC folder and would run the agent in the Windows folder instead. Map the share to a drive letter (`net use`) and run it from there, or install the native claude (.exe).",
+    });
+    assert.equal(spawned.length, 0);
+
+    await runAgent({ agent: "codex", brief: "x", root: String.raw`\\server\share\api` }, { spawn: stream, env, language: "pt-BR", platform: "win32" });
+    assert.equal(spawned[0]!.file, `${NPM}\\codex.exe`, "an .exe starts in the UNC folder itself");
+    assert.equal(spawned[0]!.options.cwd, String.raw`\\server\share\api`);
+  });
+
   it("says the agent is missing when only the repository root, a relative entry or a drive-relative one has it", async () => {
     const files = [`${ROOT}\\claude.exe`, `${ROOT}\\claude.cmd`, "bin\\claude.exe", "\\tools\\claude.exe", "C:tools\\claude.exe"];
     const { stream, spawned } = windows(files);

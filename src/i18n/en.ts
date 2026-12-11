@@ -327,6 +327,8 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     } satisfies Record<RunAgent, string>,
     percentInPath: (agent: string, path: string) =>
       `\`${agent}\` on the PATH is ${path}, a .cmd or .bat with a % in its path. It runs only through cmd.exe, which reads a % as a variable even inside quotes and would start another file. Install ${agent} in a folder without %, or put such a folder earlier in PATH, and run it again.`,
+    cmdInUncRoot: (agent: string, root: string, path: string) =>
+      `The repository root, ${root}, is a network (UNC) path, and \`${agent}\` on the PATH is ${path}, a .cmd or .bat. It runs only through cmd.exe, which cannot start in a UNC folder and would run the agent in the Windows folder instead. Map the share to a drive letter (\`net use\`) and run it from there, or install the native ${agent} (.exe).`,
     relativePath: (agent: string, entries: readonly string[]) =>
       `PATH has an empty or relative entry (${entries.map((entry) => JSON.stringify(entry)).join(", ")}). --run starts the agent from the repository root, where that entry would run a \`${agent}\` the PR put in the working tree. Fix your PATH, removing empty entries (\`::\`, or a \`:\` at either end) and relative ones such as \`.\`, and run it again.`,
     running: (agent: string, root: string) => `Running the brief with ${agent} in ${root}. It only edits files; nothing is sent to GitHub.`,

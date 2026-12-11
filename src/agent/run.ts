@@ -45,7 +45,7 @@ export function createStreamCommand(deps: SpawnDeps): StreamCommand {
     if (deps.platform !== "win32" && env.PATH === "") throw notFound(bin);
     const command: Command =
       deps.platform === "win32"
-        ? await windowsCommand(bin, args, env, deps.isFile)
+        ? await windowsCommand(bin, args, env, options.cwd, deps.isFile)
         : { file: options.realPath ? await realExecutablePath(bin, env) : bin, args, env };
     return new Promise((resolve, reject) => {
       const child = deps.spawn(command.file, command.args, {
@@ -107,6 +107,7 @@ function notFound(bin: string): Error {
 
 // Why Windows cannot start the agent the PATH gives; `runAgent` words it in the CLI language.
 const PERCENT_IN_PATH = "APONTIQ_PERCENT_IN_PATH";
+const CMD_IN_UNC_ROOT = "APONTIQ_CMD_IN_UNC_ROOT";
 
 function launchError(code: string, path: string): Error {
   return Object.assign(new Error(`${code}: ${path}`), { code, path });
@@ -134,7 +135,7 @@ const WINDOWS_EXTENSIONS = [".com", ".exe", ".bat", ".cmd"];
  * NoDefaultCurrentDirectoryInExePath keeps cmd.exe and the agent's own lookups, such as
  * the npm shim's `node`, out of the current folder. ENOENT when no entry has `bin`.
  */
-async function windowsCommand(bin: string, args: readonly string[], env: NodeJS.ProcessEnv, isFile: SpawnDeps["isFile"]): Promise<Command> {
+async function windowsCommand(bin: string, args: readonly string[], env: NodeJS.ProcessEnv, cwd: string, isFile: SpawnDeps["isFile"]): Promise<Command> {
   const pathKey = envKey(env, "PATH");
   const entries = (pathKey === undefined ? "" : (env[pathKey] ?? "")).split(";").filter((entry) => fullyQualified(unquote(entry)));
   const pathext = envKey(env, "PATHEXT");
@@ -147,6 +148,8 @@ async function windowsCommand(bin: string, args: readonly string[], env: NodeJS.
       const childEnv = { ...env, [pathKey!]: entries.join(";"), NoDefaultCurrentDirectoryInExePath: "1" };
       if (extension === ".com" || extension === ".exe") return { file, args, env: childEnv };
       if (file.includes("%")) throw launchError(PERCENT_IN_PATH, file);
+      // cmd.exe cannot start in a UNC folder: it would run the agent in the Windows folder.
+      if (/^[\\/]{2}/.test(cwd)) throw launchError(CMD_IN_UNC_ROOT, file);
       // cmd.exe expands `%` even inside quotes, and after a `\"` it reads ^ & | < > ( ) as
       // its own: the args are constants that a test keeps free of those, and the brief goes on stdin.
       const line = [file, ...args].map(quoteWindowsArg).join(" ");
@@ -301,6 +304,7 @@ export async function runAgent(options: RunAgentOptions, deps: RunAgentDeps): Pr
     const t = messagesFor(deps.language).run;
     if (code === "ENOENT") throw new Error(t.agentMissing[options.agent]);
     if (code === PERCENT_IN_PATH) throw new Error(t.percentInPath(options.agent, path!));
+    if (code === CMD_IN_UNC_ROOT) throw new Error(t.cmdInUncRoot(options.agent, options.root, path!));
     throw error;
   }
 }
