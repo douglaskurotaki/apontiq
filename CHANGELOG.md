@@ -6,6 +6,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Adicionado
 
+- Plugin do Claude Code: o repositório é também um marketplace, e `/plugin marketplace add douglaskurotaki/apontiq` seguido de `/plugin install apontiq@apontiq` instala a skill do Apontiq sem rodar o `init` e sem versioná-la no repositório. A skill do plugin é a mesma que o `init` grava com a CLI em inglês; para a skill em pt-BR, continua o `init`. O plugin não vai para o pacote do npm.
 - Página da GitHub Action: workflow para repositório público. O job só roda em PR de uma branch do próprio repositório e nos eventos de quem tem acesso (dono, membro, colaborador ou app instalado), com o `concurrency` dentro do job. Assim, o comentário de uma conta de fora não roda a classificação cobrada na chave do time nem cancela a execução em andamento. O exemplo de repositório privado não muda.
 
 ### Corrigido

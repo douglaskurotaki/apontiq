@@ -61,6 +61,15 @@ git commit -m "Prepare the repository for Apontiq"
 
 With Codex, edit `.apontiq.json` before `git add`, as the comment says, so the setting goes into the commit for every clone. `--classifier` only applies to the command it is passed to; without it, `status` and `resolve` use the provider in `.apontiq.json`, which is Claude Code unless the file says otherwise ([Configuration](/guide/configuration)).
 
+**Or the skill as a Claude Code plugin.** If you only use Claude Code, the plugin replaces `init` for the skill, with nothing to commit. In a Claude Code session:
+
+```
+/plugin marketplace add douglaskurotaki/apontiq
+/plugin install apontiq@apontiq
+```
+
+The plugin brings only the skill, in English: the same text that `init` writes with the CLI in English. By default it is installed for you in every repository; to keep it to one repository, pick the scope in the `/plugin` panel. Without `init`, the CLI uses the [configuration](/guide/configuration) defaults, and Codex and other agents go without the AGENTS.md block. Keep either the plugin or the skill from `init`, not both, or Claude Code loads the same instructions twice. To get a newer skill: `/plugin marketplace update apontiq`.
+
 **3. Close the loop on a PR.**
 
 ```bash
@@ -74,7 +83,7 @@ apontiq reply a-b252de6 --refuse "out of scope"         # or the refusal, with a
 apontiq status --post                 # publishes the apontiq/fechamento (closure) commit status
 ```
 
-With the skill from `init`, Claude Code runs `preflight`, `resolve` and `reply` on its own. In a repository with few merged PRs, `preflight` says there is no history to predict themes from yet; everything else works the same.
+With the skill, from `init` or from the plugin, Claude Code runs `preflight`, `resolve` and `reply` on its own. In a repository with few merged PRs, `preflight` says there is no history to predict themes from yet; everything else works the same.
 
 **4. Optional: the Action.** To publish `apontiq/fechamento` on every PR without running anything on your machine, copy the workflow from the [GitHub Action](/github-action) page.
 
