@@ -279,6 +279,28 @@ describe("claude-code classifier", () => {
     assert.equal(called, false);
   });
 
+  it("takes an Anthropic profile or federation as the credential in api-key mode, as Claude Code selects them", () => {
+    let called = false;
+    const run: RunCommand = async () => {
+      called = true;
+      return { code: 0, stdout: okOutput, stderr: "" };
+    };
+    const federation = { ANTHROPIC_FEDERATION_RULE_ID: "fdrl_acme", ANTHROPIC_ORGANIZATION_ID: "org-acme" };
+    for (const env of [{ ANTHROPIC_PROFILE: "ci" }, federation]) {
+      assert.doesNotThrow(() => createClaudeCodeClassifier({ model: "haiku", run, env, auth: "api-key" }), JSON.stringify(env));
+    }
+    const incomplete = [
+      { ANTHROPIC_PROFILE: " " },
+      { ANTHROPIC_FEDERATION_RULE_ID: "fdrl_acme" },
+      { ...federation, ANTHROPIC_ORGANIZATION_ID: "" },
+      { ANTHROPIC_IDENTITY_TOKEN_FILE: "/var/run/secrets/anthropic.com/token", ANTHROPIC_WORKSPACE_ID: "wrkspc_acme", ANTHROPIC_CONFIG_DIR: "/etc/anthropic" },
+    ];
+    for (const env of incomplete) {
+      assert.throws(() => createClaudeCodeClassifier({ model: "haiku", run, env, auth: "api-key" }), ClassifierAuthError, JSON.stringify(env));
+    }
+    assert.equal(called, false);
+  });
+
   it("points at the key, not at the login, when api-key mode fails on authentication", async () => {
     const invalidKey: RunCommand = async () => ({ code: 1, stdout: JSON.stringify({ is_error: true, result: "Invalid API key · Fix external API key" }), stderr: "" });
     const classifier = createClaudeCodeClassifier({ model: "sonnet", run: invalidKey, env: { ANTHROPIC_API_KEY: "sk-velha" }, auth: "api-key" });
@@ -309,8 +331,16 @@ const CLAUDE_CREDENTIALS = [
   "CLOUD_ML_REGION",
   "GOOGLE_APPLICATION_CREDENTIALS",
   "ANTHROPIC_FOUNDRY_API_KEY",
+  "ANTHROPIC_PROFILE",
+  "ANTHROPIC_CONFIG_DIR",
+  "ANTHROPIC_FEDERATION_RULE_ID",
+  "ANTHROPIC_ORGANIZATION_ID",
+  "ANTHROPIC_IDENTITY_TOKEN_FILE",
+  "ANTHROPIC_IDENTITY_TOKEN",
+  "ANTHROPIC_SERVICE_ACCOUNT_ID",
+  "ANTHROPIC_WORKSPACE_ID",
 ] as const;
-const CODEX_CREDENTIALS = ["OPENAI_API_KEY", "CODEX_API_KEY"] as const;
+const CODEX_CREDENTIALS = ["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_FEDERATION_RULE_ID", "OPENAI_IDENTITY_TOKEN_FILE"] as const;
 const CREDENTIALS_ENV: Record<string, string> = {
   PATH: "/bin",
   CLAUDE_CODE_OAUTH_TOKEN: "oauth-assinatura",
@@ -472,6 +502,16 @@ describe("codex classifier", () => {
     }
     assert.doesNotThrow(() => createCodexClassifier({ run, env: { CODEX_API_KEY: "sk-cx" }, auth: "api-key" }));
     assert.doesNotThrow(() => createCodexClassifier({ run, env: { OPENAI_API_KEY: "sk-oa" }, auth: "api-key" }));
+    assert.equal(calls.length, 0);
+  });
+
+  it("takes workload identity as the credential in api-key mode only with both of its variables", () => {
+    const { run, calls } = fakeCodex(okMessage);
+    const workload = { OPENAI_FEDERATION_RULE_ID: "idpm_acme", OPENAI_IDENTITY_TOKEN_FILE: "/var/run/secrets/openai.com/identity-token" };
+    assert.doesNotThrow(() => createCodexClassifier({ run, env: workload, auth: "api-key" }));
+    for (const env of [{ OPENAI_FEDERATION_RULE_ID: "idpm_acme" }, { ...workload, OPENAI_IDENTITY_TOKEN_FILE: " " }]) {
+      assert.throws(() => createCodexClassifier({ run, env, auth: "api-key" }), ClassifierAuthError, JSON.stringify(env));
+    }
     assert.equal(calls.length, 0);
   });
 

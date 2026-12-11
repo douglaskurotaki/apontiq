@@ -7,22 +7,29 @@ export type ModelCli = "claude" | "codex";
 
 // Claude Code authenticates with these ahead of the subscription login (its documented
 // authentication precedence): a cloud provider switch, then ANTHROPIC_AUTH_TOKEN, then
-// ANTHROPIC_API_KEY. `codex exec` authenticates only with CODEX_API_KEY, not OPENAI_API_KEY,
-// so in api-key mode the codex classifier hands OPENAI_API_KEY over under the other name.
+// ANTHROPIC_API_KEY, then an Anthropic profile named in ANTHROPIC_PROFILE or the two
+// federation variables together. Codex picks workload identity ahead of its keys and of
+// the saved login as soon as either of its variables is set, but signs in only with both.
+// `codex exec` authenticates only with CODEX_API_KEY, not OPENAI_API_KEY, so in api-key
+// mode the codex classifier hands OPENAI_API_KEY over under the other name.
 const CLAUDE_CLOUD_SWITCHES = ["CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];
-const KEYS: Record<ModelCli, readonly string[]> = {
-  claude: ["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"],
-  codex: ["CODEX_API_KEY", "OPENAI_API_KEY"],
+/** Each group signs the CLI in on its own when every name in it is set. */
+const SIGN_INS: Record<ModelCli, readonly (readonly string[])[]> = {
+  claude: [["ANTHROPIC_AUTH_TOKEN"], ["ANTHROPIC_API_KEY"], ["ANTHROPIC_PROFILE"], ["ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID"]],
+  codex: [["CODEX_API_KEY"], ["OPENAI_API_KEY"], ["OPENAI_FEDERATION_RULE_ID", "OPENAI_IDENTITY_TOKEN_FILE"]],
 };
 
 /**
  * What each CLI would bill to an API or cloud account instead of the subscription:
- * the keys and switches above, plus the credentials, region and project that Claude
- * Code's Bedrock, Vertex and Foundry pages document (ADR-0010).
+ * the sign-ins and switches above, plus the credentials, region and project that Claude
+ * Code's Bedrock, Vertex and Foundry pages document (ADR-0010), and the rest of the
+ * Anthropic profile and federation setup from the WIF reference that Claude Code's
+ * authentication page points to: the profiles' directory, the identity token, the
+ * service account and the workspace.
  */
 export const API_CREDENTIALS: Record<ModelCli, readonly string[]> = {
   claude: [
-    ...KEYS.claude,
+    ...SIGN_INS.claude.flat(),
     ...CLAUDE_CLOUD_SWITCHES,
     "AWS_BEARER_TOKEN_BEDROCK",
     "AWS_ACCESS_KEY_ID",
@@ -37,8 +44,13 @@ export const API_CREDENTIALS: Record<ModelCli, readonly string[]> = {
     "ANTHROPIC_FOUNDRY_API_KEY",
     "ANTHROPIC_FOUNDRY_AUTH_TOKEN",
     "ANTHROPIC_FOUNDRY_RESOURCE",
+    "ANTHROPIC_CONFIG_DIR",
+    "ANTHROPIC_IDENTITY_TOKEN_FILE",
+    "ANTHROPIC_IDENTITY_TOKEN",
+    "ANTHROPIC_SERVICE_ACCOUNT_ID",
+    "ANTHROPIC_WORKSPACE_ID",
   ],
-  codex: KEYS.codex,
+  codex: SIGN_INS.codex.flat(),
 };
 
 /**
@@ -55,7 +67,8 @@ export function childEnv(env: NodeJS.ProcessEnv, keep?: ModelCli): NodeJS.Proces
 
 /** Whether `env` gives `cli` something to authenticate with in place of the subscription login. */
 export function hasApiCredential(env: NodeJS.ProcessEnv, cli: ModelCli): boolean {
-  return KEYS[cli].some((key) => (env[key]?.trim() ?? "") !== "") || (cli === "claude" && activeCloudSwitch(env) !== undefined);
+  const isSet = (key: string) => (env[key]?.trim() ?? "") !== "";
+  return SIGN_INS[cli].some((group) => group.every(isSet)) || (cli === "claude" && activeCloudSwitch(env) !== undefined);
 }
 
 /** The Claude Code cloud switch turned on in `env`, if any: it takes precedence over every key. */
