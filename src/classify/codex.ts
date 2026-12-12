@@ -21,6 +21,16 @@ export interface CodexOptions {
 }
 
 /**
+ * The end of what a failed call printed, after codex's echo of the prompt. Before the
+ * turn, codex exec prints its warnings, its settings and the whole prompt, comment text
+ * included, on stderr; the turn's error comes last.
+ */
+function failureDetail(output: string, prompt: string): string {
+  const echo = output.lastIndexOf(prompt);
+  return (echo === -1 ? output : output.slice(echo + prompt.length)).trim().slice(-500);
+}
+
+/**
  * One isolated `codex exec` call with instructions and a JSON schema; returns the
  * structured `itens`. Throws right away in `api-key` mode when `env` has no key.
  */
@@ -41,9 +51,13 @@ function structuredCall(options: CodexOptions): (instructions: string, schema: u
       const schemaFile = join(dir, "schema.json");
       const outputFile = join(dir, "last-message.json");
       await writeFile(schemaFile, JSON.stringify(schema), "utf8");
+      // approval_policy never: from codex 0.174.0 on, exec follows the configured policy, whose
+      // default asks a person, and warns on stderr. exec rejects every request either way, and
+      // never leaves the read-only sandbox as it is.
       const args = [
         "exec",
         "--sandbox", "read-only",
+        "-c", 'approval_policy="never"',
         "--skip-git-repo-check",
         "--ephemeral",
         "--ignore-user-config",
@@ -55,11 +69,12 @@ function structuredCall(options: CodexOptions): (instructions: string, schema: u
         "-",
       ];
 
+      // codex has no system-prompt flag, so the instructions travel with the input.
+      const prompt = `${instructions}\n\n${input}`;
       let result: RunResult;
       try {
-        // codex has no system-prompt flag, so the instructions travel with the input.
         // cwd outside any repo keeps project AGENTS.md out of the call.
-        result = await run(bin, args, `${instructions}\n\n${input}`, { env, cwd: dir, timeoutMs: options.timeoutMs ?? 300_000 });
+        result = await run(bin, args, prompt, { env, cwd: dir, timeoutMs: options.timeoutMs ?? 300_000 });
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") {
           throw new ClassifierError(({ classifier }) => classifier.notInstalled.codex);
@@ -67,7 +82,7 @@ function structuredCall(options: CodexOptions): (instructions: string, schema: u
         throw error;
       }
 
-      const detail = (result.stderr || result.stdout).trim().slice(0, 500);
+      const detail = failureDetail(result.stderr || result.stdout, prompt);
       const { code } = result;
       if (code !== 0) {
         throw authFailure("codex", auth, result.stderr, result.stdout) ?? new ClassifierError(({ classifier }) => classifier.exited("codex exec", code, detail));

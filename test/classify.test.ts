@@ -557,6 +557,27 @@ describe("codex classifier", () => {
     assert.equal(existsSync(call.schemaFile), false, "temp files are removed");
   });
 
+  it("turns approvals off next to the read-only sandbox, with every argument pinned", async () => {
+    const { run, calls } = fakeCodex(okMessage);
+    await createCodexClassifier({ model: "gpt-5.1", run, env: {} }).classify(batch());
+    const { args } = calls[0]!;
+
+    assert.deepEqual(args, [
+      "exec",
+      "--sandbox", "read-only",
+      "-c", 'approval_policy="never"',
+      "--skip-git-repo-check",
+      "--ephemeral",
+      "--ignore-user-config",
+      "--ignore-rules",
+      "--color", "never",
+      "--output-schema", flag(args, "--output-schema"),
+      "--output-last-message", flag(args, "--output-last-message"),
+      "--model", "gpt-5.1",
+      "-",
+    ]);
+  });
+
   it("keeps the GitHub tokens out of the env", async () => {
     const { run, calls } = fakeCodex(okMessage);
     await createCodexClassifier({ run, env: GITHUB_ENV }).classify(batch());
@@ -661,6 +682,53 @@ describe("codex classifier", () => {
         return true;
       });
     }
+  });
+
+  /** What `codex exec` 0.174.0+ prints first on stderr when the approval policy asks a person (`exec/src/approval_warning.rs`). */
+  const APPROVAL_WARNING = [
+    "WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.",
+    "- To review requests yourself, run this turn from the TUI.",
+    "- To change the thread's saved reviewer, pass `--config 'approvals_reviewer=\"auto_review\"'` to `codex exec resume`.",
+    "- To disable approval prompts for this and future turns, pass `--config 'approval_policy=\"never\"'` to `codex exec resume`.",
+  ].join("\n");
+
+  it("quotes what codex printed after the approval warning, its settings and its echo of the prompt", async () => {
+    const cause = "ERROR: You've hit your usage limit. Try again at 3:42 PM.";
+    // Before the turn, codex exec echoes its settings and the whole prompt on stderr; a turn error comes last.
+    const run: RunCommand = async (_bin, _args, input) => ({
+      code: 1,
+      stdout: "",
+      stderr: [
+        APPROVAL_WARNING,
+        "OpenAI Codex v0.177.3",
+        "--------",
+        "workdir: /tmp/apontiq-codex-abc",
+        "model: gpt-5.1",
+        "provider: openai",
+        "approval: on-request",
+        "sandbox: read-only",
+        "session id: 0199",
+        "--------",
+        "user",
+        input,
+        cause,
+        "",
+      ].join("\n"),
+    });
+    await assert.rejects(createCodexClassifier({ run, env: {} }).classify(batch()), (error: Error) => {
+      assert.ok(error instanceof ClassifierError && !(error instanceof ClassifierAuthError));
+      assert.ok(error.message.endsWith(`código 1: ${cause}`), error.message);
+      return true;
+    });
+  });
+
+  it("quotes the end of the output when codex fails before echoing the prompt", async () => {
+    const cause = `ERROR: thread/start failed: ${"the model gpt-9 does not exist or you do not have access to it; ".repeat(3)}`.trim();
+    const { run } = fakeCodex(null, { code: 1, stderr: `${APPROVAL_WARNING}\n${cause}\n` });
+    await assert.rejects(createCodexClassifier({ run, env: {} }).classify(batch()), (error: Error) => {
+      assert.ok(error.message.endsWith(cause), error.message);
+      return true;
+    });
   });
 
   it("keeps any other codex failure a plain batch error", async () => {
