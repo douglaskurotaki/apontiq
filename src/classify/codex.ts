@@ -20,14 +20,31 @@ export interface CodexOptions {
   run?: RunCommand;
 }
 
+/** The fields of a `codex exec --json` event that carry its own error message. */
+interface CodexEvent {
+  type?: unknown;
+  message?: unknown;
+  error?: { message?: unknown } | null;
+}
+
 /**
- * The end of what a failed call printed, after codex's echo of the prompt. Before the
- * turn, codex exec prints its warnings, its settings and the whole prompt, comment text
- * included, on stderr; the turn's error comes last.
+ * What codex itself reported as the failure, never the transcript: the messages of the
+ * `error` and `turn.failed` events of `--json`, or its stderr when it stopped before the
+ * first event. The prompt and the model's output, which carry comment text, only travel
+ * inside other events, and the model has not run before the first one.
  */
-function failureDetail(output: string, prompt: string): string {
-  const echo = output.lastIndexOf(prompt);
-  return (echo === -1 ? output : output.slice(echo + prompt.length)).trim().slice(-500);
+function codexDiagnostic(result: RunResult): string {
+  const events = result.stdout.split("\n").flatMap((line): CodexEvent[] => {
+    try {
+      const event: unknown = JSON.parse(line);
+      return event !== null && typeof event === "object" && "type" in event ? [event as CodexEvent] : [];
+    } catch {
+      return [];
+    }
+  });
+  if (events.length === 0) return result.stderr.trim();
+  const messages = events.map((event) => (event.type === "error" ? event.message : event.type === "turn.failed" ? event.error?.message : undefined));
+  return [...new Set(messages.filter((message): message is string => typeof message === "string" && message.trim() !== ""))].join("\n").trim();
 }
 
 /**
@@ -63,18 +80,18 @@ function structuredCall(options: CodexOptions): (instructions: string, schema: u
         "--ignore-user-config",
         "--ignore-rules",
         "--color", "never",
+        "--json",
         "--output-schema", schemaFile,
         "--output-last-message", outputFile,
         ...(options.model ? ["--model", options.model] : []),
         "-",
       ];
 
-      // codex has no system-prompt flag, so the instructions travel with the input.
-      const prompt = `${instructions}\n\n${input}`;
       let result: RunResult;
       try {
+        // codex has no system-prompt flag, so the instructions travel with the input.
         // cwd outside any repo keeps project AGENTS.md out of the call.
-        result = await run(bin, args, prompt, { env, cwd: dir, timeoutMs: options.timeoutMs ?? 300_000 });
+        result = await run(bin, args, `${instructions}\n\n${input}`, { env, cwd: dir, timeoutMs: options.timeoutMs ?? 300_000 });
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") {
           throw new ClassifierError(({ classifier }) => classifier.notInstalled.codex);
@@ -82,17 +99,18 @@ function structuredCall(options: CodexOptions): (instructions: string, schema: u
         throw error;
       }
 
-      const detail = failureDetail(result.stderr || result.stdout, prompt);
+      const detail = codexDiagnostic(result).slice(-500);
       const { code } = result;
       if (code !== 0) {
-        throw authFailure("codex", auth, result.stderr, result.stdout) ?? new ClassifierError(({ classifier }) => classifier.exited("codex exec", code, detail));
+        throw authFailure("codex", auth, result.stderr, result.stdout) ??
+          new ClassifierError(({ classifier }) => classifier.exited("codex exec", code, detail || classifier.noErrorMessage));
       }
 
       let parsed: { itens?: unknown };
       try {
         parsed = JSON.parse(await readFile(outputFile, "utf8")) as { itens?: unknown };
       } catch {
-        throw new ClassifierError(({ classifier }) => classifier.invalidJson("codex exec", detail));
+        throw new ClassifierError(({ classifier }) => classifier.invalidJson("codex exec", detail || classifier.noErrorMessage));
       }
       return parsed.itens;
     } finally {

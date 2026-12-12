@@ -571,6 +571,7 @@ describe("codex classifier", () => {
       "--ignore-user-config",
       "--ignore-rules",
       "--color", "never",
+      "--json",
       "--output-schema", flag(args, "--output-schema"),
       "--output-last-message", flag(args, "--output-last-message"),
       "--model", "gpt-5.1",
@@ -692,41 +693,49 @@ describe("codex classifier", () => {
     "- To disable approval prompts for this and future turns, pass `--config 'approval_policy=\"never\"'` to `codex exec resume`.",
   ].join("\n");
 
-  it("quotes what codex printed after the approval warning, its settings and its echo of the prompt", async () => {
-    const cause = "ERROR: You've hit your usage limit. Try again at 3:42 PM.";
-    // Before the turn, codex exec echoes its settings and the whole prompt on stderr; a turn error comes last.
+  /** `codex exec --json` stdout: one event per line, the model's text only inside its items. */
+  const jsonEvents = (...events: object[]) => events.map((event) => JSON.stringify(event)).join("\n") + "\n";
+  const turnWith = (agentText: string, ...last: object[]) =>
+    jsonEvents(
+      { type: "thread.started", thread_id: "0199" },
+      { type: "turn.started" },
+      { type: "item.completed", item: { id: "item_0", type: "agent_message", text: agentText } },
+      ...last,
+    );
+
+  it("quotes only the error events of --json, never the batch in the other events or on stderr", async () => {
+    const cause = "You've hit your usage limit. Try again at 3:42 PM.";
     const run: RunCommand = async (_bin, _args, input) => ({
       code: 1,
-      stdout: "",
-      stderr: [
-        APPROVAL_WARNING,
-        "OpenAI Codex v0.177.3",
-        "--------",
-        "workdir: /tmp/apontiq-codex-abc",
-        "model: gpt-5.1",
-        "provider: openai",
-        "approval: on-request",
-        "sandbox: read-only",
-        "session id: 0199",
-        "--------",
-        "user",
-        input,
-        cause,
-        "",
-      ].join("\n"),
+      stdout: turnWith("ERROR: renomeie", { type: "error", message: cause }, { type: "turn.failed", error: { message: cause } }),
+      stderr: `${APPROVAL_WARNING}\nuser\n${input}\n`,
     });
     await assert.rejects(createCodexClassifier({ run, env: {} }).classify(batch()), (error: Error) => {
       assert.ok(error instanceof ClassifierError && !(error instanceof ClassifierAuthError));
-      assert.ok(error.message.endsWith(`código 1: ${cause}`), error.message);
+      assert.equal(error.message, `codex exec terminou com código 1: ${cause}`);
       return true;
     });
   });
 
-  it("quotes the end of the output when codex fails before echoing the prompt", async () => {
-    const cause = `ERROR: thread/start failed: ${"the model gpt-9 does not exist or you do not have access to it; ".repeat(3)}`.trim();
-    const { run } = fakeCodex(null, { code: 1, stderr: `${APPROVAL_WARNING}\n${cause}\n` });
+  it("says codex gave no error message instead of quoting the transcript", async () => {
+    const echo: RunCommand = async (_bin, _args, input) => ({ code: 1, stdout: turnWith("renomeie"), stderr: `user\n${input}\n` });
+    await assert.rejects(createCodexClassifier({ run: echo, env: {} }).classify(batch()), (error: Error) => {
+      assert.equal(error.message, "codex exec terminou com código 1: sem mensagem de erro");
+      return true;
+    });
+
+    const { run } = fakeCodex("renomeie", { code: 0, stdout: turnWith("renomeie", { type: "turn.completed" }) });
     await assert.rejects(createCodexClassifier({ run, env: {} }).classify(batch()), (error: Error) => {
-      assert.ok(error.message.endsWith(cause), error.message);
+      assert.equal(error.message, "codex exec não devolveu um JSON válido: sem mensagem de erro");
+      return true;
+    });
+  });
+
+  it("quotes codex's stderr when it stops before the first event", async () => {
+    const usage = "error: unexpected argument '--ignore-rules' found\n\nUsage: codex exec [OPTIONS] [PROMPT] [COMMAND]\n\nFor more information, try '--help'.";
+    const { run } = fakeCodex(null, { code: 2, stderr: `${usage}\n` });
+    await assert.rejects(createCodexClassifier({ run, env: {} }).classify(batch()), (error: Error) => {
+      assert.equal(error.message, `codex exec terminou com código 2: ${usage}`);
       return true;
     });
   });
