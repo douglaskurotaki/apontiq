@@ -4,6 +4,8 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-11
+
 ### Adicionado
 
 - Regras do time: as regras por área do Claude Code, em `.claude/rules/**/*.md`, entram no histórico lido pelo `scan` e pelo `preflight`, ao lado do `CLAUDE.md`, do `AGENTS.md` e das skills. O front matter de um arquivo de regras (o bloco que abre com `---` na primeira linha e fecha no `---` seguinte) não vira regra: antes, um item citado de uma lista do front matter, como `- "src/main.ts"`, podia ser lido como bullet. Isso vale para as skills também: numa skill com a `description` dobrada em várias linhas (`description: >` ou `|`), as linhas de continuação deixam de contar como regra, então o total de regras do relatório cai para quem tem uma assim. O Apontiq não lê o `paths` do front matter: o `preflight` continua casando a regra pelo caminho citado no texto.
@@ -136,7 +138,8 @@ Primeira versão no npm: `npm install -g apontiq`. Licença MIT. Publicada da m�
 - O portão do `apontiq/fechamento` falha fechado: o `status`, o `resolve` e o `reply` leem todas as páginas de threads, de comentários de cada thread e de commits do PR (um "Corrigido em <sha>" no 21º comentário ou o SHA de um commit antigo passam a contar). Com classificador, `status --post` publica `failure` quando alguma thread ficou sem tema (lote que falhou, id que o modelo pulou), diz quantas na descrição e sai com código 1. O `scan` mantém os cortes por PR e avisa no relatório quantos PRs tinham mais threads, comentários ou commits do que ele lê.
 - `apontiq reply` avisa e para quando a thread já está corrigida ou recusada; `--force` responde mesmo assim, e o `--dry-run` mostra o aviso. Thread resolvida ou desatualizada sem registro passa sem `--force`: a resposta é o registro que falta, e o push da correção desatualiza a thread antes do `reply --sha`. No brief do `resolve`, a thread duplicata leva "duplicata de `<id>`".
 
-[Não lançado]: https://github.com/douglaskurotaki/apontiq/compare/v0.3.0...HEAD
+[Não lançado]: https://github.com/douglaskurotaki/apontiq/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/douglaskurotaki/apontiq/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/douglaskurotaki/apontiq/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/douglaskurotaki/apontiq/releases/tag/v0.2.0
 [0.1.2]: https://www.npmjs.com/package/apontiq/v/0.1.2
