@@ -7,6 +7,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 ### Corrigido
 
 - `--run codex`: os comandos do agente não leem nem escrevem mais no `/tmp` e no `/var/tmp` fora do repositório; uma árvore de trabalho dentro do `/tmp` continua com leitura e escrita. No macOS, o mínimo do sistema do perfil do Codex abria as duas pastas, então um segredo deixado num arquivo temporário ali podia ser copiado para a árvore de trabalho, e o agente escrevia no `/tmp`, ao contrário do que dizia a documentação. O perfil ganha `"/tmp"="deny"` e `"/var/tmp"="deny"` (fora do Windows, que não tem essas pastas), e o `--run codex` passa a pedir o Codex 0.156.0 ou mais novo: da 0.133.0 à 0.155.x, as duas pastas continuam abertas, com uma home que fique dentro delas, e antes da 0.133.0 o Codex recusa o perfil e o agente não começa (ADR-0015). Sem pasta temporária fora da árvore, o here-document do zsh falha dentro do sandbox, e o `mktemp` também, a não ser com o `TMPDIR` dentro da árvore.
+- `--classifier codex`: a mensagem de um lote que falha passa a trazer a causa (login, cota, modelo). Ela pegava os primeiros 500 caracteres da saída do `codex exec`, que abre com o aviso de aprovação humana (desde o Codex 0.174.0), as configurações e o prompt inteiro, enquanto a causa vem no fim. Agora ela traz o fim do que o Codex imprimiu depois do prompt, sem o texto dos comentários. O classificador também passa `-c 'approval_policy="never"'`, como o `exec` fazia por conta própria até a 0.173.x, e o aviso some; o sandbox `read-only` não muda.
 
 ## [0.3.0] - 2026-12-11
 
