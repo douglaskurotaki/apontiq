@@ -99,10 +99,11 @@ function structuredCall(options: CodexOptions): (instructions: string, schema: u
         throw error;
       }
 
-      const detail = codexDiagnostic(result).slice(-500);
+      const diagnostic = codexDiagnostic(result);
+      const detail = diagnostic.slice(-500);
       const { code } = result;
       if (code !== 0) {
-        throw authFailure("codex", auth, result.stderr, result.stdout) ??
+        throw authFailure("codex", auth, diagnostic) ??
           new ClassifierError(({ classifier }) => classifier.exited("codex exec", code, detail || classifier.noErrorMessage));
       }
 

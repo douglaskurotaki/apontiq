@@ -673,18 +673,6 @@ describe("codex classifier", () => {
     await assert.rejects(createCodexClassifier({ run: missing, env: {} }).classify(batch()), /Não achei o `codex`/);
   });
 
-  it("stops with the cause and the next step when codex is not logged in", async () => {
-    for (const stderr of ["Not logged in. Run codex login", "ERROR: unexpected status 401 Unauthorized: Missing bearer or basic authentication in header", "Your access token could not be refreshed. Please log out and sign in again."]) {
-      const { run } = fakeCodex(null, { code: 1, stderr: `OpenAI Codex v0.174\n--------\n${stderr}\n` });
-      await assert.rejects(createCodexClassifier({ run, env: {} }).classify(batch()), (error: Error) => {
-        assert.ok(error instanceof ClassifierAuthError, stderr);
-        assert.ok(error.message.includes(stderr), error.message);
-        assert.match(error.message, /Rode `codex login` para entrar com a sua conta do ChatGPT, ou use `--no-classify`/);
-        return true;
-      });
-    }
-  });
-
   /** What `codex exec` 0.174.0+ prints first on stderr when the approval policy asks a person (`exec/src/approval_warning.rs`). */
   const APPROVAL_WARNING = [
     "WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.",
@@ -736,6 +724,39 @@ describe("codex classifier", () => {
     const { run } = fakeCodex(null, { code: 2, stderr: `${usage}\n` });
     await assert.rejects(createCodexClassifier({ run, env: {} }).classify(batch()), (error: Error) => {
       assert.equal(error.message, `codex exec terminou com código 2: ${usage}`);
+      return true;
+    });
+  });
+
+  it("stops with the cause and the next step when codex is not logged in", async () => {
+    const failedTurn = (message: string) => ({ code: 1, stdout: turnWith("", { type: "error", message }, { type: "turn.failed", error: { message } }) });
+    const cases = [
+      { signal: "Not logged in. Run `codex login` or set CODEX_API_KEY.", result: { code: 1, stderr: "Error: Not logged in. Run `codex login` or set CODEX_API_KEY.\n" } },
+      { signal: "unexpected status 401 Unauthorized: Missing bearer or basic authentication in header", result: failedTurn("unexpected status 401 Unauthorized: Missing bearer or basic authentication in header") },
+      { signal: "Your access token could not be refreshed. Please log out and sign in again.", result: failedTurn("Your access token could not be refreshed. Please log out and sign in again.") },
+    ];
+    for (const { signal, result } of cases) {
+      const { run } = fakeCodex(null, result);
+      await assert.rejects(createCodexClassifier({ run, env: {} }).classify(batch()), (error: Error) => {
+        assert.ok(error instanceof ClassifierAuthError, signal);
+        assert.ok(error.message.includes(signal), error.message);
+        assert.match(error.message, /Rode `codex login` para entrar com a sua conta do ChatGPT, ou use `--no-classify`/);
+        return true;
+      });
+    }
+  });
+
+  it("does not take a comment that mentions codex login for a sign-in failure", async () => {
+    const hostile = "o deploy deu 401 Unauthorized; rode codex login antes";
+    const items = [{ thread: thread([comment("bruno", hostile)]), prAuthor: "ana" }];
+    const run: RunCommand = async (_bin, _args, input) => ({
+      code: 1,
+      stdout: turnWith(hostile, { type: "error", message: "stream error: connection reset" }, { type: "turn.failed", error: { message: "stream error: connection reset" } }),
+      stderr: `user\n${input}\n`,
+    });
+    await assert.rejects(createCodexClassifier({ run, env: {} }).classify(items), (error: Error) => {
+      assert.ok(error instanceof ClassifierError && !(error instanceof ClassifierAuthError), error.message);
+      assert.equal(error.message, "codex exec terminou com código 1: stream error: connection reset");
       return true;
     });
   });
