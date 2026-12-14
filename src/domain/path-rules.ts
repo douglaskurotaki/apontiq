@@ -14,6 +14,11 @@ export const GENERATED_RULES_MARKER = "<!-- apontiq:rules";
 // a glob character or a control character would change what the rule says or loads.
 const SAFE_PREFIX = /^[\p{L}\p{N}_.@+-]+(\/[\p{L}\p{N}_.@+-]+)*$/u;
 
+/** Whether a path prefix can go into a glob, a YAML string and markdown code as it is. */
+export function isSafePrefix(prefix: string): boolean {
+  return SAFE_PREFIX.test(prefix);
+}
+
 /** A theme of a path in the generated file. */
 export interface PathRuleTheme {
   theme: string;
@@ -57,7 +62,7 @@ function hashOf(text: string): string {
  * from (a `-` in a directory, a capital, a character the slug drops) or a slug cut for length gets
  * `--` and a hash of the path; a plain slug never has `--`, so the two kinds never meet.
  */
-function fileNameOf(prefix: string): string {
+export function fileNameOf(prefix: string): string {
   const full = prefix.toLowerCase().replace(/[^\p{L}\p{N}_.-]+/gu, "-").replace(/^[.-]+|-+$/g, "") || "root";
   const slug = [...full].slice(0, MAX_SLUG).join("").replace(/[.-]+$/, "") || "root";
   const plain = slug === prefix.split("/").join("-") && !prefix.split("/").some((dir) => dir.includes("-"));
@@ -71,7 +76,7 @@ export function planPathRules(priors: readonly PathPrior[], extraGraveThemes: re
   const skipped = new Set<string>();
   for (const prior of priors) {
     if (prior.prefix === ROOT_PREFIX || !THEME_SLUGS.includes(prior.theme) || prior.theme === OTHER_THEME) continue;
-    if (!SAFE_PREFIX.test(prior.prefix)) {
+    if (!isSafePrefix(prior.prefix)) {
       skipped.add(prior.prefix);
       continue;
     }

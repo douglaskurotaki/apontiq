@@ -213,6 +213,38 @@ Quanto cada revisor é ouvido. Cada bot tem uma linha, pelo login; as pessoas fi
 
 No `--json`, o campo `reviewerScorecard` traz uma entrada por linha, com contagens em vez de fatias: `reviewer` (o login do bot, ou `null` nos grupos de pessoas), `kind` (`bot`, `peer` ou `self`), `findings`, `prs`, `closure` (a contagem por estado, sem as respostas de bots, `total` e `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave`, `graveIgnored`, `repeats` e `unique`. Os dois últimos contam achados classificados, então, como o `grave`, ficam em 0 só quando não há achado classificado, nem no cache: com `--no-classify`, contam os temas que uma execução anterior deixou no cache.
 
+### Ruído dos bots por caminho {#ruido-dos-bots}
+
+Onde um bot aponta sempre o mesmo tema no mesmo caminho e o time descarta quase todos os achados, o relatório sugere uma instrução para a configuração do próprio bot. É o contrário do [`apontiq rules`](/pt-BR/comandos/rules), que reforça o que o time corrige.
+
+```markdown
+## Ruído dos bots por caminho
+
+…
+
+### `coderabbitai[bot]`: `nomeacao-estilo` em `app/models/`
+
+O time descartou 9 de 10 achados (o código mudou em 1).
+
+Para o CodeRabbit com `version: 3`, em `.coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md`. Com um `.coderabbit.yaml` mais antigo, o mesmo texto vai em `reviews.path_instructions`, com o glob em `path` e o texto em `instructions`:
+
+---
+id: apontiq-app-models-nomeacao-estilo
+paths:
+  - "app/models/**"
+---
+Em `app/models/**`, o time descartou 9 de 10 comentários sobre nome, estilo, legibilidade, código morto no histórico de review de 08/09/2026 a 07/12/2026. Aponte este tipo de problema aqui só quando for um defeito, não uma preferência, e continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes.
+```
+
+- **O corte.** Um bot, um caminho (cortado em 3 diretórios, como no review previsto) e um tema, com pelo menos 5 achados na janela e no máximo 20% deles mudando o código, contados como o `Mudou o código` do Placar: corrigido, resolvido com a linha alterada ou alterado sem registro. O resto (recusado, resolvido com a linha intacta, ignorado) é descartado. Os mais descartados vêm primeiro, até 10.
+- **Nunca um tema grave.** Um tema grave, da taxonomia ou do `graveThemes`, nunca aparece, por mais que seja descartado: o Apontiq não sugere calá-lo. Também ficam de fora o tema `outro`, os arquivos na raiz do repositório e os caminhos com um caractere que não cabe num glob.
+- **Onde vai a instrução.** Para o CodeRabbit, um documento em `.coderabbit/instructions/` com o glob em `paths` (configuração `version: 3`), e a chave da configuração mais antiga. Para o code review do Copilot, um arquivo em `.github/instructions/` com `applyTo` e `excludeAgent: "cloud-agent"`, para o agente de código do Copilot não lê-lo. Para outro bot, a instrução e o glob, para pôr onde esse bot lê a configuração.
+- **Estreitar, nunca calar.** A instrução pede ao bot que aponte o tema naquele caminho só quando for um defeito, e que continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes, porque a descrição de um tema pode citar algo sério (um teste com dado real de cliente, em `spec-setup-errado`).
+- **Só sugestão.** A instrução leva só texto do Apontiq: o glob, a descrição do tema e as contagens, nunca um comentário de review. O `scan` não a grava em lugar nenhum: mudar o que um bot revisa é decisão do time, e o `.github/` é caminho sensível.
+- **Precisa dos temas.** Sem o classificador, e sem tema no cache, a seção diz isso numa linha. Com temas e nada acima do corte, também diz. Ela só aparece quando algum bot abriu achado.
+
+No `--json`, `botNoise` traz `entries` (`bot`, `prefix`, `glob`, `name`, a base do nome do arquivo sugerido, `theme`, `findings`, `discarded` e `accepted`) e `omitted`. O texto da instrução não vai no `--json`, porque muda com o idioma da CLI.
+
 ### Temas
 
 O tema de cada achado vem de uma taxonomia de 26 temas (`src/domain/taxonomy.ts`). O que não se encaixa vira um rótulo novo sugerido.
