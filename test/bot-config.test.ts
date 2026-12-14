@@ -199,6 +199,16 @@ describe("bot configuration section of the scan", () => {
     assert.match(pt, /apagado em 20\/11\/2026 \(4444444\).*poucos achados antes para medir \(0, mínimo 5\)\./);
   });
 
+  it("escapes control characters a file name or glob from the history carries, so the terminal shows them as text", () => {
+    const full = report();
+    const change = full.botConfig.available ? full.botConfig.changes[0]! : assert.fail("available");
+    const tampered = { ...full, botConfig: { ...full.botConfig, changes: [{ ...change, file: ".coderabbit/instructions/a\u001b[2J.md", globs: ["src/**\u202e\n- forged"] }] } };
+    const en = section(renderMarkdown(tampered, "en"), "Bot configuration changes");
+    assert.doesNotMatch(en, /[\u001b\u202e]/);
+    assert.match(en, /`\.coderabbit\/instructions\/a\\u001b\[2J\.md`/);
+    assert.match(en, /`src\/\*\*\\u202e\\u000a- forged`/);
+  });
+
   it("leaves out the changes outside the scan window", () => {
     const prs = history();
     const rows = toRows(prs, new Map());

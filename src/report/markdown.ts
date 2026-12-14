@@ -9,6 +9,7 @@ import type { ClosureCounts, ScanReport } from "./aggregate.ts";
 import { roundedPercent } from "./percent.ts";
 import { renderPreflight } from "./preflight-markdown.ts";
 import type { BotConfigSection } from "./bot-config.ts";
+import { printable } from "./printable.ts";
 import type { TeamRulesSection } from "./team-rules.ts";
 
 const MAX_THEMES = 20;
@@ -358,7 +359,7 @@ const MAX_BOT_CONFIG_CHANGES = 20;
 
 /** Text from the analyzed repository's files as inline code: a backtick would end it early. */
 function inlineCode(text: string): string {
-  return `\`${text.replaceAll("`", "")}\``;
+  return `\`${printable(text).replaceAll("`", "")}\``;
 }
 
 function botConfigLines(section: BotConfigSection, { t: { botConfig: t }, language }: Writer): string[] {
@@ -376,7 +377,7 @@ function botConfigLines(section: BotConfigSection, { t: { botConfig: t }, langua
   out.push(t.method(section.windowDays, section.minFindings), "");
   for (const change of section.changes.slice(0, MAX_BOT_CONFIG_CHANGES)) {
     const { before, after, windowDays, enoughData } = change.effect;
-    const head = t.entry(change.file.replaceAll("`", ""), t.change[change.change], formatDay(change.at, language), change.sha, change.bot, change.globs.map(inlineCode).join(", "));
+    const head = t.entry(printable(change.file).replaceAll("`", ""), t.change[change.change], formatDay(change.at, language), change.sha, change.bot, change.globs.map(inlineCode).join(", "));
     const tail = enoughData
       ? t.effect(before.findings, percent(before.discarded, before.findings, language), after.findings, percent(after.discarded, after.findings, language), windowDays)
       : t.notEnoughData(before.findings, section.minFindings);
