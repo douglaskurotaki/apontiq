@@ -237,13 +237,20 @@ function unquote(value: string): string {
   return /^(["']).*\1$/.test(trimmed) ? trimmed.slice(1, -1) : trimmed;
 }
 
-/** Splits on the commas outside `{…}`, so `src/*.{ts,tsx}` stays one glob. */
+/** Splits on the commas outside quotes and `{…}`, so `"src/a,b/**"` and `src/*.{ts,tsx}` stay one glob each. */
 function splitGlobs(text: string): string[] {
   const parts: string[] = [];
   let depth = 0;
+  let quote: string | null = null;
   let current = "";
   for (const char of text) {
-    if (char === "{") depth += 1;
+    if (quote !== null) {
+      if (char === quote) quote = null;
+      current += char;
+      continue;
+    }
+    if (char === '"' || char === "'") quote = char;
+    else if (char === "{") depth += 1;
     else if (char === "}") depth = Math.max(0, depth - 1);
     if (char === "," && depth === 0) {
       parts.push(current);

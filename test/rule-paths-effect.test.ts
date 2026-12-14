@@ -82,6 +82,16 @@ describe("extractRules with paths", () => {
       "Name tests after the behavior they lock.": [],
     });
   });
+
+  it("keeps a comma inside a quoted glob", () => {
+    const log = commit("6666666", "2026-03-01T00:00:00Z", ".claude/rules/odd.md", [
+      ["+", "---"],
+      ["+", "paths: [\"src/a,b/**\", 'lib/**', src/*.{ts,tsx}]"],
+      ["+", "---"],
+      ["+", "- Keep the odd folder names working."],
+    ]);
+    assert.deepEqual(extractRules(log)[0]!.paths, ["src/a,b/**", "lib/**", "src/*.{ts,tsx}"]);
+  });
 });
 
 const rule = (text: string, paths: string[]): ClassifiedTeamRule => ({
