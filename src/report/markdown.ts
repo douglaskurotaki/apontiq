@@ -163,6 +163,33 @@ function byPrAuthorLines(report: ScanReport, { t: { byPrAuthor: t, scorecard }, 
   return out;
 }
 
+function botCostLines(report: ScanReport, { t: { botCosts: t }, language }: Writer): string[] {
+  const { entries, configured, unmatched } = report.botCosts;
+  if (entries.length === 0 && unmatched.length === 0) return [];
+  const out = [`## ${t.heading}`, ""];
+  if (entries.length === 0) return [...out, t.unmatched(unmatched.map((login) => `\`${login}\``).join(", ")), ""];
+  const money = (value: number) => formatNumber(value, language, 2);
+  out.push(t.intro, "", t.header, "|---|---|---|---|---|---|---|");
+  for (const entry of entries) {
+    const price = entry.price === null ? "—" : "perMonth" in entry.price ? t.perMonth(money(entry.price.perMonth)) : t.perPullRequest(money(entry.price.perPullRequest));
+    const cost = entry.cost === null ? "—" : entry.months === null ? money(entry.cost) : t.monthlyCost(money(entry.cost), formatNumber(entry.months, language, 1));
+    const cells = [
+      `\`${entry.bot}\``,
+      String(entry.prs),
+      formatNumber(entry.findingsPerPr, language, 1),
+      `${entry.changedCode} (${percent(entry.changedCode, entry.findings, language)})`,
+      price,
+      cost,
+      entry.costPerChangedCode === null ? "—" : money(entry.costPerChangedCode),
+    ];
+    out.push(`| ${cells.join(" | ")} |`);
+  }
+  out.push("");
+  if (!configured) out.push(t.noPrice(entries[0]!.bot), "");
+  if (unmatched.length > 0) out.push(t.unmatched(unmatched.map((login) => `\`${login}\``).join(", ")), "");
+  return out;
+}
+
 function botNoiseLines(report: ScanReport, writer: Writer): string[] {
   if (!report.reviewerScorecard.some((score) => score.kind === "bot")) return [];
   const { language } = writer;
@@ -237,6 +264,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
 
   out.push(...scorecardLines(report, writer));
   out.push(...byPrAuthorLines(report, writer));
+  out.push(...botCostLines(report, writer));
   out.push(...botNoiseLines(report, writer));
   out.push(...peopleOnlyLines(report, writer));
 

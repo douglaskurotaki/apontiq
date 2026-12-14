@@ -1,3 +1,4 @@
+import { botCosts, type BotCostSection, type BotPrice } from "../domain/bot-cost.ts";
 import { botNoise, type BotNoiseSection } from "../domain/bot-noise.ts";
 import { prAuthor, reviewerProduct, type AgentProduct, type PrAuthor, type PrAuthorKind } from "../domain/pr-author.ts";
 import { peopleOnly, type PeopleOnlySection } from "../domain/people-only.ts";
@@ -169,6 +170,8 @@ export interface ScanReport {
   reviewerScorecard: ReviewerScore[];
   /** The scorecard split by who wrote the PR: a person or a coding agent. */
   byPrAuthor: PrAuthorSection;
+  /** Each bot of the scorecard, with the cost per finding that changed the code when `costs` has its price. */
+  botCosts: BotCostSection;
   graveIgnored: { threads: number; graveThreads: number; prs: Array<{ number: number; url: string }> };
   themes: ThemeStat[];
   newLabels: Array<{ label: string; threads: number }>;
@@ -348,6 +351,8 @@ export function buildReport(input: {
   graveThemes?: readonly string[];
   /** Recorded `apontiq preflight` runs of the repository. */
   preflightRuns?: readonly MeasuredRun[];
+  /** `costs` from `.apontiq.json`. */
+  costs?: Readonly<Record<string, BotPrice>>;
 }): ScanReport {
   const { rows } = input;
   const extraGrave = new Set(input.graveThemes ?? []);
@@ -373,6 +378,13 @@ export function buildReport(input: {
   const gravePrs = new Map(graveIgnoredRows.map((row) => [row.pr, row.prUrl]));
 
   const scorecard = reviewerScorecard(rows, grave);
+  const firstFindingAt = new Map<string, string>();
+  for (const row of rows) {
+    if (row.kind !== "bot") continue;
+    const bot = botLogin(row.reviewer);
+    const first = firstFindingAt.get(bot);
+    if (first === undefined || Date.parse(row.openedAt) < Date.parse(first)) firstFindingAt.set(bot, row.openedAt);
+  }
 
   const newLabels = [...countBy(classified.filter((row) => row.newLabel), (row) => row.newLabel!)]
     .map(([label, threads]) => ({ label, threads }))
@@ -397,6 +409,13 @@ export function buildReport(input: {
     },
     reviewerScorecard: scorecard,
     byPrAuthor: byPrAuthor(input.prs, rows, scorecard),
+    botCosts: botCosts(
+      scorecard
+        .filter((score) => score.reviewer !== null && score.kind === "bot")
+        .map((score) => ({ bot: score.reviewer!, prs: score.prs, findings: score.findings, changedCode: score.changedCode, firstFindingAt: firstFindingAt.get(score.reviewer!)! })),
+      input.costs ?? {},
+      { since: input.since.toISOString(), until: input.until.toISOString() },
+    ),
     botNoise: botNoise(
       // Same closure as the scorecard's: a person's reply with no verdict over people's replies may hide a fix, so it is no discard.
       classified.filter((row) => row.kind === "bot" && !row.repliedWithoutPeopleVerdict).map((row) => ({ bot: botLogin(row.reviewer), path: row.path, theme: row.theme!, accepted: changedCode(row) })),

@@ -35,7 +35,7 @@ Estado de cada achado no merge. **Ignorado**: nenhuma resposta com decisão, thr
 …
 ```
 
-Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o Placar por autor do PR, o ruído dos bots por caminho, onde só as pessoas apontam, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
+Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o Placar por autor do PR, o custo por achado que mudou o código, o ruído dos bots por caminho, onde só as pessoas apontam, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
 
 ## Opções
 
@@ -239,6 +239,30 @@ PRs na janela: 80 de pessoas, 25 com agente (claude 18, copilot 7), 12 de automa
 - **Sem nomes.** As linhas são as do Placar: bots pelo login e pessoas em grupo. O autor do PR nunca aparece.
 
 No `--json`, o `byPrAuthor` traz `pullRequests` (`pessoa`, `agente` e `automacao`), `withoutAuthorKind`, `agentProducts` (`product` e `pullRequests`) e `rows`: `reviewer`, `kind`, `product`, e `pessoa`, `agente` e `sameProduct` (`null` para um revisor sem produto), cada um com `findings`, `prs`, `changedCode` e `percent`.
+
+### Custo por achado que mudou o código {#custo-dos-bots}
+
+Cada fornecedor de bot mostra a própria taxa de acatamento, e o review de IA passou a ser cobrado por uso. Esta seção compara os bots do Placar pelo custo de um achado que o time de fato usou, com o preço que o time paga, que o Apontiq não tem como saber.
+
+```markdown
+## Custo por achado que mudou o código
+
+…
+
+| Bot | PRs revisados | Achados por PR | Mudou o código | Preço | Custo na janela | Custo por achado que mudou o código |
+|---|---|---|---|---|---|---|
+| `coderabbitai[bot]` | 48 | 2,5 | 64 (53%) | 30 por mês | 177,41 (5,9 meses) | 2,77 |
+| `copilot-pull-request-reviewer[bot]` | 31 | 1,6 | 14 (28%) | 1,18 por PR | 36,58 | 2,61 |
+```
+
+- **Uma revisão é um PR.** *PRs revisados* conta os PRs mergeados em que o bot abriu pelo menos um achado, o mesmo *PRs* do Placar. Cada fornecedor conta revisões de um jeito (uma por push, uma por pedido), e lê-las custaria ao `scan` mais da cota da API do GitHub.
+- **O que mudou o código.** O mesmo *Mudou o código* do Placar: corrigido, resolvido com a linha alterada e alterado sem registro, sem as respostas de bots.
+- **O preço vem do time.** O `costs` do [`.apontiq.json`](/pt-BR/guia/configuracao) recebe, para cada login de bot, `{ "perPullRequest": <número> }` ou `{ "perMonth": <número> }`. Não há tabela de preços embutida: os preços mudam rápido demais e dependem do contrato. Os números saem na unidade em que o preço foi escrito, sem moeda.
+- **Preço mensal.** Conta do primeiro achado do bot na janela até o fim da janela, para não cobrar os meses em que o bot ainda não estava ligado.
+- **Sem preço.** A linha do bot mantém as contagens e mostra `—` nas colunas de preço. Sem nenhum `costs`, uma linha diz como informar. Um login de `costs` que não casa com nenhum bot da janela aparece na seção, para pegar um erro de digitação, mesmo quando nenhum bot abriu achado.
+- **Nenhum achado mudou o código.** O custo aparece, e o custo por achado fica `—`.
+
+No `--json`, o `botCosts` traz `configured`, `unmatched` (os logins de `costs` que não casam com nenhum bot) e `entries`: `bot`, `prs`, `findings`, `findingsPerPr`, `changedCode`, `changedCodePercent`, `price` (como no `costs`, ou `null`), `months` (só com preço mensal), `cost` e `costPerChangedCode` (`null` sem preço ou sem achado que mudou o código).
 
 ### Ruído dos bots por caminho {#ruido-dos-bots}
 
