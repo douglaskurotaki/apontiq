@@ -758,7 +758,8 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
       entry: (bot, theme, prefix) => `\`${bot}\`: \`${theme}\` em \`${prefix}/\``,
       counts: (discarded, findings, accepted) => `O time descartou ${discarded} de ${findings} achados (o código mudou em ${accepted}).`,
       instruction: (glob, _theme, description, discarded, findings, since, until) =>
-        `Em \`${glob}\`, não aponte este tipo de problema: ${description}. O time descartou ${discarded} de ${findings} destes comentários no histórico de review de ${since} a ${until}.`,
+        `Em \`${glob}\`, o time descartou ${discarded} de ${findings} comentários sobre ${description} no histórico de review de ${since} a ${until}. ` +
+        "Aponte este tipo de problema aqui só quando for um defeito, não uma preferência, e continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes.",
       coderabbit: (file) =>
         `Para o CodeRabbit com \`version: 3\`, em \`${file}\`. Com um \`.coderabbit.yaml\` mais antigo, o mesmo texto vai em \`reviews.path_instructions\`, com o glob em \`path\` e o texto em \`instructions\`:`,
       copilot: (file) => `Para o code review do Copilot, em \`${file}\`:`,

@@ -805,9 +805,13 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
       needsThemes: "Needs the themes: run `apontiq scan` without `--no-classify`.",
       entry: (bot: string, theme: string, prefix: string) => `\`${bot}\`: \`${theme}\` in \`${prefix}/\``,
       counts: (discarded: number, findings: number, accepted: number) => `The team discarded ${discarded} of ${findings} findings (the code changed in ${accepted}).`,
-      /** Goes to the bot, in the CLI's language; `since` and `until` are formatted days. */
+      /**
+       * Goes to the bot, in the CLI's language; `since` and `until` are formatted days. A theme's description
+       * can name something serious (customer data in a test), so the text narrows the bot instead of silencing it.
+       */
       instruction: (glob: string, theme: string, description: string, discarded: number, findings: number, since: string, until: string) =>
-        `In \`${glob}\`, do not point out this kind of issue: ${THEME_DESCRIPTIONS_EN[theme] ?? description}. The team discarded ${discarded} of ${findings} of these comments in the review history from ${since} to ${until}.`,
+        `In \`${glob}\`, the team discarded ${discarded} of ${findings} comments about ${THEME_DESCRIPTIONS_EN[theme] ?? description} in the review history from ${since} to ${until}. ` +
+        "Point out this kind of issue here only when it is a defect, not a preference, and keep pointing out anything about security, secrets or customer data.",
       coderabbit: (file: string) =>
         `For CodeRabbit with \`version: 3\`, in \`${file}\`. With an older \`.coderabbit.yaml\`, the same text goes in \`reviews.path_instructions\`, with the glob in \`path\` and the text in \`instructions\`:`,
       copilot: (file: string) => `For Copilot code review, in \`${file}\`:`,

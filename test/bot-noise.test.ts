@@ -77,12 +77,12 @@ describe("bot noise by path", () => {
     assert.match(en, /`reviews\.path_instructions`/);
     assert.match(
       en,
-      /```markdown\n---\nid: apontiq-app-models-nomeacao-estilo\npaths:\n  - "app\/models\/\*\*"\n---\nIn `app\/models\/\*\*`, do not point out this kind of issue: naming, style, readability, dead code\. The team discarded 9 of 10 of these comments in the review history from Sep 8, 2026 to Dec 7, 2026\.\n```/,
+      /```markdown\n---\nid: apontiq-app-models-nomeacao-estilo\npaths:\n  - "app\/models\/\*\*"\n---\nIn `app\/models\/\*\*`, the team discarded 9 of 10 comments about naming, style, readability, dead code in the review history from Sep 8, 2026 to Dec 7, 2026\. Point out this kind of issue here only when it is a defect, not a preference, and keep pointing out anything about security, secrets or customer data\.\n```/,
     );
 
     const pt = section(renderMarkdown(report, "pt-BR"), "Ruído dos bots por caminho");
     assert.match(pt, /### `coderabbitai\[bot\]`: `nomeacao-estilo` em `app\/models\/`\n\nO time descartou 9 de 10 achados \(o código mudou em 1\)\./);
-    assert.match(pt, /Em `app\/models\/\*\*`, não aponte este tipo de problema: nome, estilo, legibilidade, código morto\. O time descartou 9 de 10 destes comentários no histórico de review de 08\/09\/2026 a 07\/12\/2026\./);
+    assert.match(pt, /Em `app\/models\/\*\*`, o time descartou 9 de 10 comentários sobre nome, estilo, legibilidade, código morto no histórico de review de 08\/09\/2026 a 07\/12\/2026\. Aponte este tipo de problema aqui só quando for um defeito, não uma preferência, e continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes\./);
   });
 
   it("gives Copilot an instructions file for code review only, and another bot just the instruction", () => {
@@ -92,9 +92,9 @@ describe("bot noise by path", () => {
     ]);
     const en = section(renderMarkdown(report, "en"), "Bot noise by path");
     assert.match(en, /`\.github\/instructions\/apontiq-db-migrate-migration-schema\.instructions\.md`/);
-    assert.match(en, /```markdown\n---\napplyTo: "db\/migrate\/\*\*"\nexcludeAgent: "cloud-agent"\n---\nIn `db\/migrate\/\*\*`, do not point out this kind of issue: /);
+    assert.match(en, /```markdown\n---\napplyTo: "db\/migrate\/\*\*"\nexcludeAgent: "cloud-agent"\n---\nIn `db\/migrate\/\*\*`, the team discarded 5 of 5 comments about /);
     const sourcery = en.slice(en.indexOf("### `sourcery-ai[bot]`"));
-    assert.match(sourcery, /Put this instruction in the bot's configuration, for the files under `lib\/tasks\/\*\*`:\n\n```text\nIn `lib\/tasks\/\*\*`, do not point out this kind of issue: /);
+    assert.match(sourcery, /Put this instruction in the bot's configuration, for the files under `lib\/tasks\/\*\*`:\n\n```text\nIn `lib\/tasks\/\*\*`, the team discarded 5 of 5 comments about /);
     assert.doesNotMatch(sourcery, /\.coderabbit|\.github\/instructions/);
   });
 

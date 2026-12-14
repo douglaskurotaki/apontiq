@@ -233,12 +233,13 @@ id: apontiq-app-models-nomeacao-estilo
 paths:
   - "app/models/**"
 ---
-Em `app/models/**`, não aponte este tipo de problema: nome, estilo, legibilidade, código morto. O time descartou 9 de 10 destes comentários no histórico de review de 08/09/2026 a 07/12/2026.
+Em `app/models/**`, o time descartou 9 de 10 comentários sobre nome, estilo, legibilidade, código morto no histórico de review de 08/09/2026 a 07/12/2026. Aponte este tipo de problema aqui só quando for um defeito, não uma preferência, e continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes.
 ```
 
 - **O corte.** Um bot, um caminho (cortado em 3 diretórios, como no review previsto) e um tema, com pelo menos 5 achados na janela e no máximo 20% deles mudando o código, contados como o `Mudou o código` do Placar: corrigido, resolvido com a linha alterada ou alterado sem registro. O resto (recusado, resolvido com a linha intacta, ignorado) é descartado. Os mais descartados vêm primeiro, até 10.
 - **Nunca um tema grave.** Um tema grave, da taxonomia ou do `graveThemes`, nunca aparece, por mais que seja descartado: o Apontiq não sugere calá-lo. Também ficam de fora o tema `outro`, os arquivos na raiz do repositório e os caminhos com um caractere que não cabe num glob.
 - **Onde vai a instrução.** Para o CodeRabbit, um documento em `.coderabbit/instructions/` com o glob em `paths` (configuração `version: 3`), e a chave da configuração mais antiga. Para o code review do Copilot, um arquivo em `.github/instructions/` com `applyTo` e `excludeAgent: "cloud-agent"`, para o agente de código do Copilot não lê-lo. Para outro bot, a instrução e o glob, para pôr onde esse bot lê a configuração.
+- **Estreitar, nunca calar.** A instrução pede ao bot que aponte o tema naquele caminho só quando for um defeito, e que continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes, porque a descrição de um tema pode citar algo sério (um teste com dado real de cliente, em `spec-setup-errado`).
 - **Só sugestão.** A instrução leva só texto do Apontiq: o glob, a descrição do tema e as contagens, nunca um comentário de review. O `scan` não a grava em lugar nenhum: mudar o que um bot revisa é decisão do time, e o `.github/` é caminho sensível.
 - **Precisa dos temas.** Sem o classificador, e sem tema no cache, a seção diz isso numa linha. Com temas e nada acima do corte, também diz. Ela só aparece quando algum bot abriu achado.
 
