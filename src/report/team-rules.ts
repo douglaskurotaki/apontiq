@@ -1,5 +1,6 @@
 import { activeInWindow, EFFECT_MIN_THREADS, EFFECT_WINDOW_DAYS, ruleEffect, type ClassifiedTeamRule, type DatedTheme, type RuleEffect } from "../domain/team-rules.ts";
 import { OTHER_THEME } from "../domain/taxonomy.ts";
+import { matchesAnyGlob } from "../domain/glob.ts";
 import type { Classification, PullRequest } from "../domain/types.ts";
 import type { LoadedTeamRules, TeamRulesUnavailable } from "../rules/load-team-rules.ts";
 
@@ -46,7 +47,7 @@ export function datedThemes(prs: readonly PullRequest[], classifications: Readon
     for (const thread of pr.threads) {
       const opening = thread.comments[0];
       const classification = classifications.get(thread.id);
-      if (opening && classification) dated.push({ at: opening.createdAt, theme: classification.theme });
+      if (opening && classification) dated.push({ at: opening.createdAt, theme: classification.theme, path: thread.path });
     }
   }
   return dated;
@@ -69,7 +70,8 @@ export function buildTeamRulesSection(
             addedAt: rule.addedAt,
             since: input.since.toISOString(),
             until: input.until.toISOString(),
-            threads: input.threads,
+            // A rule with `paths` only loads for those files, so only their threads can show its effect.
+            threads: rule.paths.length > 0 ? input.threads.filter((thread) => matchesAnyGlob(thread.path, rule.paths)) : input.threads,
             windowDays,
             minThreads,
           }),

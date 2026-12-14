@@ -6,6 +6,8 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Adicionado
 
+- Regras do time: o `scan` lê o `paths` do front matter dos arquivos de `.claude/rules/`, como ele estava no commit que adicionou cada regra. O efeito de uma regra com `paths` passa a contar só as threads dos arquivos que casam com os globs dela, nas duas janelas, em vez do repositório inteiro. O markdown mostra os globs ao lado da regra, e cada regra do `--json` ganha `paths`, vazio quando a regra não tem. As regras sem `paths` são medidas como antes.
+
 - `scan --out relatorio.html`: com um arquivo terminado em `.html` ou `.htm`, o `scan` grava o relatório como uma página web, para mandar a quem não usa terminal. A página tem as mesmas seções do markdown, no idioma da execução, num arquivo só: o estilo vai dentro dela, e ela não carrega nada da rede. Ela segue o tema claro ou escuro do sistema e termina com um link para apontiq.com. O `--json` com um `--out` `.html` é erro.
 
 ## [0.4.0] - 2026-12-11

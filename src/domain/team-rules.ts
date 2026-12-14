@@ -10,6 +10,11 @@ export interface TeamRule {
   removedSha: string | null;
   /** The removal came from deleting the whole rules file, not from editing the rule. */
   fileDeleted: boolean;
+  /**
+   * Globs of the `paths` front matter of a `.claude/rules/` file, as the file was
+   * in the commit that added the rule; empty when the rule applies everywhere.
+   */
+  paths: string[];
 }
 
 export interface ClassifiedTeamRule extends TeamRule {
@@ -33,6 +38,8 @@ export function activeInWindow(rule: Pick<TeamRule, "addedAt" | "removedAt">, si
 export interface DatedTheme {
   at: string;
   theme: string;
+  /** File of the thread, relative to the repository root. */
+  path: string;
 }
 
 export interface WindowShare {
@@ -57,7 +64,7 @@ export const EFFECT_MIN_THREADS = 20;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function windowShare(threads: readonly DatedTheme[], theme: string, from: number, to: number): WindowShare {
+function windowShare(threads: ReadonlyArray<Pick<DatedTheme, "at" | "theme">>, theme: string, from: number, to: number): WindowShare {
   const inWindow = threads.filter((thread) => {
     const at = Date.parse(thread.at);
     return at >= from && at < to;
@@ -76,7 +83,7 @@ export function ruleEffect(input: {
   addedAt: string;
   since: string;
   until: string;
-  threads: readonly DatedTheme[];
+  threads: ReadonlyArray<Pick<DatedTheme, "at" | "theme">>;
   windowDays?: number;
   minThreads?: number;
 }): RuleEffect {
@@ -223,6 +230,77 @@ function afterFrontMatter(lines: readonly NewLine[]): number {
   return end === -1 ? 0 : end + 1;
 }
 
+const RULES_DIR = ".claude/rules/";
+
+function unquote(value: string): string {
+  const trimmed = value.trim();
+  return /^(["']).*\1$/.test(trimmed) ? trimmed.slice(1, -1) : trimmed;
+}
+
+/** The line without its YAML comment: a `#` at the start or after a space, outside quotes. */
+function withoutComment(line: string): string {
+  let quote: string | null = null;
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index]!;
+    if (quote !== null) {
+      if (char === quote) quote = null;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === "#" && (index === 0 || /\s/.test(line[index - 1]!))) {
+      return line.slice(0, index).trimEnd();
+    }
+  }
+  return line;
+}
+
+/** Splits on the commas outside quotes and `{…}`, so `"src/a,b/**"` and `src/*.{ts,tsx}` stay one glob each. */
+function splitGlobs(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote: string | null = null;
+  let current = "";
+  for (const char of text) {
+    if (quote !== null) {
+      if (char === quote) quote = null;
+      current += char;
+      continue;
+    }
+    if (char === '"' || char === "'") quote = char;
+    else if (char === "{") depth += 1;
+    else if (char === "}") depth = Math.max(0, depth - 1);
+    if (char === "," && depth === 0) {
+      parts.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  parts.push(current);
+  return parts.map(unquote).filter((part) => part !== "");
+}
+
+/**
+ * The `paths` globs of the front matter: a YAML list (`- "app/**"`), a flow
+ * list (`["app/**", "lib/**"]`) or a single value.
+ */
+function frontMatterPaths(lines: readonly NewLine[]): string[] {
+  const end = afterFrontMatter(lines);
+  if (end === 0) return [];
+  const block = lines.slice(1, end - 1).map((line) => line.text);
+  const start = block.findIndex((line) => line.startsWith("paths:"));
+  if (start === -1) return [];
+  const inline = withoutComment(block[start]!.slice("paths:".length)).trim();
+  if (inline !== "") return splitGlobs(inline.replace(/^\[|\]$/g, ""));
+  const items: string[] = [];
+  for (const line of block.slice(start + 1).map(withoutComment)) {
+    if (line.trim() === "") continue;
+    const item = /^\s*-\s+(.*)$/.exec(line);
+    if (!item) break;
+    items.push(unquote(item[1]!));
+  }
+  return items.filter((item) => item !== "");
+}
+
 /** Splits a file into bullets and paragraphs, skipping the front matter, code fences and noise. */
 function unitsOf(lines: readonly NewLine[]): Unit[] {
   const found: Unit[] = [];
@@ -336,12 +414,13 @@ export function extractRules(log: string): TeamRule[] {
       }
     }
     for (const file of commit.files) {
+      const paths = file.file.startsWith(RULES_DIR) ? frontMatterPaths(file.lines) : [];
       for (const unit of unitsOf(file.lines)) {
         if (!unit.added || active.has(keyOf(file.file, unit.text))) continue;
         for (const [key, entry] of active) {
           if (entry.rule.file === file.file && unit.lines.some((line) => entry.lines.has(line))) remove(key, commit);
         }
-        const rule: TeamRule = { text: unit.text, file: file.file, sha: commit.sha, addedAt: commit.date, removedAt: null, removedSha: null, fileDeleted: false };
+        const rule: TeamRule = { text: unit.text, file: file.file, sha: commit.sha, addedAt: commit.date, removedAt: null, removedSha: null, fileDeleted: false, paths };
         rules.push(rule);
         active.set(keyOf(file.file, unit.text), { rule, lines: new Set(unit.lines) });
       }

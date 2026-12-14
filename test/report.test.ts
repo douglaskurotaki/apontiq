@@ -137,6 +137,7 @@ describe("renderMarkdown: Regras do time", () => {
     removedAt: null,
     removedSha: null,
     fileDeleted: false,
+    paths: [],
     theme: "spec-espelho-faltando",
     newLabel: null,
     classified: true,
