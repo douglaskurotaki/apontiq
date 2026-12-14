@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import type { RuleClassifier } from "../src/classify/rules.ts";
 import { classifyRulesWithCache } from "../src/classify/rules-cached.ts";
 import { planPathRules } from "../src/domain/path-rules.ts";
+import { rulesByPath } from "../src/domain/preflight.ts";
 import type { PathPrior } from "../src/domain/priors.ts";
 import { extractRules } from "../src/domain/team-rules.ts";
 import { TAXONOMY_VERSION } from "../src/domain/taxonomy.ts";
@@ -298,11 +299,24 @@ describe("scan reading a generated rule", () => {
       const extracted = extractRules(log(`${FILE}/app-graphql-types.md`, content));
       assert.equal(extracted.length, 1);
       assert.deepEqual(extracted[0]!.paths, ["app/graphql/types/**"]);
+      assert.deepEqual(extracted[0]!.currentPaths, ["app/graphql/types/**"]);
       const { classifier, asked } = recording();
       const [rule] = await classifyRulesWithCache(extracted, { classifier, cache: memory(), reclassify: false, log: () => {}, language: "en" });
       assert.deepEqual(asked, []);
       assert.equal(rule!.theme, "autorizacao-tenant");
       assert.equal(rule!.classified, true);
+    });
+  });
+
+  it("reaches the preflight of a diff under its path, and only there", async () => {
+    await withRepo(async (root, cache) => {
+      await seed(cache);
+      await rules(root, cache, ["--write"]);
+      const content = await read(root, "app-graphql-types.md");
+      const [rule] = await classifyRulesWithCache(extractRules(log(`${FILE}/app-graphql-types.md`, content)), { classifier: recording().classifier, cache: memory(), reclassify: false, log: () => {}, language: "en" });
+      const touched = rulesByPath([rule!], ["app/graphql/types/user_type.rb"], []);
+      assert.deepEqual(touched.pathRules.rules.map((r) => [r.file, r.globs, r.paths]), [[`${FILE}/app-graphql-types.md`, ["app/graphql/types/**"], ["app/graphql/types/user_type.rb"]]]);
+      assert.deepEqual(rulesByPath([rule!], ["app/models/user.rb"], []).pathRules.rules, []);
     });
   });
 
