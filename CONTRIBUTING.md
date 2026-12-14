@@ -91,7 +91,8 @@ claude plugin install mattpocock-skills@claude-plugins-official
 codex plugin marketplace add mattpocock/skills
 codex plugin add mattpocock-skills@mattpocock
 
-# Antigravity: installs a copy, so repeat both lines to update
+# Antigravity: converts the Claude Code plugin and installs a copy of it.
+# To update, run `git -C mattpocock-skills pull` and install again.
 git clone --depth 1 https://github.com/mattpocock/skills.git mattpocock-skills
 agy plugin install ./mattpocock-skills
 ```
