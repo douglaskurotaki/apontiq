@@ -83,6 +83,29 @@ describe("extractRules with paths", () => {
     });
   });
 
+  it("keeps the paths the file has now apart from the ones the rule came in with", () => {
+    const log = [
+      commit("1111111", "2026-03-01T00:00:00Z", ".claude/rules/api.md", [
+        ["+", "---"],
+        ["+", "paths: app/graphql/**"],
+        ["+", "---"],
+        ["+", "- Scope every query by the current tenant."],
+      ]),
+      commit("2222222", "2026-04-01T00:00:00Z", ".claude/rules/api.md", [
+        ["+", "---"],
+        ["+", "paths: app/api/**"],
+        ["+", "---"],
+        [" ", "- Scope every query by the current tenant."],
+      ]),
+      commit("3333333", "2026-05-01T00:00:00Z", "CLAUDE.md", [["+", "- Never log the request body in production."]]),
+    ].join("");
+    const rules = extractRules(log).map((rule) => ({ text: rule.text, paths: rule.paths, currentPaths: rule.currentPaths }));
+    assert.deepEqual(rules, [
+      { text: "Scope every query by the current tenant.", paths: ["app/graphql/**"], currentPaths: ["app/api/**"] },
+      { text: "Never log the request body in production.", paths: [], currentPaths: [] },
+    ]);
+  });
+
   it("keeps a comma inside a quoted glob", () => {
     const log = commit("6666666", "2026-03-01T00:00:00Z", ".claude/rules/odd.md", [
       ["+", "---"],
@@ -130,6 +153,7 @@ const rule = (text: string, paths: string[]): ClassifiedTeamRule => ({
   removedSha: null,
   fileDeleted: false,
   paths,
+  currentPaths: paths,
   theme: "n-mais-1",
   newLabel: null,
   classified: true,

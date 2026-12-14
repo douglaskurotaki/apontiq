@@ -184,6 +184,8 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
       pathRulesHeading: "## Team rules that cite this diff",
       pathRulesIntro: "These rules in force cite a path the diff touches, even without a predicted theme; check them before opening the PR.",
       pathRule: (text: string, file: string, since: string, paths: string) => `- ${text} (\`${file}\`, since ${since}; cites ${paths})`,
+      /** A rule linked by the globs of its `paths` front matter, which match `files` of the diff. */
+      globRule: (text: string, file: string, since: string, globs: string, files: string) => `- ${text} (\`${file}\`, since ${since}; its paths ${globs} match ${files})`,
       pathRulesOmitted: (omitted: number, shown: number) =>
         `- … and ${plural(omitted, "more rule", "more rules")} citing the diff, beyond this block's limit of ${shown}.`,
       otherRules: (count: number) =>

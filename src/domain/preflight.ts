@@ -1,4 +1,5 @@
 import { cleanCommentText } from "./comment-text.ts";
+import { globMatches, matchesAnyGlob } from "./glob.ts";
 import type { ClassifiedTeamRule } from "./team-rules.ts";
 import { rulesForTheme } from "./team-rules.ts";
 import { pathPrefix, pathPriors, type PriorOptions, type ThemedPath } from "./priors.ts";
@@ -40,10 +41,15 @@ export interface PredictedRule {
   since: string;
 }
 
-/** A Regra do time in force whose text cites a path of the diff, whatever its theme. */
+/** A Regra do time in force that applies to the diff by path, whatever its theme. */
 export interface PathRule extends PredictedRule {
-  /** What the rule cites, as it wrote it: a touched file, one of its directories or its basename. */
+  /**
+   * What links the rule to the diff. With `globs`, the diff files they match; without, what the
+   * rule text cites, as it wrote it: a touched file, one of its directories or its basename.
+   */
   paths: string[];
+  /** The globs of the rule's `paths` front matter that match the diff; absent when the text links the rule. */
+  globs?: string[];
 }
 
 export interface PathRules {
@@ -136,6 +142,20 @@ function truncate(text: string, max: number): string {
 }
 
 /**
+ * A rule with `paths` applies only where its globs match, as Claude Code loads it, whatever its text cites.
+ * A rule without them is linked by the paths its text cites.
+ */
+function linkToDiff(rule: ClassifiedTeamRule, touchedFiles: readonly string[]): { paths: string[]; globs?: string[] } | null {
+  if (rule.currentPaths.length === 0) {
+    const paths = pathsCitedBy(rule.text, touchedFiles);
+    return paths.length > 0 ? { paths } : null;
+  }
+  const globs = rule.currentPaths.filter((glob) => touchedFiles.some((file) => globMatches(file, glob)));
+  if (globs.length === 0) return null;
+  return { paths: touchedFiles.filter((file) => matchesAnyGlob(file, globs)).sort(), globs };
+}
+
+/**
  * Splits the rules in force that the predicted themes do not already show: those that cite a touched
  * path (capped at `limit`) and the count of the rest. Needs no theme, so unclassified rules match too.
  */
@@ -150,9 +170,9 @@ export function rulesByPath(
   let other = 0;
   for (const rule of teamRules) {
     if (rule.removedAt !== null || (rule.theme !== null && shown.has(rule.theme))) continue;
-    const paths = pathsCitedBy(rule.text, touchedFiles);
-    if (paths.length === 0) other++;
-    else cited.push({ text: truncate(rule.text, RULE_LENGTH), file: rule.file, since: rule.addedAt, paths });
+    const link = linkToDiff(rule, touchedFiles);
+    if (link === null) other++;
+    else cited.push({ text: truncate(rule.text, RULE_LENGTH), file: rule.file, since: rule.addedAt, ...link });
   }
   const longest = (rule: PathRule) => Math.max(...rule.paths.map((path) => path.length));
   cited.sort((a, b) => longest(b) - longest(a) || a.since.localeCompare(b.since) || a.text.localeCompare(b.text));
