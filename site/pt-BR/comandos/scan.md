@@ -35,7 +35,7 @@ Estado de cada achado no merge. **Ignorado**: nenhuma resposta com decisão, thr
 …
 ```
 
-Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o ruído dos bots por caminho, onde só as pessoas apontam, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
+Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o Placar por autor do PR, o ruído dos bots por caminho, onde só as pessoas apontam, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
 
 ## Opções
 
@@ -212,6 +212,33 @@ Quanto cada revisor é ouvido. Cada bot tem uma linha, pelo login; as pessoas fi
 - **Quem conta como outro revisor.** Cada bot, pelo login, e cada pessoa, pelo login, mesmo que as pessoas só apareçam nos grupos colegas e autor do PR. O bot que aponta duas vezes o mesmo ponto não repete ninguém. O colega que repete outro colega conta na linha Colegas: duas pessoas dizendo a mesma coisa é a repetição que a coluna mede, e a linha continua sem nome.
 
 No `--json`, o campo `reviewerScorecard` traz uma entrada por linha, com contagens em vez de fatias: `reviewer` (o login do bot, ou `null` nos grupos de pessoas), `kind` (`bot`, `peer` ou `self`), `findings`, `prs`, `closure` (a contagem por estado, sem as respostas de bots, `total` e `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave`, `graveIgnored`, `repeats` e `unique`. Os dois últimos contam achados classificados, então, como o `grave`, ficam em 0 só quando não há achado classificado, nem no cache: com `--no-classify`, contam os temas que uma execução anterior deixou no cache.
+
+### Placar por autor do PR {#placar-por-autor}
+
+Com agentes escrevendo PRs, um revisor de IA revisa cada vez mais o código de outro agente, muitas vezes do mesmo fornecedor. Esta seção divide o Placar por quem escreveu o PR. Assim dá para ver se um bot é tão ouvido nos PRs de agente quanto nos de pessoas, e como o revisor de um fornecedor se sai nos PRs do próprio agente.
+
+```markdown
+## Placar por autor do PR
+
+…
+
+PRs na janela: 80 de pessoas, 25 com agente (claude 18, copilot 7), 12 de automação.
+
+| Revisor | Achados em PRs de pessoas | Mudou o código | Achados em PRs de agente | Mudou o código | Mesmo produto | Mudou o código |
+|---|---|---|---|---|---|---|
+| `coderabbitai[bot]` | 90 | 55% | 30 | 47% | — | — |
+| Colegas | 70 | 72% | 26 | 65% | — | — |
+| `claude[bot]` | 10 | 60% | 22 | 41% | 15 | 33% |
+```
+
+- **O que faz um PR ser de agente.** O autor é o bot de um agente (`copilot-swe-agent` para o agente do Copilot, `claude` para o Claude), ou um commit lido pelo `scan` credita um agente: um `Co-Authored-By` com `noreply@anthropic.com` ou uma linha "Generated with [Claude Code]", ou um co-autor com o endereço `…+Copilot@users.noreply.github.com` do Copilot. Os PRs de outros bots (Dependabot, Renovate) contam como automação e ficam fora da tabela. O resto é de pessoas. Um agente só entra na lista com fonte oficial ou com os dados do próprio GitHub.
+- **Uma estimativa por baixo.** O squash guarda só o commit final, e qualquer pessoa pode apagar um trailer, então alguns PRs contados como de pessoas foram escritos com agente. A contagem de agentes é um piso.
+- **Mesmo produto.** Para um bot revisor feito pelo fornecedor de um agente (`claude[bot]` para o Claude, `copilot-pull-request-reviewer[bot]` para o Copilot), os achados nos PRs escritos pelo agente desse mesmo fornecedor, e quantos mudaram o código. Os outros revisores mostram `—`.
+- **Mudou o código.** Como o Placar conta: corrigido, resolvido com a linha alterada e alterado sem registro, sem as respostas de bots.
+- **O que é lido.** O `scan` pede ao GitHub a mensagem de cada commit, o que não custa ponto a mais de rate limit, e guarda no cache só as linhas de co-autor e de "Generated with", nunca o resto da mensagem. Um PR lido por uma versão anterior não tem nada disso e fica fora do corte: uma linha diz quantos são, e o `apontiq scan --refresh` os lê de novo.
+- **Sem nomes.** As linhas são as do Placar: bots pelo login e pessoas em grupo. O autor do PR nunca aparece.
+
+No `--json`, o `byPrAuthor` traz `pullRequests` (`pessoa`, `agente` e `automacao`), `withoutAuthorKind`, `agentProducts` (`product` e `pullRequests`) e `rows`: `reviewer`, `kind`, `product`, e `pessoa`, `agente` e `sameProduct` (`null` para um revisor sem produto), cada um com `findings`, `prs`, `changedCode` e `percent`.
 
 ### Ruído dos bots por caminho {#ruido-dos-bots}
 

@@ -26,6 +26,7 @@ function row(path: string, theme: string | null, overrides: Partial<FindingRow> 
     repliedWithoutPeopleVerdict: false,
     theme,
     newLabel: null,
+    prAuthor: null,
     ...overrides,
   };
 }

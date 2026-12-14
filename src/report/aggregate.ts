@@ -1,4 +1,5 @@
 import { botNoise, type BotNoiseSection } from "../domain/bot-noise.ts";
+import { prAuthor, reviewerProduct, type AgentProduct, type PrAuthor, type PrAuthorKind } from "../domain/pr-author.ts";
 import { peopleOnly, type PeopleOnlySection } from "../domain/people-only.ts";
 import { closureOf, hasBotAndPersonReplies, hasPersonReplies, reviewerKind, withoutBotReplies } from "../domain/closure.ts";
 import { groupDuplicates, knownLine } from "../domain/finding.ts";
@@ -35,11 +36,14 @@ export interface FindingRow {
   /** null while the thread has no classification. */
   theme: string | null;
   newLabel: string | null;
+  /** Who wrote the PR; null for a PR read before the scan kept it. */
+  prAuthor: PrAuthor | null;
 }
 
 export function toRows(prs: readonly PullRequest[], classifications: ReadonlyMap<string, Classification>): FindingRow[] {
   const rows: FindingRow[] = [];
   for (const pr of prs) {
+    const author = prAuthor(pr);
     for (const thread of pr.threads) {
       const opening = thread.comments[0];
       if (!opening) continue;
@@ -69,6 +73,7 @@ export function toRows(prs: readonly PullRequest[], classifications: ReadonlyMap
         repliedWithoutPeopleVerdict: closureWithoutBotReplies === "ignorado" && personReplied && peopleVerdict === undefined,
         theme: classification?.theme ?? null,
         newLabel: classification?.newLabel ?? null,
+        prAuthor: author,
       });
     }
   }
@@ -114,6 +119,38 @@ export interface ReviewerScore {
   unique: number;
 }
 
+export interface AuthorGroupCounts {
+  findings: number;
+  /** PRs where the reviewer opened at least one of these findings. */
+  prs: number;
+  /** As **Changed the code** counts it in the scorecard. */
+  changedCode: number;
+}
+
+/** A row of the scorecard split by who wrote the PR. */
+export interface PrAuthorScore {
+  /** The bot's login; null for the people groups, as in the scorecard. */
+  reviewer: string | null;
+  kind: ReviewerKind;
+  /** The agent product the reviewer bot belongs to; null for any other reviewer. */
+  product: AgentProduct | null;
+  pessoa: AuthorGroupCounts;
+  agente: AuthorGroupCounts;
+  /** Of `agente`: the PRs of the reviewer's own product's agent; null when the reviewer has no product. */
+  sameProduct: AuthorGroupCounts | null;
+}
+
+export interface PrAuthorSection {
+  /** PRs of the window by author type. */
+  pullRequests: Record<PrAuthorKind, number>;
+  /** PRs read before the scan kept who wrote them: out of the cut. */
+  withoutAuthorKind: number;
+  /** Of `pullRequests.agente`, by product, the most first. */
+  agentProducts: Array<{ product: AgentProduct; pullRequests: number }>;
+  /** In the scorecard's order; a reviewer with no finding on people's or agents' PRs is left out. */
+  rows: PrAuthorScore[];
+}
+
 export interface ScanReport {
   repo: string;
   since: string;
@@ -130,6 +167,8 @@ export interface ScanReport {
   closure: ClosureCounts;
   closureByKind: Record<ReviewerKind, ClosureCounts>;
   reviewerScorecard: ReviewerScore[];
+  /** The scorecard split by who wrote the PR: a person or a coding agent. */
+  byPrAuthor: PrAuthorSection;
   graveIgnored: { threads: number; graveThreads: number; prs: Array<{ number: number; url: string }> };
   themes: ThemeStat[];
   newLabels: Array<{ label: string; threads: number }>;
@@ -246,6 +285,46 @@ function reviewerScorecard(rows: readonly FindingRow[], grave: (theme: string) =
   );
 }
 
+function authorGroup(rows: readonly FindingRow[]): AuthorGroupCounts {
+  return { findings: rows.length, prs: new Set(rows.map((row) => row.pr)).size, changedCode: rows.filter(changedCode).length };
+}
+
+function byPrAuthor(prs: readonly PullRequest[], rows: readonly FindingRow[], scorecard: readonly ReviewerScore[]): PrAuthorSection {
+  const pullRequests: Record<PrAuthorKind, number> = { pessoa: 0, agente: 0, automacao: 0 };
+  const products = new Map<AgentProduct, number>();
+  let withoutAuthorKind = 0;
+  for (const pr of prs) {
+    const author = prAuthor(pr);
+    if (author === null) {
+      withoutAuthorKind += 1;
+      continue;
+    }
+    pullRequests[author.kind] += 1;
+    if (author.product) products.set(author.product, (products.get(author.product) ?? 0) + 1);
+  }
+  const scores = scorecard.flatMap((score): PrAuthorScore[] => {
+    const own = rows.filter((row) => (row.kind === "bot" ? botLogin(row.reviewer) === score.reviewer : row.kind === score.kind && score.reviewer === null));
+    const people = own.filter((row) => row.prAuthor?.kind === "pessoa");
+    const agents = own.filter((row) => row.prAuthor?.kind === "agente");
+    if (people.length === 0 && agents.length === 0) return [];
+    const product = score.reviewer === null ? null : reviewerProduct(score.reviewer);
+    return [{
+      reviewer: score.reviewer,
+      kind: score.kind,
+      product,
+      pessoa: authorGroup(people),
+      agente: authorGroup(agents),
+      sameProduct: product === null ? null : authorGroup(agents.filter((row) => row.prAuthor?.product === product)),
+    }];
+  });
+  return {
+    pullRequests,
+    withoutAuthorKind,
+    agentProducts: [...products].map(([product, count]) => ({ product, pullRequests: count })).sort((a, b) => b.pullRequests - a.pullRequests || a.product.localeCompare(b.product)),
+    rows: scores,
+  };
+}
+
 /** The code changed after the finding: fixed, resolved with the line changed or changed without a record, over people's replies. */
 function changedCode(row: FindingRow): boolean {
   const closure = row.closureWithoutBotReplies;
@@ -293,6 +372,8 @@ export function buildReport(input: {
   const graveIgnoredRows = graveRows.filter((row) => row.closure === "ignorado");
   const gravePrs = new Map(graveIgnoredRows.map((row) => [row.pr, row.prUrl]));
 
+  const scorecard = reviewerScorecard(rows, grave);
+
   const newLabels = [...countBy(classified.filter((row) => row.newLabel), (row) => row.newLabel!)]
     .map(([label, threads]) => ({ label, threads }))
     .sort((a, b) => b.threads - a.threads || a.label.localeCompare(b.label));
@@ -314,7 +395,8 @@ export function buildReport(input: {
       peer: countClosures(rows.filter((row) => row.kind === "peer")),
       self: countClosures(rows.filter((row) => row.kind === "self")),
     },
-    reviewerScorecard: reviewerScorecard(rows, grave),
+    reviewerScorecard: scorecard,
+    byPrAuthor: byPrAuthor(input.prs, rows, scorecard),
     botNoise: botNoise(
       // Same closure as the scorecard's: a person's reply with no verdict over people's replies may hide a fix, so it is no discard.
       classified.filter((row) => row.kind === "bot" && !row.repliedWithoutPeopleVerdict).map((row) => ({ bot: botLogin(row.reviewer), path: row.path, theme: row.theme!, accepted: changedCode(row) })),

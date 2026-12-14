@@ -1,3 +1,4 @@
+import { attributionLines } from "../domain/pr-author.ts";
 import type { PullRequest, PullRequestState, RepoRef, ReviewThread, ThreadComment } from "../domain/types.ts";
 import { LocalizedError } from "../i18n/localized-error.ts";
 import type { GraphQL, GraphQLErrorItem, QueryOptions } from "./graphql.ts";
@@ -9,8 +10,11 @@ const COMMENT_FIELDS = "url body createdAt author { login __typename }";
  * What each commit node carries; the commits pages ask for the same fields.
  * `author.user` is the GitHub account linked to the commit email (null when
  * none is): the closure needs it to tell who may close a finding by SHA.
+ * `message` is a scalar, so it costs no rate limit points, only response size;
+ * the scan keeps only its attribution lines. The commit's `authors` list would
+ * give the co-authors too, but as a connection it doubles the points per page.
  */
-const COMMIT_FIELDS = "commit { oid author { user { login } } }";
+const COMMIT_FIELDS = "commit { oid message author { user { login } } }";
 
 const COMMIT_USER_PATH = ["commit", "author", "user"];
 
@@ -176,7 +180,7 @@ interface BackwardPage {
 }
 
 interface CommitNode {
-  commit: { oid: string; author: { user: { login: string } | null } | null };
+  commit: { oid: string; message: string; author: { user: { login: string } | null } | null };
 }
 
 interface ThreadNode {
@@ -286,6 +290,7 @@ export function toPullRequest(node: PullRequestNode): PullRequest {
     title: node.title,
     url: node.url,
     author: node.author?.login ?? GHOST,
+    authorIsBot: node.author?.__typename === "Bot",
     state: node.state,
     createdAt: node.createdAt,
     updatedAt: node.updatedAt,
@@ -295,6 +300,7 @@ export function toPullRequest(node: PullRequestNode): PullRequest {
     baseRefName: node.baseRefName,
     commitShas: node.commits.nodes.map((entry) => entry.commit.oid.toLowerCase()),
     commitAuthors: commitAuthorsOf(node.commits.nodes),
+    commitAttributions: [...new Set(node.commits.nodes.flatMap((entry) => attributionLines(entry.commit.message)))],
     threads,
     ...(isTruncated(node) ? { truncated: true } : {}),
   };

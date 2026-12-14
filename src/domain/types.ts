@@ -51,6 +51,8 @@ export interface PullRequest {
   title: string;
   url: string;
   author: string;
+  /** The author is a GitHub App or bot account. Absent in caches written before it was kept. */
+  authorIsBot?: boolean;
   state: PullRequestState;
   createdAt: string;
   /** GitHub's last update of the PR when it was read. Absent in caches written before it existed. */
@@ -67,6 +69,11 @@ export interface PullRequest {
    * or the PR came from a cache written before this field existed.
    */
   commitAuthors?: Record<string, string>;
+  /**
+   * Co-author trailers and "Generated with" lines of the commits read, without repeats
+   * (`attributionLines`); the rest of each message is not kept. Absent in caches written before it existed.
+   */
+  commitAttributions?: string[];
   threads: ReviewThread[];
   /** Set by the scan's fetch when GitHub had more threads, comments or commits than it reads. */
   truncated?: boolean;
