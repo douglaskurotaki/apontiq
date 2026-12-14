@@ -795,6 +795,25 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
       summary: (ignored: number, grave: number, share: string) => `**Ignored severe findings:** ${ignored} of ${grave} (${share})`,
       inPrs: (prs: number, links: string) => `, in ${plural(prs, "PR", "PRs")}: ${links}.`,
     },
+    botNoise: {
+      heading: "Bot noise by path",
+      intro: (minFindings: number, maxAccepted: string) =>
+        `Where a bot keeps pointing at the same theme in the same path and the team discards almost every finding: at least ${minFindings} findings, at most ${maxAccepted} of them changing the code (as **Changed the code** counts it in the scorecard). ` +
+        "Severe themes never show here. Each entry has an instruction for the bot's configuration, written only with Apontiq's text; whether to use it is the team's call.",
+      none: (minFindings: number, maxAccepted: string) =>
+        `No bot is discarded above the cut (at least ${minFindings} findings in the same path and theme, at most ${maxAccepted} of them changing the code).`,
+      needsThemes: "Needs the themes: run `apontiq scan` without `--no-classify`.",
+      entry: (bot: string, theme: string, prefix: string) => `\`${bot}\`: \`${theme}\` in \`${prefix}/\``,
+      counts: (discarded: number, findings: number, accepted: number) => `The team discarded ${discarded} of ${findings} findings (the code changed in ${accepted}).`,
+      /** Goes to the bot, in the CLI's language; `since` and `until` are formatted days. */
+      instruction: (glob: string, theme: string, description: string, discarded: number, findings: number, since: string, until: string) =>
+        `In \`${glob}\`, do not point out this kind of issue: ${THEME_DESCRIPTIONS_EN[theme] ?? description}. The team discarded ${discarded} of ${findings} of these comments in the review history from ${since} to ${until}.`,
+      coderabbit: (file: string) =>
+        `For CodeRabbit with \`version: 3\`, in \`${file}\`. With an older \`.coderabbit.yaml\`, the same text goes in \`reviews.path_instructions\`, with the glob in \`path\` and the text in \`instructions\`:`,
+      copilot: (file: string) => `For Copilot code review, in \`${file}\`:`,
+      otherBot: (glob: string) => `Put this instruction in the bot's configuration, for the files under \`${glob}\`:`,
+      omitted: (count: number) => `… and ${count} more above the cut.`,
+    },
     scorecard: {
       heading: "Reviewer scorecard",
       intro:

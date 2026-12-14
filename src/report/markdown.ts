@@ -1,3 +1,5 @@
+import { BOT_NOISE_MAX_ACCEPTED, BOT_NOISE_MIN_FINDINGS, type BotNoise } from "../domain/bot-noise.ts";
+import { THEMES } from "../domain/taxonomy.ts";
 import { CLOSURES } from "../domain/types.ts";
 import type { Messages } from "../i18n/en.ts";
 import { formatDay, formatNumber } from "../i18n/format.ts";
@@ -108,6 +110,46 @@ function scorecardLines(report: ScanReport, closureWriter: Writer): string[] {
   return out;
 }
 
+const DESCRIPTIONS = new Map(THEMES.map((theme) => [theme.slug, theme.description]));
+
+const CODERABBIT = "coderabbitai[bot]";
+const COPILOT = "copilot-pull-request-reviewer[bot]";
+
+/** Where the instruction goes, as each bot reads it. Only Apontiq text goes in: no review comment. */
+function botNoiseSnippet(entry: BotNoise, instruction: string, t: Messages["report"]["botNoise"]): string[] {
+  if (entry.bot === CODERABBIT) {
+    const file = `.coderabbit/instructions/${entry.name}.md`;
+    return [t.coderabbit(file), "", "```markdown", "---", `id: ${entry.name}`, "paths:", `  - "${entry.glob}"`, "---", instruction, "```", ""];
+  }
+  if (entry.bot === COPILOT) {
+    // The instruction is about review comments: the cloud agent writing code must not read it.
+    const file = `.github/instructions/${entry.name}.instructions.md`;
+    return [t.copilot(file), "", "```markdown", "---", `applyTo: "${entry.glob}"`, 'excludeAgent: "cloud-agent"', "---", instruction, "```", ""];
+  }
+  return [t.otherBot(entry.glob), "", "```text", instruction, "```", ""];
+}
+
+function botNoiseLines(report: ScanReport, writer: Writer): string[] {
+  if (!report.reviewerScorecard.some((score) => score.kind === "bot")) return [];
+  const { language } = writer;
+  const t = writer.t.botNoise;
+  const out = [`## ${t.heading}`, ""];
+  if (report.classified === 0) return [...out, t.needsThemes, ""];
+  const maxAccepted = percent(BOT_NOISE_MAX_ACCEPTED, 1, language);
+  const { entries, omitted } = report.botNoise;
+  if (entries.length === 0) return [...out, t.none(BOT_NOISE_MIN_FINDINGS, maxAccepted), ""];
+  out.push(t.intro(BOT_NOISE_MIN_FINDINGS, maxAccepted), "");
+  const since = formatDay(report.since, language);
+  const until = formatDay(report.until, language);
+  for (const entry of entries) {
+    out.push(`### ${t.entry(entry.bot, entry.theme, entry.prefix)}`, "", t.counts(entry.discarded, entry.findings, entry.accepted), "");
+    const instruction = t.instruction(entry.glob, entry.theme, DESCRIPTIONS.get(entry.theme) ?? "", entry.discarded, entry.findings, since, until);
+    out.push(...botNoiseSnippet(entry, instruction, t));
+  }
+  if (omitted > 0) out.push(t.omitted(omitted), "");
+  return out;
+}
+
 function scanSections(report: ScanReport, writer: Writer): string[] {
   const { t, language } = writer;
   const { label } = t;
@@ -143,6 +185,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
   }
 
   out.push(...scorecardLines(report, writer));
+  out.push(...botNoiseLines(report, writer));
 
   if (report.classified === 0) {
     out.push(`_${t.themes.noClassification}_`, "");

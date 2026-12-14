@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { Classification, Closure, PullRequest, ReviewThread, ThreadComment } from "../src/domain/types.ts";
+import { buildReport, toRows } from "../src/report/aggregate.ts";
+import { renderScanJson } from "../src/report/json.ts";
+import { renderMarkdown } from "../src/report/markdown.ts";
+import { comment, pullRequest, thread } from "./fixtures.ts";
+
+const bot = (login: string, body: string): ThreadComment => comment(login, body, { authorIsBot: true });
+
+interface Spec {
+  author: string;
+  path: string;
+  theme: string;
+  closure: Closure;
+}
+
+/** One thread per spec, each reaching `closure` without the classifier deciding anything else. */
+function build(specs: readonly Spec[], options: { graveThemes?: string[]; classify?: boolean } = {}) {
+  const threads: ReviewThread[] = [];
+  const classifications = new Map<string, Classification>();
+  for (const [index, spec] of specs.entries()) {
+    const opening = spec.author.endsWith("[bot]") ? bot(spec.author.replace(/\[bot\]$/, ""), `SECRET-COMMENT-TEXT ${index}`) : comment(spec.author, `SECRET-COMMENT-TEXT ${index}`);
+    const reply = comment("dev", spec.closure === "corrigido" ? "feito" : "não vou mudar");
+    const comments = spec.closure === "corrigido" || spec.closure === "recusado" ? [opening, reply] : [opening];
+    const t = thread(comments, {
+      path: spec.path,
+      isResolved: spec.closure === "resolvido_sem_registro",
+      isOutdated: spec.closure === "alterado_sem_registro",
+    });
+    threads.push(t);
+    const verdict = spec.closure === "corrigido" ? "aceite" : spec.closure === "recusado" ? "recusa" : "sem_resposta";
+    classifications.set(t.id, { theme: spec.theme, newLabel: null, verdict });
+  }
+  const prs: PullRequest[] = [pullRequest(7, threads, { author: "dev" })];
+  return buildReport({
+    repo: "acme/api",
+    since: new Date("2026-09-08T00:00:00Z"),
+    until: new Date("2026-12-07T00:00:00Z"),
+    prs,
+    rows: toRows(prs, options.classify === false ? new Map() : classifications),
+    classifiers: options.classify === false ? [] : ["claude-code:sonnet"],
+    graveThemes: options.graveThemes,
+  });
+}
+
+const many = (count: number, spec: Spec): Spec[] => Array.from({ length: count }, () => spec);
+
+/** 10 CodeRabbit findings on naming in app/models: 9 discarded in three ways, 1 fixed. */
+const NOISY: Spec[] = [
+  ...many(4, { author: "coderabbitai[bot]", path: "app/models/user.rb", theme: "nomeacao-estilo", closure: "recusado" }),
+  ...many(3, { author: "coderabbitai[bot]", path: "app/models/user.rb", theme: "nomeacao-estilo", closure: "ignorado" }),
+  ...many(2, { author: "coderabbitai[bot]", path: "app/models/account.rb", theme: "nomeacao-estilo", closure: "resolvido_sem_registro" }),
+  { author: "coderabbitai[bot]", path: "app/models/user.rb", theme: "nomeacao-estilo", closure: "corrigido" },
+];
+
+function section(markdown: string, heading: string): string {
+  const start = markdown.indexOf(`## ${heading}`);
+  assert.ok(start >= 0, `the report has the ${heading} section`);
+  const end = markdown.indexOf("\n## ", start + 1);
+  return markdown.slice(start, end < 0 ? undefined : end);
+}
+
+describe("bot noise by path", () => {
+  it("points at a bot the team discards in one path and theme, with the instruction for CodeRabbit", () => {
+    const report = build(NOISY);
+    assert.deepEqual(report.botNoise, {
+      entries: [{ bot: "coderabbitai[bot]", prefix: "app/models", glob: "app/models/**", name: "apontiq-app-models-nomeacao-estilo", theme: "nomeacao-estilo", findings: 10, discarded: 9, accepted: 1 }],
+      omitted: 0,
+    });
+
+    const en = section(renderMarkdown(report, "en"), "Bot noise by path");
+    assert.match(en, /### `coderabbitai\[bot\]`: `nomeacao-estilo` in `app\/models\/`\n\nThe team discarded 9 of 10 findings \(the code changed in 1\)\./);
+    assert.match(en, /`\.coderabbit\/instructions\/apontiq-app-models-nomeacao-estilo\.md`/);
+    assert.match(en, /`reviews\.path_instructions`/);
+    assert.match(
+      en,
+      /```markdown\n---\nid: apontiq-app-models-nomeacao-estilo\npaths:\n  - "app\/models\/\*\*"\n---\nIn `app\/models\/\*\*`, do not point out this kind of issue: naming, style, readability, dead code\. The team discarded 9 of 10 of these comments in the review history from Sep 8, 2026 to Dec 7, 2026\.\n```/,
+    );
+
+    const pt = section(renderMarkdown(report, "pt-BR"), "Ruído dos bots por caminho");
+    assert.match(pt, /### `coderabbitai\[bot\]`: `nomeacao-estilo` em `app\/models\/`\n\nO time descartou 9 de 10 achados \(o código mudou em 1\)\./);
+    assert.match(pt, /Em `app\/models\/\*\*`, não aponte este tipo de problema: nome, estilo, legibilidade, código morto\. O time descartou 9 de 10 destes comentários no histórico de review de 08\/09\/2026 a 07\/12\/2026\./);
+  });
+
+  it("gives Copilot an instructions file for code review only, and another bot just the instruction", () => {
+    const report = build([
+      ...many(5, { author: "copilot-pull-request-reviewer[bot]", path: "db/migrate/x.rb", theme: "migration-schema", closure: "ignorado" }),
+      ...many(5, { author: "sourcery-ai[bot]", path: "lib/tasks/x.rake", theme: "log-metrica", closure: "recusado" }),
+    ]);
+    const en = section(renderMarkdown(report, "en"), "Bot noise by path");
+    assert.match(en, /`\.github\/instructions\/apontiq-db-migrate-migration-schema\.instructions\.md`/);
+    assert.match(en, /```markdown\n---\napplyTo: "db\/migrate\/\*\*"\nexcludeAgent: "cloud-agent"\n---\nIn `db\/migrate\/\*\*`, do not point out this kind of issue: /);
+    const sourcery = en.slice(en.indexOf("### `sourcery-ai[bot]`"));
+    assert.match(sourcery, /Put this instruction in the bot's configuration, for the files under `lib\/tasks\/\*\*`:\n\n```text\nIn `lib\/tasks\/\*\*`, do not point out this kind of issue: /);
+    assert.doesNotMatch(sourcery, /\.coderabbit|\.github\/instructions/);
+  });
+
+  it("never suggests silencing a severe theme, from the taxonomy or from graveThemes", () => {
+    const report = build(
+      [
+        ...many(10, { author: "coderabbitai[bot]", path: "app/graphql/types/x.rb", theme: "autorizacao-tenant", closure: "ignorado" }),
+        ...many(10, { author: "coderabbitai[bot]", path: "db/migrate/x.rb", theme: "migration-schema", closure: "ignorado" }),
+      ],
+      { graveThemes: ["migration-schema"] },
+    );
+    assert.deepEqual(report.botNoise.entries, []);
+  });
+
+  it("leaves out people, the outro theme, root files and what stays under the cut", () => {
+    const report = build([
+      ...many(10, { author: "bruno", path: "app/models/x.rb", theme: "nomeacao-estilo", closure: "recusado" }),
+      ...many(10, { author: "dev", path: "app/models/x.rb", theme: "nomeacao-estilo", closure: "ignorado" }),
+      ...many(10, { author: "coderabbitai[bot]", path: "app/jobs/x.rb", theme: "outro", closure: "ignorado" }),
+      ...many(10, { author: "coderabbitai[bot]", path: "Gemfile", theme: "nomeacao-estilo", closure: "ignorado" }),
+      ...many(4, { author: "coderabbitai[bot]", path: "app/views/x.erb", theme: "nomeacao-estilo", closure: "ignorado" }),
+      ...many(3, { author: "coderabbitai[bot]", path: "app/mailers/x.rb", theme: "nomeacao-estilo", closure: "ignorado" }),
+      ...many(2, { author: "coderabbitai[bot]", path: "app/mailers/x.rb", theme: "nomeacao-estilo", closure: "alterado_sem_registro" }),
+    ]);
+    assert.deepEqual(report.botNoise.entries, []);
+    assert.match(section(renderMarkdown(report, "en"), "Bot noise by path"), /No bot is discarded above the cut \(at least 5 findings in the same path and theme, at most 20% of them changing the code\)\./);
+  });
+
+  it("keeps the review comment text out of the section and of the --json", () => {
+    const report = build(NOISY);
+    assert.doesNotMatch(section(renderMarkdown(report, "en"), "Bot noise by path"), /SECRET-COMMENT-TEXT/);
+    const json = JSON.parse(renderScanJson(report));
+    assert.deepEqual(json.botNoise, report.botNoise);
+    assert.doesNotMatch(JSON.stringify(json.botNoise), /SECRET-COMMENT-TEXT/);
+  });
+
+  it("says the section needs the classifier when the threads have no theme", () => {
+    const markdown = renderMarkdown(build(NOISY, { classify: false }), "en");
+    assert.match(section(markdown, "Bot noise by path"), /Needs the themes: run `apontiq scan` without `--no-classify`\./);
+  });
+});

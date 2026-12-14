@@ -1,3 +1,4 @@
+import { botNoise, type BotNoiseSection } from "../domain/bot-noise.ts";
 import { closureOf, hasBotAndPersonReplies, hasPersonReplies, reviewerKind, withoutBotReplies } from "../domain/closure.ts";
 import { groupDuplicates, knownLine } from "../domain/finding.ts";
 import { measurePreflight, type MeasuredRun, type PreflightMeasure } from "../domain/preflight-measure.ts";
@@ -133,6 +134,8 @@ export interface ScanReport {
   newLabels: Array<{ label: string; threads: number }>;
   pathPriors: PathPrior[];
   preflight: PreflightMeasure;
+  /** Where a bot is discarded almost always in one path and theme; empty without themes. */
+  botNoise: BotNoiseSection;
   /** Absent when the scan ran without reading the rules history. */
   teamRules?: TeamRulesSection;
 }
@@ -240,6 +243,12 @@ function reviewerScorecard(rows: readonly FindingRow[], grave: (theme: string) =
   );
 }
 
+/** The code changed after the finding: fixed, resolved with the line changed or changed without a record, over people's replies. */
+function changedCode(row: FindingRow): boolean {
+  const closure = row.closureWithoutBotReplies;
+  return closure === "corrigido" || closure === "alterado_sem_registro" || (closure === "resolvido_sem_registro" && row.outdated);
+}
+
 function countBy<T>(items: readonly T[], key: (item: T) => string): Map<string, number> {
   const counts = new Map<string, number>();
   for (const item of items) counts.set(key(item), (counts.get(key(item)) ?? 0) + 1);
@@ -303,6 +312,10 @@ export function buildReport(input: {
       self: countClosures(rows.filter((row) => row.kind === "self")),
     },
     reviewerScorecard: reviewerScorecard(rows, grave),
+    botNoise: botNoise(
+      classified.filter((row) => row.kind === "bot" && row.hasVerdict).map((row) => ({ bot: botLogin(row.reviewer), path: row.path, theme: row.theme!, accepted: changedCode(row) })),
+      grave,
+    ),
     graveIgnored: {
       threads: graveIgnoredRows.length,
       graveThreads: graveRows.length,
