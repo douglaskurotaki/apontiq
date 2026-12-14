@@ -264,6 +264,7 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
       `Could not check the other open PRs with this head commit (${error}), so the status is failure. Run it again.`,
     /** The parts of the commit status description, which GitHub cuts at 140 characters. */
     commitStatus: {
+      invalidConfig: "invalid configuration on the base branch",
       sameHeadUnchecked: "could not check the other PRs with this commit",
       sameHead: (prs: number) => (prs === 1 ? "another open PR has this same commit" : `${prs} other open PRs have this same commit`),
       /** `shown` are whole PR numbers; `hidden` counts the ones the 140 characters left out. */
@@ -316,10 +317,13 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     noPullRequest:
       "Could not find the PR number. Use the pull_request, pull_request_review or pull_request_review_comment triggers, or pass `pull-request`.",
     noBaseSha: (number: string) => `could not find the commit of the base branch of PR #${number}.`,
+    noHeadSha: (number: string) => `could not find the head commit of PR #${number}`,
     configUnreadable: (file: string) => `${file} on the base branch is not a file the API can read (too large or not a file).`,
     configDefaults: (file: string, sha: string) => `Configuration: no ${file} on the base branch (${sha}); using the defaults.`,
     configRead: (file: string, sha: string) => `Configuration: ${file} read from the base branch (${sha}) through the GitHub API, not from the PR's code.`,
     configFailed: (error: string) => `base branch configuration: ${error}`,
+    invalidConfigNotPublished: (context: string, error: string) =>
+      `could not publish ${context} as failure (${error}). An earlier status on the commit still stands.`,
     configUnknownKeys: (file: string, version: string, keys: string[]) =>
       `${file} on the base branch has keys this version of the Action (${version}) does not read, left out: ${keys.join(", ")}. Update the Action to use them.`,
     fork: (context: string) => `PR from a fork: without secrets and with a read-only token, ${context} is not published. The closure shows up only in this log.`,

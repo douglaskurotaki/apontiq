@@ -1,12 +1,12 @@
 import { tmpdir } from "node:os";
 import { activeCloudSwitch } from "../child-env.ts";
-import { CONFIG_FILE, parseConfig, parseConfigJson, unknownConfigKeys } from "../config.ts";
+import { CONFIG_FILE, ConfigError, parseConfig, parseConfigJson, unknownConfigKeys } from "../config.ts";
 import { parseRepoSlug } from "../github/repo.ts";
 import type { Rest } from "../github/rest.ts";
 import type { Messages } from "../i18n/en.ts";
-import { messagesFor, resolveLanguage } from "../i18n/language.ts";
+import { messagesFor, resolveLanguage, type Language } from "../i18n/language.ts";
 import { errorText } from "../i18n/localized-error.ts";
-import { STATUS_CONTEXT } from "../report/commit-status.ts";
+import { STATUS_CONTEXT, type CommitStatusPayload } from "../report/commit-status.ts";
 
 /** Everything `runAction` needs from the outside, so the choices it makes are testable without a runner. */
 export interface ActionDeps {
@@ -17,7 +17,7 @@ export interface ActionDeps {
   /** Parsed JSON of the workflow event (`GITHUB_EVENT_PATH`). */
   readEvent: (path: string) => Promise<unknown>;
   log: (line: string) => void;
-  /** REST client with the Action's token; only used to read the config from the base branch. */
+  /** REST client with the Action's token: reads the config from the base branch and, when it is invalid, publishes the failure. */
   rest: Rest;
   writeFile: (path: string, text: string) => Promise<void>;
 }
@@ -65,12 +65,40 @@ async function readBaseConfig(
   try {
     const file = await rest<ContentsResponse | unknown[]>("GET", `/repos/${repo}/contents/${CONFIG_FILE}?ref=${encodeURIComponent(sha)}`);
     if (Array.isArray(file) || file.type !== "file" || file.encoding !== "base64" || typeof file.content !== "string") {
-      throw new Error(t.configUnreadable(CONFIG_FILE));
+      throw new ConfigError((messages) => messages.action.configUnreadable(CONFIG_FILE));
     }
     return { text: Buffer.from(file.content, "base64").toString("utf8"), sha };
   } catch (error) {
     if ((error as { status?: number }).status === 404) return { text: null, sha };
     throw error;
+  }
+}
+
+interface PullResponse {
+  state?: string;
+  merged?: boolean;
+  html_url?: string;
+  head?: { sha?: string };
+}
+
+/**
+ * Publishes `failure` when the base config is invalid: the job's own failure blocks no merge unless the
+ * team requires it, so an earlier `success` on the commit would still count (ADR-0018). Like
+ * `status --post`, it goes on the PR's current head, not the event's, and only while the PR is open.
+ * Returns the line for the log.
+ */
+async function publishInvalidConfig(rest: Rest, repo: string, pullRequest: string, language: Language): Promise<string> {
+  const { action, status } = messagesFor(language);
+  try {
+    const pull = await rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
+    if (pull.state !== "open") return status.nothingToProtect(Number(pullRequest), pull.merged ? "MERGED" : "CLOSED", STATUS_CONTEXT);
+    const sha = pull.head?.sha;
+    if (!sha) throw new Error(action.noHeadSha(pullRequest));
+    const payload: CommitStatusPayload = { state: "failure", description: status.commitStatus.invalidConfig };
+    await rest("POST", `/repos/${repo}/statuses/${sha}`, { ...payload, context: STATUS_CONTEXT, target_url: pull.html_url });
+    return status.posted(sha.slice(0, 7), `${STATUS_CONTEXT} · ${payload.state} · ${payload.description}`);
+  } catch (error) {
+    return `apontiq: ${action.invalidConfigNotPublished(STATUS_CONTEXT, errorText(error, language))}`;
   }
 }
 
@@ -90,7 +118,8 @@ function workflowCommandData(text: string): string {
  * The team config comes from the base branch through the API, never from the
  * PR's code, and is handed to `status` as a file (`--config-file`), so a
  * checkout in the workflow cannot swap it. No file on the base means the
- * defaults (an empty config); an unreadable or invalid one fails the run.
+ * defaults (an empty config). An invalid one publishes `failure` and fails the
+ * run; an API error while reading it fails the run and publishes nothing.
  *
  * The language comes from `APONTIQ_LANG`, which the `language` input sets
  * (English by default): the runner's locale is not the team's (ADR-0011).
@@ -120,6 +149,10 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
     return 1;
   }
 
+  // A deleted fork has no head repo; treat it as a fork too.
+  const headRepo = event.pull_request?.head?.repo;
+  const fromFork = event.pull_request !== undefined && headRepo?.full_name !== repo;
+
   const configPath = `${env.RUNNER_TEMP || tmpdir()}/apontiq-config.json`;
   try {
     const { text, sha } = await readBaseConfig(deps.rest, repo, pullRequest, event, t);
@@ -137,12 +170,10 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
     }
   } catch (error) {
     deps.log(`apontiq: ${t.configFailed(errorText(error, language))}`);
+    if (error instanceof ConfigError && !fromFork) deps.log(await publishInvalidConfig(deps.rest, repo, pullRequest, language));
     return 1;
   }
 
-  // A deleted fork has no head repo; treat it as a fork too.
-  const headRepo = event.pull_request?.head?.repo;
-  const fromFork = event.pull_request !== undefined && headRepo?.full_name !== repo;
   // Claude Code puts the key ahead of the OAuth token, so the key wins here too.
   const hasApiKey = Boolean(env.ANTHROPIC_API_KEY?.trim());
   const hasToken = Boolean(env.CLAUDE_CODE_OAUTH_TOKEN?.trim());

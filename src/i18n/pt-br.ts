@@ -235,6 +235,7 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     sameHeadUncheckedFailure: (error) =>
       `Não deu para conferir os outros PRs abertos com este commit de cabeça (${error}), então o status é failure. Rode de novo.`,
     commitStatus: {
+      invalidConfig: "configuração inválida na branch base",
       sameHeadUnchecked: "não deu para conferir os outros PRs com este commit",
       sameHead: (prs) => (prs === 1 ? "outro PR aberto tem este mesmo commit" : `${prs} outros PRs abertos têm este mesmo commit`),
       sameHeadList: (shown, hidden) =>
@@ -288,10 +289,13 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     noPullRequest:
       "não achei o número do PR. Use os gatilhos pull_request, pull_request_review ou pull_request_review_comment, ou passe `pull-request`.",
     noBaseSha: (number) => `não consegui descobrir o commit da branch base do PR #${number}.`,
+    noHeadSha: (number) => `não consegui descobrir o commit de cabeça do PR #${number}`,
     configUnreadable: (file) => `${file} na branch base não é um arquivo legível pela API (grande demais ou não é um arquivo).`,
     configDefaults: (file, sha) => `Configuração: sem ${file} na branch base (${sha}); usando os padrões.`,
     configRead: (file, sha) => `Configuração: ${file} lido da branch base (${sha}) pela API do GitHub, não do código do PR.`,
     configFailed: (error) => `configuração da branch base: ${error}`,
+    invalidConfigNotPublished: (context, error) =>
+      `não consegui publicar o ${context} como failure (${error}). Um status anterior no commit continua valendo.`,
     configUnknownKeys: (file, version, keys) =>
       `O ${file} da branch base tem chaves que esta versão da Action (${version}) não lê, deixadas de fora: ${keys.join(", ")}. Atualize a Action para usá-las.`,
     fork: (context) => `PR vindo de um fork: sem secrets e com token somente leitura, o ${context} não é publicado. O fechamento aparece só neste log.`,
