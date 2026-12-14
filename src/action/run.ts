@@ -1,6 +1,6 @@
 import { tmpdir } from "node:os";
 import { activeCloudSwitch } from "../child-env.ts";
-import { CONFIG_FILE, parseConfigText } from "../config.ts";
+import { CONFIG_FILE, parseConfig, parseConfigJson, unknownConfigKeys } from "../config.ts";
 import { parseRepoSlug } from "../github/repo.ts";
 import type { Rest } from "../github/rest.ts";
 import type { Messages } from "../i18n/en.ts";
@@ -74,6 +74,11 @@ async function readBaseConfig(
   }
 }
 
+/** The runner reads a line starting with `::` as a command: `%`, CR and LF are escaped so a key cannot end the warning or start another command. */
+function workflowCommandData(text: string): string {
+  return text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+}
+
 /**
  * Entry of the reusable GitHub Action: decides how `apontiq status` runs from
  * the workflow environment. With the `anthropic-api-key` input (`ANTHROPIC_API_KEY`)
@@ -122,9 +127,13 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
       deps.log(t.configDefaults(CONFIG_FILE, sha.slice(0, 7)));
       await deps.writeFile(configPath, "{}");
     } else {
-      parseConfigText(text);
+      const raw = parseConfigJson(text);
+      const unknown = unknownConfigKeys(raw);
+      const kept = unknown.length === 0 ? raw : Object.fromEntries(Object.entries(raw as object).filter(([key]) => !unknown.includes(key)));
+      parseConfig(kept);
+      if (unknown.length > 0) deps.log(`::warning::${workflowCommandData(t.configUnknownKeys(CONFIG_FILE, deps.version, unknown.map((key) => JSON.stringify(key))))}`);
       deps.log(t.configRead(CONFIG_FILE, sha.slice(0, 7)));
-      await deps.writeFile(configPath, text);
+      await deps.writeFile(configPath, unknown.length === 0 ? text : JSON.stringify(kept));
     }
   } catch (error) {
     deps.log(`apontiq: ${t.configFailed(errorText(error, language))}`);

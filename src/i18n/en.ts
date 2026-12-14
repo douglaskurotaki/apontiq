@@ -320,6 +320,8 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     configDefaults: (file: string, sha: string) => `Configuration: no ${file} on the base branch (${sha}); using the defaults.`,
     configRead: (file: string, sha: string) => `Configuration: ${file} read from the base branch (${sha}) through the GitHub API, not from the PR's code.`,
     configFailed: (error: string) => `base branch configuration: ${error}`,
+    configUnknownKeys: (file: string, version: string, keys: string[]) =>
+      `${file} on the base branch has keys this version of the Action (${version}) does not read, left out: ${keys.join(", ")}. Update the Action to use them.`,
     fork: (context: string) => `PR from a fork: without secrets and with a read-only token, ${context} is not published. The closure shows up only in this log.`,
     cloudAccount: (cloud: string, tokenUnused: boolean) =>
       `Classifying on the ${cloud} cloud account, which Claude Code puts ahead of the anthropic-api-key${tokenUnused ? TOKEN_UNUSED : ""}.`,

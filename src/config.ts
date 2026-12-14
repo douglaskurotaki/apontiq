@@ -75,14 +75,23 @@ function parsePrice(value: unknown): BotPrice | null {
   return null;
 }
 
+/**
+ * An older Action leaves out a top-level key it does not know and fails on an unknown `check` key
+ * (ADR-0018), so an option that changes the closure gate goes under `check`, never at the top level.
+ */
+const CONFIG_KEYS: ReadonlySet<string> = new Set(["classifier", "graveThemes", "check", "preflight", "run", "costs"]);
+const CHECK_KEYS: ReadonlySet<string> = new Set(["mode", "silentGraveResolve", "graveResolvers"]);
+
+/** The top-level keys of a parsed `.apontiq.json` that this version does not read. */
+export function unknownConfigKeys(raw: unknown): string[] {
+  return isRecord(raw) ? Object.keys(raw).filter((key) => !CONFIG_KEYS.has(key)) : [];
+}
+
 /** Validates a parsed `.apontiq.json`; missing keys fall back to the defaults. */
 export function parseConfig(raw: unknown): ApontiqConfig {
   if (!isRecord(raw)) throw new ConfigError((messages) => messages.config.notAnObject(CONFIG_FILE));
   const errors: LocalizedText[] = [];
-  const known = new Set(["classifier", "graveThemes", "check", "preflight", "run", "costs"]);
-  for (const key of Object.keys(raw)) {
-    if (!known.has(key)) errors.push((messages) => messages.config.unknownKey(key));
-  }
+  for (const key of unknownConfigKeys(raw)) errors.push((messages) => messages.config.unknownKey(key));
 
   const config: ApontiqConfig = structuredClone(DEFAULT_CONFIG);
 
@@ -119,6 +128,9 @@ export function parseConfig(raw: unknown): ApontiqConfig {
     const check = raw.check;
     if (!isRecord(check)) errors.push((messages) => messages.config.mustBeObject("check"));
     else {
+      for (const key of Object.keys(check)) {
+        if (!CHECK_KEYS.has(key)) errors.push((messages) => messages.config.unknownKey(`check.${key}`));
+      }
       if (check.mode !== undefined) {
         if (check.mode !== "aviso" && check.mode !== "bloqueio") errors.push((messages) => messages.config.mustBeOneOf("check.mode", ["aviso", "bloqueio"]));
         else config.check.mode = check.mode;
@@ -199,11 +211,14 @@ export async function loadConfig(root: string | null, read: (file: string) => Pr
 
 /** Parses and validates the text of a `.apontiq.json`. */
 export function parseConfigText(text: string): ApontiqConfig {
-  let raw: unknown;
+  return parseConfig(parseConfigJson(text));
+}
+
+/** The JSON of a `.apontiq.json`, not yet validated. */
+export function parseConfigJson(text: string): unknown {
   try {
-    raw = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     throw new ConfigError((messages) => messages.config.notJson(CONFIG_FILE));
   }
-  return parseConfig(raw);
 }
