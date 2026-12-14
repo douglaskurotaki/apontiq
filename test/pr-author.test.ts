@@ -62,6 +62,16 @@ describe("who wrote the PR", () => {
     assert.deepEqual(attributionLines("Fix\n\nCo-authored-by: Bruno <bruno@acme.dev>"), ["Co-authored-by: Bruno <bruno@acme.dev>"]);
     assert.deepEqual(attributionLines("Fix"), []);
   });
+
+  it("leaves out lines that only mention an attribution, which could carry the message's text", () => {
+    const message = [
+      "Fix the parser generated with protoc for the billing client",
+      "Co-authored-by: see the PR description",
+      "Co-authored-by: Bruno <bruno@acme.dev> and the SECRET-COMMIT-TEXT",
+      `🤖 Generated with ${"x".repeat(200)}`,
+    ].join("\n");
+    assert.deepEqual(attributionLines(message), []);
+  });
 });
 
 describe("the scan reads who wrote each PR", () => {

@@ -34,15 +34,21 @@ const REVIEWER_PRODUCTS: Readonly<Record<string, AgentProduct>> = {
   "copilot-pull-request-reviewer[bot]": "copilot",
 };
 
+/** A co-author trailer: a name and an address in angle brackets, nothing else. */
+const CO_AUTHOR_TRAILER = /^co-authored-by:[^<>]*<[^<>\s]+>$/i;
+/** A footer that opens with "Generated with", after at most an emoji or a mark, short enough to hold no prose. */
+const GENERATED_FOOTER = /^[^\p{L}\p{N}]{0,4}generated with\b/iu;
+const MAX_FOOTER_CHARS = 120;
+
 /**
  * The lines of a commit message that can credit it to someone else: co-author trailers and
- * "Generated with" footers. The scan keeps only these, never the rest of the message.
+ * "Generated with" footers, in their own shape. The scan keeps only these, never the rest of the message.
  */
 export function attributionLines(message: string): string[] {
   return message
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => /^co-authored-by:/i.test(line) || /\bgenerated with\b/i.test(line));
+    .filter((line) => CO_AUTHOR_TRAILER.test(line) || (GENERATED_FOOTER.test(line) && line.length <= MAX_FOOTER_CHARS));
 }
 
 /**
