@@ -1,12 +1,12 @@
 import { tmpdir } from "node:os";
 import { activeCloudSwitch } from "../child-env.ts";
-import { CONFIG_FILE, parseConfig, parseConfigJson, unknownConfigKeys } from "../config.ts";
+import { CONFIG_FILE, ConfigError, parseConfig, parseConfigJson, unknownConfigKeys } from "../config.ts";
 import { parseRepoSlug } from "../github/repo.ts";
 import type { Rest } from "../github/rest.ts";
 import type { Messages } from "../i18n/en.ts";
-import { messagesFor, resolveLanguage } from "../i18n/language.ts";
+import { messagesFor, resolveLanguage, type Language } from "../i18n/language.ts";
 import { errorText } from "../i18n/localized-error.ts";
-import { STATUS_CONTEXT } from "../report/commit-status.ts";
+import { STATUS_CONTEXT, type CommitStatusPayload } from "../report/commit-status.ts";
 
 /** Everything `runAction` needs from the outside, so the choices it makes are testable without a runner. */
 export interface ActionDeps {
@@ -17,7 +17,7 @@ export interface ActionDeps {
   /** Parsed JSON of the workflow event (`GITHUB_EVENT_PATH`). */
   readEvent: (path: string) => Promise<unknown>;
   log: (line: string) => void;
-  /** REST client with the Action's token; only used to read the config from the base branch. */
+  /** REST client with the Action's token: reads the config from the base branch and, when it is invalid, publishes the failure. */
   rest: Rest;
   writeFile: (path: string, text: string) => Promise<void>;
 }
@@ -43,34 +43,62 @@ interface ContentsResponse {
   content?: string;
 }
 
-/**
- * The `.apontiq.json` at the PR's base commit, read through the API: the Action has no checkout, and
- * a checkout would hand the PR author control of the gate. `text` is null when the base has no such file.
- */
-async function readBaseConfig(
-  rest: Rest,
-  repo: string,
-  pullRequest: string,
-  event: PullRequestEvent,
-  t: Messages["action"],
-): Promise<{ text: string | null; sha: string }> {
+interface PullResponse {
+  state?: string;
+  merged?: boolean;
+  html_url?: string;
+  head?: { sha?: string };
+  base?: { sha?: string };
+}
+
+/** The PR's base commit: the event's when it is of this PR, else the API's. */
+async function resolveBaseSha(rest: Rest, repo: string, pullRequest: string, event: PullRequestEvent, t: Messages["action"]): Promise<string> {
   const eventSha = event.pull_request?.base?.sha;
   const eventNumber = String(event.pull_request?.number ?? "");
-  let sha = typeof eventSha === "string" && eventSha && eventNumber === pullRequest ? eventSha : "";
-  if (!sha) {
-    const pull = await rest<{ base?: { sha?: string } }>("GET", `/repos/${repo}/pulls/${pullRequest}`);
-    sha = pull.base?.sha ?? "";
-    if (!sha) throw new Error(t.noBaseSha(pullRequest));
-  }
+  if (typeof eventSha === "string" && eventSha && eventNumber === pullRequest) return eventSha;
+  const pull = await rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
+  if (!pull.base?.sha) throw new Error(t.noBaseSha(pullRequest));
+  return pull.base.sha;
+}
+
+/**
+ * The `.apontiq.json` at the PR's base commit, read through the API: the Action has no checkout, and
+ * a checkout would hand the PR author control of the gate. Null when the base has no such file.
+ */
+async function readBaseConfig(rest: Rest, repo: string, sha: string): Promise<string | null> {
   try {
     const file = await rest<ContentsResponse | unknown[]>("GET", `/repos/${repo}/contents/${CONFIG_FILE}?ref=${encodeURIComponent(sha)}`);
     if (Array.isArray(file) || file.type !== "file" || file.encoding !== "base64" || typeof file.content !== "string") {
-      throw new Error(t.configUnreadable(CONFIG_FILE));
+      throw new ConfigError((messages) => messages.action.configUnreadable(CONFIG_FILE));
     }
-    return { text: Buffer.from(file.content, "base64").toString("utf8"), sha };
+    return Buffer.from(file.content, "base64").toString("utf8");
   } catch (error) {
-    if ((error as { status?: number }).status === 404) return { text: null, sha };
+    if ((error as { status?: number }).status === 404) return null;
     throw error;
+  }
+}
+
+/**
+ * Publishes `failure` when the base config is invalid: the job's own failure blocks no merge unless the
+ * team requires it, so an earlier `success` on the commit would still count (ADR-0018). Like
+ * `status --post`, it goes on the PR's current head, not the event's, and only while the PR is open.
+ * A re-run of an old event reads the config at that event's base commit (`baseSha`): when the PR has
+ * moved to another one, the error says nothing about it. Returns the line for the log.
+ */
+async function publishInvalidConfig(rest: Rest, repo: string, pullRequest: string, baseSha: string, language: Language): Promise<string> {
+  const { action, status } = messagesFor(language);
+  try {
+    const pull = await rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
+    if (pull.state !== "open") return status.nothingToProtect(Number(pullRequest), pull.merged ? "MERGED" : "CLOSED", STATUS_CONTEXT);
+    const currentBase = pull.base?.sha;
+    if (currentBase && currentBase !== baseSha) return action.baseMoved(pullRequest, currentBase.slice(0, 7), baseSha.slice(0, 7), STATUS_CONTEXT);
+    const sha = pull.head?.sha;
+    if (!sha) throw new Error(action.noHeadSha(pullRequest));
+    const payload: CommitStatusPayload = { state: "failure", description: status.commitStatus.invalidConfig };
+    await rest("POST", `/repos/${repo}/statuses/${sha}`, { ...payload, context: STATUS_CONTEXT, target_url: pull.html_url });
+    return status.posted(sha.slice(0, 7), `${STATUS_CONTEXT} · ${payload.state} · ${payload.description}`);
+  } catch (error) {
+    return `apontiq: ${action.invalidConfigNotPublished(STATUS_CONTEXT, errorText(error, language))}`;
   }
 }
 
@@ -90,7 +118,8 @@ function workflowCommandData(text: string): string {
  * The team config comes from the base branch through the API, never from the
  * PR's code, and is handed to `status` as a file (`--config-file`), so a
  * checkout in the workflow cannot swap it. No file on the base means the
- * defaults (an empty config); an unreadable or invalid one fails the run.
+ * defaults (an empty config). An invalid one publishes `failure` and fails the
+ * run; an API error while reading it fails the run and publishes nothing.
  *
  * The language comes from `APONTIQ_LANG`, which the `language` input sets
  * (English by default): the runner's locale is not the team's (ADR-0011).
@@ -120,9 +149,15 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
     return 1;
   }
 
+  // A deleted fork has no head repo; treat it as a fork too.
+  const headRepo = event.pull_request?.head?.repo;
+  const fromFork = event.pull_request !== undefined && headRepo?.full_name !== repo;
+
   const configPath = `${env.RUNNER_TEMP || tmpdir()}/apontiq-config.json`;
+  let sha = "";
   try {
-    const { text, sha } = await readBaseConfig(deps.rest, repo, pullRequest, event, t);
+    sha = await resolveBaseSha(deps.rest, repo, pullRequest, event, t);
+    const text = await readBaseConfig(deps.rest, repo, sha);
     if (text === null) {
       deps.log(t.configDefaults(CONFIG_FILE, sha.slice(0, 7)));
       await deps.writeFile(configPath, "{}");
@@ -137,12 +172,10 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
     }
   } catch (error) {
     deps.log(`apontiq: ${t.configFailed(errorText(error, language))}`);
+    if (error instanceof ConfigError && !fromFork) deps.log(await publishInvalidConfig(deps.rest, repo, pullRequest, sha, language));
     return 1;
   }
 
-  // A deleted fork has no head repo; treat it as a fork too.
-  const headRepo = event.pull_request?.head?.repo;
-  const fromFork = event.pull_request !== undefined && headRepo?.full_name !== repo;
   // Claude Code puts the key ahead of the OAuth token, so the key wins here too.
   const hasApiKey = Boolean(env.ANTHROPIC_API_KEY?.trim());
   const hasToken = Boolean(env.CLAUDE_CODE_OAUTH_TOKEN?.trim());
