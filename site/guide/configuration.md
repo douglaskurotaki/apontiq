@@ -6,7 +6,7 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
 {
   "classifier": { "provider": "claude", "model": "sonnet" },
   "graveThemes": ["n-mais-1"],
-  "check": { "mode": "aviso" },
+  "check": { "mode": "aviso", "silentGraveResolve": "passa", "graveResolvers": [] },
   "preflight": { "window": "90d", "minLift": 2, "minSupport": 3 },
   "run": { "agent": "claude" }
 }
@@ -19,6 +19,8 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
 | `classifier.auth` | `subscription` | `subscription` (the Claude Code or Codex login) or `api-key`: the classifier uses the API key or cloud account in the environment, billed to it (see [Data and privacy](/guide/privacy#api-key-mode)) |
 | `graveThemes` | `[]` | Themes this team also treats as severe, on top of the taxonomy's |
 | `check.mode` | `aviso` | `aviso` (warning) or `bloqueio` (blocking), for the closure check |
+| `check.silentGraveResolve` | `passa` | `passa` or `pendente`: whether a severe finding marked resolved with no record and the line unchanged still counts as pending in the closure check (see [Severe finding resolved without a record](/commands/status#silent-grave-resolve)) |
+| `check.graveResolvers` | `[]` | GitHub logins whose click on "Resolve" still decides a severe finding under `pendente` |
 | `preflight.window` | `90d` | History window for `preflight` and `rules` (the `--window` flag takes precedence) |
 | `preflight.minLift` | `2` | Minimum lift for a theme to enter the predicted review and the path rules of `rules` |
 | `preflight.minSupport` | `3` | Minimum number of threads of the theme in the path |

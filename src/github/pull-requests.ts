@@ -29,6 +29,7 @@ const COMMIT_QUERY_OPTIONS: QueryOptions = { tolerate: isMissingCommitAuthor };
 
 const THREAD_FIELDS = `
   id isResolved isOutdated path line originalLine
+  resolvedBy { login }
   comments(first: 20) {
     pageInfo { hasNextPage endCursor }
     nodes { ${COMMENT_FIELDS} }
@@ -182,6 +183,7 @@ interface ThreadNode {
   id: string;
   isResolved: boolean;
   isOutdated: boolean;
+  resolvedBy: { login: string } | null;
   path: string;
   line: number | null;
   originalLine: number | null;
@@ -276,6 +278,7 @@ export function toPullRequest(node: PullRequestNode): PullRequest {
       originalLine: thread.originalLine,
       isResolved: thread.isResolved,
       isOutdated: thread.isOutdated,
+      resolvedBy: thread.resolvedBy?.login ?? null,
       comments: thread.comments.nodes.map(toComment),
     }));
   return {

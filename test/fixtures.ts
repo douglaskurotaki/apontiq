@@ -72,6 +72,7 @@ export function threadNode(id: string, bodies: Array<[string, string, string?]>)
     id,
     isResolved: false,
     isOutdated: false,
+    resolvedBy: null as { login: string } | null,
     path: "app/models/user.rb",
     line: 3 as number | null,
     originalLine: 3 as number | null,

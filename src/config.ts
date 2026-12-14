@@ -8,6 +8,10 @@ import { LocalizedError, type LocalizedText } from "./i18n/localized-error.ts";
 
 export type CheckMode = "aviso" | "bloqueio";
 
+/** What a severe finding marked resolved with no record and the line unchanged does to the closure status (ADR-0017). */
+export type SilentGraveResolve = "passa" | "pendente";
+const SILENT_GRAVE_RESOLVE: readonly SilentGraveResolve[] = ["passa", "pendente"];
+
 export interface ApontiqConfig {
   /**
    * model unset means the provider default (sonnet for claude, codex's own default);
@@ -16,7 +20,8 @@ export interface ApontiqConfig {
   classifier: { provider: ClassifierProvider; model?: string; auth?: ClassifierAuth };
   /** Seed themes treated as grave on top of the taxonomy's own grave list. */
   graveThemes: string[];
-  check: { mode: CheckMode };
+  /** `graveResolvers`: logins whose click on "Resolve" still decides a severe finding under `pendente`. */
+  check: { mode: CheckMode; silentGraveResolve: SilentGraveResolve; graveResolvers: string[] };
   /** History window and cut for the themes `apontiq preflight` predicts. */
   preflight: { window: string; minLift: number; minSupport: number };
   /** Agent of a bare `--run` in `preflight` and `resolve`. */
@@ -28,7 +33,7 @@ export const CONFIG_FILE = ".apontiq.json";
 export const DEFAULT_CONFIG: ApontiqConfig = {
   classifier: { provider: "claude" },
   graveThemes: [],
-  check: { mode: "aviso" },
+  check: { mode: "aviso", silentGraveResolve: "passa", graveResolvers: [] },
   preflight: { window: "90d", minLift: 2, minSupport: 3 },
   run: { agent: "claude" },
 };
@@ -91,10 +96,24 @@ export function parseConfig(raw: unknown): ApontiqConfig {
   }
 
   if (raw.check !== undefined) {
-    if (!isRecord(raw.check)) errors.push((messages) => messages.config.mustBeObject("check"));
-    else if (raw.check.mode !== undefined) {
-      if (raw.check.mode !== "aviso" && raw.check.mode !== "bloqueio") errors.push((messages) => messages.config.mustBeOneOf("check.mode", ["aviso", "bloqueio"]));
-      else config.check.mode = raw.check.mode;
+    const check = raw.check;
+    if (!isRecord(check)) errors.push((messages) => messages.config.mustBeObject("check"));
+    else {
+      if (check.mode !== undefined) {
+        if (check.mode !== "aviso" && check.mode !== "bloqueio") errors.push((messages) => messages.config.mustBeOneOf("check.mode", ["aviso", "bloqueio"]));
+        else config.check.mode = check.mode;
+      }
+      if (check.silentGraveResolve !== undefined) {
+        const value = SILENT_GRAVE_RESOLVE.find((option) => option === check.silentGraveResolve);
+        if (value === undefined) errors.push((messages) => messages.config.mustBeOneOf("check.silentGraveResolve", SILENT_GRAVE_RESOLVE));
+        else config.check.silentGraveResolve = value;
+      }
+      if (check.graveResolvers !== undefined) {
+        const logins = check.graveResolvers;
+        if (!Array.isArray(logins) || !logins.every((login) => typeof login === "string" && login.trim() !== "")) {
+          errors.push((messages) => messages.config.mustBeLoginList("check.graveResolvers"));
+        } else config.check.graveResolvers = logins.map((login: string) => login.trim());
+      }
     }
   }
 
