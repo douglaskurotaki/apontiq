@@ -3,6 +3,7 @@ import type { ModelCli } from "../child-env.ts";
 import type { ClassifierAuth } from "../classify/factory.ts";
 import { severityMarker, type BotSeverity, type SeverityLevel } from "../domain/bot-severity.ts";
 import type { FindingState } from "../domain/finding.ts";
+import type { BotConfigChangeKind } from "../domain/bot-config.ts";
 import type { Closure, PullRequestState, ReviewerKind } from "../domain/types.ts";
 import type { PathRuleState } from "../report/path-rules.ts";
 import type { RunModeCommand } from "../report/run-mode.ts";
@@ -384,7 +385,10 @@ author are listened to), bot noise by path, where only people point it
 out, themes and predicted review by path. Inside a
 local clone of the repository, the team rules section reads the git history
 of CLAUDE.md, AGENTS.md, the skills and \`.claude/rules/\` and shows, for
-each rule, the theme's share before and after the rule came in.
+each rule, the theme's share before and after the rule came in, and the
+bot configuration section does the same for the review instructions of
+CodeRabbit (\`.coderabbit/instructions/\`) and Copilot
+(\`.github/instructions/\`), with the bot's findings before and after.
 
 The PRs read stay in the cache, page by page. The next scan fetches only the
 PRs merged or updated after the previous one, and the older ones still
@@ -872,6 +876,24 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
       heading: "Predicted review by path",
       none: "No path with enough volume: it takes at least 10 threads on the path and 3 of the same theme.",
       intro: "Themes that show up at least 2× more on a path than in the whole repository.",
+    },
+    botConfig: {
+      heading: "Bot configuration changes",
+      noLocalClone: (repo: string) =>
+        `The changes come from the git history of \`.coderabbit/instructions/\` and \`.github/instructions/\`: run the scan inside a local clone of ${repo}.`,
+      historyUnreadable: (root: string, error: string) => `Could not read the git history of the bot configuration in ${root}: ${error}`,
+      none: "No change in the window to CodeRabbit's review instructions (`.coderabbit/instructions/`) or Copilot's (`.github/instructions/`).",
+      method: (windowDays: number, minFindings: number) =>
+        "For each change to CodeRabbit's review instructions (`.coderabbit/instructions/`) or Copilot's (`.github/instructions/`), the bot's findings in the files the instruction's globs cover, " +
+        `in the ${windowDays} days before and after it, and the share the team discarded: the code did not change, as **Changed the code** counts it in the scorecard. ` +
+        `Both windows have the same length and stay within the scan period. The effect shows with at least ${minFindings} findings before; there is no minimum after, because a bot that stopped pointing out there is exactly the sign that the change worked. ` +
+        "The difference does not prove that the change caused it.",
+      change: { criado: "created", alterado: "changed", apagado: "removed" } satisfies Record<BotConfigChangeKind, string>,
+      entry: (file: string, change: string, on: string, sha: string, bot: string, globs: string) => `\`${file}\` ${change} on ${on} (${sha}), for \`${bot}\` under ${globs}: `,
+      effect: (before: number, beforeShare: string, after: number, afterShare: string, windowDays: number) =>
+        `${plural(before, "finding", "findings")} before, ${beforeShare} discarded; ${after === 0 ? "none after" : `${after} after, ${afterShare} discarded`}, over ${windowDays} days before and after.`,
+      notEnoughData: (findings: number, min: number) => `not enough findings before to measure (${findings}, at least ${min}).`,
+      more: (count: number) => `and ${count} more (see \`--json\`).`,
     },
     teamRules: {
       heading: "Team rules",

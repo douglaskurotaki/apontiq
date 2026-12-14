@@ -12,7 +12,7 @@ function closurePercentages(counts: ClosureCounts) {
 
 /** Keep exact counts and shares; add the numeric equivalents of Markdown percentages. */
 export function renderScanJson(report: ScanReport): string {
-  const { graveIgnored, preflight, teamRules } = report;
+  const { graveIgnored, preflight, teamRules, botConfig } = report;
   return `${JSON.stringify({
     ...report,
     closurePercentages: closurePercentages(report.closure),
@@ -66,6 +66,20 @@ export function renderScanJson(report: ScanReport): string {
             ...rule.effect,
             before: { ...before, percent: roundedPercent(before.themeThreads, before.threads) },
             after: { ...after, percent: roundedPercent(after.themeThreads, after.threads) },
+          },
+        };
+      }),
+    } }),
+    ...(botConfig?.available && { botConfig: {
+      ...botConfig,
+      changes: botConfig.changes.map((change) => {
+        const { before, after } = change.effect;
+        return {
+          ...change,
+          effect: {
+            ...change.effect,
+            before: { ...before, percent: roundedPercent(before.discarded, before.findings) },
+            after: { ...after, percent: roundedPercent(after.discarded, after.findings) },
           },
         };
       }),

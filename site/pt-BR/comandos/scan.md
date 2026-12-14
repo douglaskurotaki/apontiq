@@ -35,7 +35,7 @@ Estado de cada achado no merge. **Ignorado**: nenhuma resposta com decisão, thr
 …
 ```
 
-Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o ruído dos bots por caminho, onde só as pessoas apontam, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
+Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o ruído dos bots por caminho, onde só as pessoas apontam, os temas, o review previsto por caminho, as Regras do time, as mudanças na configuração dos bots e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
 
 ## Opções
 
@@ -302,6 +302,30 @@ Regras adicionadas ao CLAUDE.md, ao AGENTS.md, às skills e a `.claude/rules/`, 
 - **Regras com `paths`.** Uma regra de um arquivo de `.claude/rules/` com `paths` só é carregada para os arquivos que casam com ele. Por isso, o efeito dela conta só as threads classificadas cujo arquivo casa com algum dos globs, nas duas janelas. Os globs seguem a sintaxe do Claude Code: `**` atravessa pastas, `*` e `?` ficam dentro de uma, e `{a,b}` escolhe uma das opções. Assim, uma regra de uma pasta é medida naquela pasta, sem se diluir no repositório inteiro. O markdown mostra os globs ao lado da regra. Numa pasta com pouco review, a regra pode não chegar às 20 threads por janela e fica só no `--json`.
 
 Quando nenhuma regra tem threads suficientes, a seção diz isso: "_Nenhuma regra com dados suficientes: cada janela precisa de pelo menos 20 threads classificadas._". Quando um commit apaga um arquivo de regras inteiro (detectado no histórico, não por heurística), as remoções dele aparecem agrupadas numa linha "AGENTS.md removido em 30/09/2026: 5 regras", em vez de só engrossar a contagem de removidas. No `--json`, o campo `teamRules` traz `deletedFiles` (`file`, `removedAt`, `rules`), `unclassifiedInWindow` e todas as regras, com `file`, `sha`, `addedAt`, `removedAt`, `fileDeleted`, `paths` (os globs do front matter, vazio quando a regra não tem), `theme`, `newLabel` e `effect` (`windowDays`, `before` e `after` com `threads`, `themeThreads` e `share`).
+
+## Mudanças na configuração dos bots {#configuracao-dos-bots}
+
+A seção de [ruído dos bots](#ruido-dos-bots) sugere uma instrução para um bot que o time quase sempre descarta num caminho. Esta seção fecha o ciclo: depois que o time faz o commit de uma instrução de review, o bot parou de apontar ali o que o time descarta? Ela vem depois das Regras do time e, como elas, pede que o scan rode dentro de um clone local do repositório analisado.
+
+```
+## Mudanças na configuração dos bots
+
+…
+
+- `.coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md` criado em 01/10/2026 (1a2b3c4), para o `coderabbitai[bot]` em `app/models/**`: 24 achados antes, 92% descartados; 6 depois, 50% descartados, em 60 dias antes e depois.
+- `.github/instructions/review.instructions.md` alterado em 01/11/2026 (5d6e7f8), para o `copilot-pull-request-reviewer[bot]` em `lib/**`, `spec/**`: poucos achados antes para medir (3, mínimo 5).
+```
+
+- **Quais arquivos.** Os dois formatos que a seção de ruído dos bots sugere, lidos do histórico git, sem rede e sem modelo:
+  - os `.coderabbit/instructions/**/*.md` do CodeRabbit, com os globs do `paths` no front matter;
+  - os `.github/instructions/**/*.instructions.md` do review do Copilot, com os globs do `applyTo`. Um arquivo com `excludeAgent: "code-review"` fica de fora, porque o review do Copilot não o lê.
+
+  Um arquivo sem globs também fica de fora. A configuração no `.coderabbit.yaml` (`reviews.path_instructions`) e nos painéis dos fornecedores fica fora desta primeira versão.
+- **Quais mudanças.** Cada commit da janela do scan que cria uma instrução (`criado`), a edita (`alterado`) ou a apaga ou faz deixar de valer (`apagado`). Na criação, o efeito conta os arquivos dos globs novos; na remoção, os dos antigos; na mudança, os dos dois.
+- **Efeito.** Os achados do bot nos arquivos que os globs cobrem, nos 60 dias antes e nos 60 dias depois do commit, e a parcela que o time descartou: o código não mudou, como o *Mudou o código* do Placar conta. As duas janelas encolhem juntas para caber no período do scan, como nas Regras do time. O efeito aparece com **pelo menos 5 achados na janela de antes**, o corte do ruído dos bots. Depois não há mínimo: um bot que parou de apontar ali é justamente o sinal de que a mudança funcionou.
+- **Não é prova.** A diferença não prova que a mudança a causou: o código dos globs também pode ter mudado.
+
+Fora de um clone, a seção diz como lê-la, como nas Regras do time. No `--json`, o `botConfig` traz `windowDays`, `minFindings` e `changes`: `file`, `bot`, `sha`, `at`, `change` (`criado`, `alterado` ou `apagado`), `globs` e `effect` (`windowDays`, `enoughData`, e `before` e `after`, cada um com `findings`, `discarded` e `percent`, a parcela descartada).
 
 ## Medição do preflight
 

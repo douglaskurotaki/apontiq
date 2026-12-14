@@ -356,7 +356,9 @@ por caminho, onde só as pessoas apontam, temas e review
 previsto por caminho. Dentro de um clone local do repositório, a seção
 Regras do time lê o histórico git do CLAUDE.md, do AGENTS.md, das skills
 e de \`.claude/rules/\` e mostra, por regra, a fatia do tema antes e depois
-de ela entrar.
+de ela entrar, e a seção da configuração dos bots faz o mesmo com as
+instruções de review do CodeRabbit (\`.coderabbit/instructions/\`) e do
+Copilot (\`.github/instructions/\`), com os achados do bot antes e depois.
 
 Os PRs lidos ficam no cache, página a página. O scan seguinte busca só os
 PRs mergeados ou atualizados depois do anterior, e os mais antigos que
@@ -818,6 +820,24 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
       heading: "Review previsto por caminho",
       none: "Nenhum caminho com volume suficiente: precisa de pelo menos 10 threads no caminho e 3 do mesmo tema.",
       intro: "Temas que aparecem pelo menos 2× mais num caminho do que no repositório todo.",
+    },
+    botConfig: {
+      heading: "Mudanças na configuração dos bots",
+      noLocalClone: (repo) =>
+        `As mudanças vêm do histórico git de \`.coderabbit/instructions/\` e \`.github/instructions/\`: rode o scan dentro de um clone local de ${repo}.`,
+      historyUnreadable: (root, error) => `Não consegui ler o histórico git da configuração dos bots em ${root}: ${error}`,
+      none: "Nenhuma mudança na janela nas instruções de review do CodeRabbit (`.coderabbit/instructions/`) ou do Copilot (`.github/instructions/`).",
+      method: (windowDays, minFindings) =>
+        "Para cada mudança nas instruções de review do CodeRabbit (`.coderabbit/instructions/`) ou do Copilot (`.github/instructions/`), os achados do bot nos arquivos que os globs da instrução cobrem, " +
+        `nos ${windowDays} dias antes e depois dela, e a parcela que o time descartou: o código não mudou, como o **Mudou o código** do Placar conta. ` +
+        `As duas janelas têm o mesmo tamanho e ficam dentro do período do scan. O efeito aparece com pelo menos ${minFindings} achados antes; depois não há mínimo, porque um bot que parou de apontar ali é justamente o sinal de que a mudança funcionou. ` +
+        "A diferença não prova que a mudança a causou.",
+      change: { criado: "criado", alterado: "alterado", apagado: "apagado" },
+      entry: (file, change, on, sha, bot, globs) => `\`${file}\` ${change} em ${on} (${sha}), para o \`${bot}\` em ${globs}: `,
+      effect: (before, beforeShare, after, afterShare, windowDays) =>
+        `${plural(before, "achado", "achados")} antes, ${beforeShare} descartados; ${after === 0 ? "nenhum depois" : `${after} depois, ${afterShare} descartados`}, em ${windowDays} dias antes e depois.`,
+      notEnoughData: (findings, min) => `poucos achados antes para medir (${findings}, mínimo ${min}).`,
+      more: (count) => `e mais ${count} (veja o \`--json\`).`,
     },
     teamRules: {
       heading: "Regras do time",

@@ -150,20 +150,22 @@ const MIN_PROSE_WORDS = 6;
 const MIN_PROSE_CHARS = 40;
 
 /** A line of the file after the commit; `added` when the commit introduced it. */
-interface NewLine {
+export interface NewLine {
   text: string;
   added: boolean;
 }
 
-interface FileDiff {
+export interface FileDiff {
   file: string;
   lines: NewLine[];
   removed: string[];
+  /** The commit created the file. */
+  created: boolean;
   /** The commit deleted the whole file. */
   deleted: boolean;
 }
 
-interface CommitDiff {
+export interface CommitDiff {
   sha: string;
   date: string;
   files: FileDiff[];
@@ -289,16 +291,16 @@ function splitGlobs(text: string): string[] {
 }
 
 /**
- * The `paths` globs of the front matter: a YAML list (`- "app/**"`), a flow
- * list (`["app/**", "lib/**"]`) or a single value.
+ * The values of a front matter key: a YAML list (`- "app/**"`), a flow list
+ * (`["app/**", "lib/**"]`) or a single value, split on commas outside quotes and braces.
  */
-function frontMatterPaths(lines: readonly NewLine[]): string[] {
+export function frontMatterList(lines: readonly NewLine[], key: string): string[] {
   const end = afterFrontMatter(lines);
   if (end === 0) return [];
   const block = lines.slice(1, end - 1).map((line) => line.text);
-  const start = block.findIndex((line) => line.startsWith("paths:"));
+  const start = block.findIndex((line) => line.startsWith(`${key}:`));
   if (start === -1) return [];
-  const inline = withoutComment(block[start]!.slice("paths:".length)).trim();
+  const inline = withoutComment(block[start]!.slice(key.length + 1)).trim();
   if (inline !== "") return splitGlobs(inline.replace(/^\[|\]$/g, ""));
   const items: string[] = [];
   for (const line of block.slice(start + 1).map(withoutComment)) {
@@ -353,7 +355,13 @@ function unitsOf(lines: readonly NewLine[]): Unit[] {
   return found;
 }
 
-function parseLog(log: string): CommitDiff[] {
+/** The globs of the `paths` key of a `.claude/rules/` file's front matter. */
+function frontMatterPaths(lines: readonly NewLine[]): string[] {
+  return frontMatterList(lines, "paths");
+}
+
+/** Commits of `git log -p` output made with the arguments of `RULE_LOG_ARGS`, each with the whole files it touched. */
+export function parseLog(log: string): CommitDiff[] {
   const commits: CommitDiff[] = [];
   let commit: CommitDiff | null = null;
   let file: FileDiff | null = null;
@@ -369,7 +377,7 @@ function parseLog(log: string): CommitDiff[] {
     }
     const diff = DIFF.exec(line);
     if (diff && commit) {
-      file = { file: diff[1]!, lines: [], removed: [], deleted: false };
+      file = { file: diff[1]!, lines: [], removed: [], created: false, deleted: false };
       commit.files.push(file);
       inHeader = true;
       continue;
@@ -383,6 +391,7 @@ function parseLog(log: string): CommitDiff[] {
     }
     if (inHeader) {
       if (line.startsWith("deleted file mode")) file.deleted = true;
+      if (line.startsWith("new file mode")) file.created = true;
       continue;
     }
     if (line.startsWith("+")) file.lines.push({ text: line.slice(1), added: true });
