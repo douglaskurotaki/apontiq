@@ -169,7 +169,7 @@ Outras 15 contas de bot abriram 2.740 threads em menos de 3 repositórios. Elas 
 
 Os números acima mostram como cada thread terminou, não o que isso custou. Por isso pegamos as threads que terminaram com a linha intacta, ignoradas ou resolvidas sem mudança, e seguimos a linha delas no histórico do git depois do merge, nos mesmos 24 repositórios ([#185](https://github.com/douglaskurotaki/apontiq/issues/185)).
 
-**Resposta curta:** poucos voltam, e voltam rápido. De 7.184 threads, cerca de 2,3% voltaram como um commit posterior que corrige o problema apontado no comentário, metade delas em até 4 dias depois do merge.
+**Resposta curta:** poucos voltam, e voltam rápido. De 7.184 threads, cerca de 2,3% voltaram como um commit posterior que corrige o problema apontado no comentário. Na amostra que o juiz confirmou (99 pares), metade voltou em até 4 dias depois do merge.
 
 Ao contrário do resto do estudo, esta parte usa um modelo, como juiz no passo 4.
 
