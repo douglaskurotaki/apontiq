@@ -1,6 +1,6 @@
 # Estudo aberto: o que acontece com os achados de review em repositórios públicos
 
-O Apontiq rodou o próprio `scan`, sem classificador, em 24 repositórios públicos ativos que recebem review de bots, e contou o que tinha acontecido com cada thread de review dos PRs mergeados quando o `scan` rodou. Esta página traz o método, a lista dos repositórios, os números agregados e como reproduzi-los. O que pode e o que não pode ser publicado está no [ADR-0012](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0012-estudo-aberto.md).
+O Apontiq rodou o próprio `scan`, sem classificador, em 24 repositórios públicos ativos que recebem review de bots, e contou o que tinha acontecido com cada thread de review dos PRs mergeados quando o `scan` rodou. Esta página traz o método, a lista dos repositórios, os números agregados e como reproduzi-los. A [última parte](#depois-do-merge) segue os achados ignorados no histórico do git depois do merge. O que pode e o que não pode ser publicado está no [ADR-0012](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0012-estudo-aberto.md).
 
 ## O que medimos
 
@@ -164,6 +164,60 @@ Outras 15 contas de bot abriram 2.740 threads em menos de 3 repositórios. Elas 
 - **Código aberto público não é time de empresa.** Mantenedores, contribuidores de fora e hábitos de review mudam, e cada repositório configura os bots do seu jeito (caminhos, limiares, plano). A linha de um bot mistura essas configurações.
 - **Repositório grande pesa mais.** As fatias somadas são dominadas pelos repositórios com mais threads. A mediana entre os repositórios aparece ao lado.
 - **A linha de um bot fala do time tanto quanto do bot.** Ela descreve o que esses repositórios fizeram com os achados do bot, não a qualidade do bot.
+
+## Depois do merge: o achado ignorado volta? {#depois-do-merge}
+
+Os números acima mostram como cada thread terminou, não o que isso custou. Por isso pegamos as threads que terminaram com a linha intacta, ignoradas ou resolvidas sem mudança, e seguimos a linha delas no histórico do git depois do merge, nos mesmos 24 repositórios ([#185](https://github.com/douglaskurotaki/apontiq/issues/185)).
+
+**Resposta curta:** poucos voltam, e voltam rápido. De 7.184 threads, cerca de 2,3% voltaram como um commit posterior que corrige o problema apontado no comentário. Na amostra que o juiz confirmou (99 pares), metade voltou em até 4 dias depois do merge.
+
+Ao contrário do resto do estudo, esta parte usa um modelo, como juiz no passo 4.
+
+### Como foi medido
+
+1. **Threads.** 7.832 threads foram ignoradas ou resolvidas sem mudança, e deu para seguir 7.184 (92%). As outras estavam em PRs mergeados numa branch de feature ou empilhada (577) ou em PRs cujo commit de merge não foi encontrado (71).
+2. **Linha.** O histórico veio de `git clone`. Cada commit depois do merge desloca a linha junto com o diff, e um commit toca a linha quando muda algo a até 3 linhas dela.
+3. **Commit de correção.** Um commit cujo título diz que é uma correção (`fix`, `bug`, `crash`, `regression` e palavras parecidas). Atualização de dependência e commit de automação ficam de fora.
+4. **Juiz.** Em 786 threads, um commit de correção tocou a linha. Um modelo (`claude -p` com o Sonnet, isolado como o [classificador](/pt-BR/guia/privacidade)) leu o comentário e o diff do primeiro desses commits e disse se ele corrige o mesmo problema. Foram 480 pares julgados: todos os de colegas e de autores de PR, e uma amostra sorteada dos de bots (417 de 723). Os totais são estimados a partir dessa amostra.
+5. **Comparação.** Para cada thread, quando o PR tinha, duas linhas adicionadas sorteadas, longe de qualquer thread: uma em qualquer ponto do mesmo PR e uma no mesmo arquivo desse PR.
+
+### O que voltou
+
+| Threads | Seguidas | Uma correção tocou a linha | Voltou como correção do mesmo problema |
+|---|---|---|---|
+| Todas | 7.184 | 10,9% | 2,3% (1,9% a 2,7%) |
+| Ignorado | 3.307 | 12,1% | 3,4% (2,8% a 4,1%) |
+| Resolvido, sem mudança | 3.877 | 10,0% | 1,2% (0,8% a 1,7%) |
+| Abertas por bots | 6.257 | 11,6% | 2,4% (2,0% a 2,9%) |
+| Abertas por colegas | 839 | 7,0% | 1,3% (0,8% a 2,1%) |
+| *Para comparar: corrigido, ou resolvido com a linha alterada* | 8.019 | 8,8% | 0,4% (0,2% a 1,2%) |
+
+A última coluna é uma estimativa. O intervalo de 95% cobre só o sorteio dos pares julgados. Os autores dos PRs abriram as outras 88 threads, poucas demais para uma linha.
+
+**Tempo até voltar.** Dos 99 pares julgados como o mesmo problema, 38 voltaram em menos de um dia, 62 em até uma semana e 20 depois de mais de 30 dias. Nenhum foi revert.
+
+**Contra linhas que ninguém apontou.** A parcela de linhas que um commit de correção tocou depois do merge:
+
+| Linha | Todas as threads | Bots | Colegas |
+|---|---|---|---|
+| Apontada e deixada intacta no PR | 10,9% | 11,6% | 7,0% |
+| Outra linha adicionada no mesmo arquivo | 8,9% | 9,1% | 7,6% |
+| Uma linha qualquer adicionada no mesmo PR | 6,8% | 7,1% | 4,9% |
+
+Uma correção toca uma linha apontada e deixada intacta 1,6 vez o que toca uma linha qualquer adicionada no mesmo PR (1,43 a 1,80), mas só 1,2 vez o que toca outra linha do mesmo arquivo (1,12 a 1,35). Cerca de metade da diferença vem de os revisores apontarem arquivos que já recebem muitas correções.
+
+Nas threads abertas por bots, as razões são quase as mesmas: 1,6 (1,44 a 1,84) e 1,3 (1,15 a 1,39). Nas abertas por colegas, são poucas para concluir: 1,4 (0,94 a 2,15) e 0,9 (0,70 a 1,25), e os dois intervalos incluem o 1, que é diferença nenhuma.
+
+### Limites desta parte
+
+- **Acompanhamento curto.** Metade das threads foi seguida por menos de 38 dias, e só 14 pelos 90 dias completos. Isso tende a deixar as parcelas baixas demais, mas elas não são um piso garantido: um veredito errado do juiz pode empurrá-las para cima.
+- **Busca estreita.** Só o mesmo arquivo, a até 3 linhas, e só o primeiro commit de correção. Uma correção feita em outro ponto, ou com um título que não diz isso, se perde.
+- **O juiz é um modelo, e nenhuma pessoa o conferiu.** Outro agente de IA releu 15 vereditos de "mesmo problema", sorteados, e concordou com os 15. Fora dessa amostra, ele achou um veredito errado.
+- **Voltar não é bug em produção.** 38 dos 99 voltaram em menos de um dia, e 17 têm um título que se diz acompanhamento do review: um time que escolheu corrigir depois, não uma falha que um usuário viu. O estudo não mede impacto.
+- **Linha apontada por revisor não é linha qualquer.** Ela tende a estar em código mais complexo. A comparação com o mesmo arquivo responde a isso só em parte.
+- **Sem números por bot.** A maioria dos bots teve menos de 25 pares julgados, pouco para uma linha própria.
+
+Os scripts desta parte não estão no repositório. Os passos acima descrevem o que eles fazem.
 
 ## Como reproduzir
 

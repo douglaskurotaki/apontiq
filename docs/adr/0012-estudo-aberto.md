@@ -6,6 +6,7 @@ O dono decidiu em 2026-12-10.
 
 Podem entrar no repositório e no site:
 - números agregados de vários repositórios públicos, calculados com o `apontiq scan`;
+- os do acompanhamento depois do merge (#185), nos mesmos limites. Eles juntam ao `scan` o histórico do `git clone` e um modelo como juiz, e a página diz que usou um modelo;
 - a lista dos repositórios analisados, no método, para quem quiser reproduzir;
 - logins de bots, porque são produtos, não pessoas.
 

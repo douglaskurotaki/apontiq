@@ -1,6 +1,6 @@
 # Open study: what happens to review findings in public repositories
 
-Apontiq ran its own `scan`, without the classifier, on 24 active public repositories that get review from bots, and counted what had happened to each review thread of the merged PRs when the scan ran. This page has the method, the list of repositories, the aggregate numbers and how to reproduce them. What can be published, and what cannot, is in [ADR-0012](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0012-estudo-aberto.md).
+Apontiq ran its own `scan`, without the classifier, on 24 active public repositories that get review from bots, and counted what had happened to each review thread of the merged PRs when the scan ran. This page has the method, the list of repositories, the aggregate numbers and how to reproduce them. The [last part](#after-the-merge) follows the ignored findings into the git history after the merge. What can be published, and what cannot, is in [ADR-0012](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0012-estudo-aberto.md).
 
 ## What we measured
 
@@ -164,6 +164,60 @@ Another 15 bot accounts opened 2,740 threads in fewer than 3 repositories. They 
 - **Public open source is not a company team.** Maintainers, outside contributors and review habits differ, and each repository configures its bots in its own way (paths, thresholds, plan). A bot's row mixes those setups.
 - **Big repositories weigh more.** The pooled shares are dominated by the repositories with the most threads. The median across repositories is shown next to them.
 - **A bot's row is about the team as much as the bot.** It describes what these repositories did with the bot's findings, not how good the bot is.
+
+## After the merge: do ignored findings come back? {#after-the-merge}
+
+The numbers above show how each thread ended, not what it cost. So we took the threads that ended with the line untouched, ignored or resolved without a change, and followed their lines through the git history after the merge, in the same 24 repositories ([#185](https://github.com/douglaskurotaki/apontiq/issues/185)).
+
+**Short answer:** few come back, and they come back fast. Of 7,184 threads, about 2.3% came back as a later commit that fixes the problem the comment pointed at. In the sample the judge confirmed (99 pairs), half came back within 4 days of the merge.
+
+Unlike the rest of the study, this part uses a model, as the judge in step 4.
+
+### How it was measured
+
+1. **Threads.** 7,832 threads were ignored or resolved without a change, and 7,184 (92%) could be followed. The others were in PRs merged into a feature or stacked branch (577) or in PRs whose merge commit was not found (71).
+2. **Line.** The history came from `git clone`. Each commit after the merge moves the line along with the diff, and a commit touches the line when it changes something within 3 lines of it.
+3. **Fix commit.** A commit whose title says it is a fix (`fix`, `bug`, `crash`, `regression` and similar words). Dependency bumps and automated commits are out.
+4. **Judge.** For 786 threads, a fix commit touched the line. A model (`claude -p` with Sonnet, isolated like the [classifier](/guide/privacy)) read the comment and the diff of the first of those commits, and said whether it fixes the same problem. It judged 480 pairs: all the ones from peers and PR authors, and a random sample of the ones from bots (417 of 723). The totals are estimated from that sample.
+5. **Comparison.** For each thread, when the PR had one, two random added lines away from any thread: one anywhere in the same PR, and one in the same file of that PR.
+
+### What came back
+
+| Threads | Followed | A fix touched the line | Came back as a fix of the same problem |
+|---|---|---|---|
+| All | 7,184 | 10.9% | 2.3% (1.9% to 2.7%) |
+| Ignored | 3,307 | 12.1% | 3.4% (2.8% to 4.1%) |
+| Resolved, unchanged | 3,877 | 10.0% | 1.2% (0.8% to 1.7%) |
+| Opened by bots | 6,257 | 11.6% | 2.4% (2.0% to 2.9%) |
+| Opened by peers | 839 | 7.0% | 1.3% (0.8% to 2.1%) |
+| *For comparison: fixed, or resolved with the line changed* | 8,019 | 8.8% | 0.4% (0.2% to 1.2%) |
+
+The last column is an estimate. Its 95% interval covers only the sampling of the judged pairs. PR authors opened the other 88 threads, too few for a row.
+
+**Time to come back.** Of the 99 pairs judged to be the same problem, 38 came back in less than a day, 62 within a week and 20 after more than 30 days. None was a revert.
+
+**Against lines nobody pointed at.** The share of lines that a fix commit touched after the merge:
+
+| Line | All threads | Bots | Peers |
+|---|---|---|---|
+| Pointed at, and left untouched in the PR | 10.9% | 11.6% | 7.0% |
+| Another line added in the same file | 8.9% | 9.1% | 7.6% |
+| Any line added in the same PR | 6.8% | 7.1% | 4.9% |
+
+A fix touches a line that was pointed at and left untouched 1.6 times as often as any line added in the same PR (1.43 to 1.80), but only 1.2 times as often as another line of the same file (1.12 to 1.35). About half of the difference comes from reviewers pointing at files that already get many fixes.
+
+For the threads opened by bots, the ratios are about the same: 1.6 (1.44 to 1.84) and 1.3 (1.15 to 1.39). For the ones opened by peers, there are too few to tell: 1.4 (0.94 to 2.15) and 0.9 (0.70 to 1.25), and both intervals include 1, which is no difference.
+
+### Limits of this part
+
+- **Short follow-up.** Half of the threads were followed for less than 38 days, and only 14 for the full 90. This tends to make the shares too low, but they are not a guaranteed floor: a wrong verdict of the judge can push them up.
+- **Narrow search.** Only the same file, within 3 lines, and only the first fix commit. A fix made elsewhere, or under a title that does not say so, is missed.
+- **The judge is a model, and no person checked it.** A separate AI agent re-read 15 of its "same problem" verdicts, drawn at random, and agreed with all 15. Outside that sample, it found one wrong verdict.
+- **Coming back is not a bug in production.** 38 of the 99 came back in less than a day, and 17 have a title that says they follow up on the review: a team that chose to fix it later, not a failure a user saw. The study does not measure impact.
+- **A line a reviewer points at is not a random line.** It tends to be in more complex code. The comparison with the same file answers that only in part.
+- **No numbers per bot.** Most bots had fewer than 25 judged pairs, too few for a row of their own.
+
+The scripts of this part are not in the repository. The steps above describe what they do.
 
 ## How to reproduce
 
