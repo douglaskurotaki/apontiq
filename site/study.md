@@ -198,13 +198,15 @@ The last column is an estimate. Its 95% interval covers only the sampling of the
 
 **Against lines nobody pointed at.** The share of lines that a fix commit touched after the merge:
 
-| Line | A fix touched it |
-|---|---|
-| Pointed at, and left untouched in the PR | 10.9% |
-| Another line added in the same file | 8.9% |
-| Any line added in the same PR | 6.8% |
+| Line | All threads | Bots | Peers |
+|---|---|---|---|
+| Pointed at, and left untouched in the PR | 10.9% | 11.6% | 7.0% |
+| Another line added in the same file | 8.9% | 9.1% | 7.6% |
+| Any line added in the same PR | 6.8% | 7.1% | 4.9% |
 
 A fix touches a line that was pointed at and left untouched 1.6 times as often as any line added in the same PR (1.43 to 1.80), but only 1.2 times as often as another line of the same file (1.12 to 1.35). About half of the difference comes from reviewers pointing at files that already get many fixes.
+
+For the threads opened by bots, the ratios are about the same: 1.6 (1.44 to 1.84) and 1.3 (1.15 to 1.39). For the ones opened by peers, there are too few to tell: 1.4 (0.94 to 2.15) and 0.9 (0.70 to 1.25), and both intervals include 1, which is no difference.
 
 ### Limits of this part
 

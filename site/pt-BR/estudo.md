@@ -198,13 +198,15 @@ A última coluna é uma estimativa. O intervalo de 95% cobre só o sorteio dos p
 
 **Contra linhas que ninguém apontou.** A parcela de linhas que um commit de correção tocou depois do merge:
 
-| Linha | Uma correção tocou |
-|---|---|
-| Apontada e deixada intacta no PR | 10,9% |
-| Outra linha adicionada no mesmo arquivo | 8,9% |
-| Uma linha qualquer adicionada no mesmo PR | 6,8% |
+| Linha | Todas as threads | Bots | Colegas |
+|---|---|---|---|
+| Apontada e deixada intacta no PR | 10,9% | 11,6% | 7,0% |
+| Outra linha adicionada no mesmo arquivo | 8,9% | 9,1% | 7,6% |
+| Uma linha qualquer adicionada no mesmo PR | 6,8% | 7,1% | 4,9% |
 
 Uma correção toca uma linha apontada e deixada intacta 1,6 vez o que toca uma linha qualquer adicionada no mesmo PR (1,43 a 1,80), mas só 1,2 vez o que toca outra linha do mesmo arquivo (1,12 a 1,35). Cerca de metade da diferença vem de os revisores apontarem arquivos que já recebem muitas correções.
+
+Nas threads abertas por bots, as razões são quase as mesmas: 1,6 (1,44 a 1,84) e 1,3 (1,15 a 1,39). Nas abertas por colegas, são poucas para concluir: 1,4 (0,94 a 2,15) e 0,9 (0,70 a 1,25), e os dois intervalos incluem o 1, que é diferença nenhuma.
 
 ### Limites desta parte
 
