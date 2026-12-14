@@ -260,7 +260,7 @@ By path, how much of what peers catch no bot caught. It helps decide where a per
 ```
 
 - **Peer findings that changed the code:** peer findings in the path (cut to 3 directories, as in the predicted review) that changed the code, counted as `Changed the code` in the scorecard.
-- **Only people:** of those, the ones with no bot in the same duplicate group of the PR (same theme, same file, lines at most 10 apart, as in `status`). **Severe** counts the severe themes among them, `graveThemes` included.
+- **Only people:** of those, the ones with no bot in the same duplicate group of the PR (same theme, same file, lines at most 10 apart, as in `status`). Only threads with a theme are compared: a bot finding the classifier left without a theme does not count as coverage, so with threads still unclassified the column can count a finding a bot did point out. **Severe** counts the severe themes among them, `graveThemes` included.
 - **Repeated a bot:** peer findings, whatever their closure, that came after a bot's on the same spot.
 - **The cut:** at least 3 findings that only people pointed out, the most first, up to 10. The `outro` theme and files at the repository root are left out.
 - **Only peers, never by name.** The PR author commenting on their own PR does not count. Without the classifier, the section says it needs the themes. Without peers, it does not show.

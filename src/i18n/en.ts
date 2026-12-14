@@ -823,7 +823,7 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
       heading: "Where only people point it out",
       intro: (min: number) =>
         "By path, the peer findings that changed the code (as **Changed the code** counts it in the scorecard) and that no bot pointed out on the same spot of the PR, " +
-        `with at least ${min} of them. **Repeated a bot** counts the peer findings, whatever their closure, that came after a bot's on the same spot. ` +
+        `with at least ${min} of them. Only threads with a theme are compared: a bot finding the classifier left without one does not count as coverage. **Repeated a bot** counts the peer findings, whatever their closure, that came after a bot's on the same spot. ` +
         "Only peers count, not the PR author, and never by name.",
       none: (min: number) => `No path has at least ${min} peer findings that changed the code and that no bot pointed out.`,
       needsThemes: "Needs the themes: run `apontiq scan` without `--no-classify`.",

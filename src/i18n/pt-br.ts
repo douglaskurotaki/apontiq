@@ -771,7 +771,7 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
       heading: "Onde só as pessoas apontam",
       intro: (min) =>
         "Por caminho, os achados de colegas que mudaram o código (como o **Mudou o código** conta no Placar) e que nenhum bot apontou no mesmo ponto do PR, " +
-        `com pelo menos ${min} deles. **Repetiu um bot** conta os achados de colegas, com qualquer fechamento, que vieram depois do de um bot no mesmo ponto. ` +
+        `com pelo menos ${min} deles. Só as threads com tema entram na comparação: um achado de bot que o classificador deixou sem tema não conta como cobertura. **Repetiu um bot** conta os achados de colegas, com qualquer fechamento, que vieram depois do de um bot no mesmo ponto. ` +
         "Só contam os colegas, não o autor do PR, e nunca por nome.",
       none: (min) => `Nenhum caminho tem pelo menos ${min} achados de colegas que mudaram o código e que nenhum bot apontou.`,
       needsThemes: "Precisa dos temas: rode o `apontiq scan` sem `--no-classify`.",

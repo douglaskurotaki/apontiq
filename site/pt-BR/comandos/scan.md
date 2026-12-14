@@ -260,7 +260,7 @@ Por caminho, quanto do que os colegas pegam nenhum bot pegou. Ajuda a decidir on
 ```
 
 - **Achados de colegas que mudaram o código:** os achados de colegas no caminho (cortado em 3 diretórios, como no review previsto) que mudaram o código, contados como o `Mudou o código` do Placar.
-- **Só pessoas:** desses, os que não têm bot no mesmo grupo de duplicatas do PR (mesmo tema, mesmo arquivo, linhas a até 10 de distância, como no `status`). **Graves** conta os temas graves entre eles, com o `graveThemes`.
+- **Só pessoas:** desses, os que não têm bot no mesmo grupo de duplicatas do PR (mesmo tema, mesmo arquivo, linhas a até 10 de distância, como no `status`). Só as threads com tema entram na comparação: um achado de bot que o classificador deixou sem tema não conta como cobertura, então, com threads ainda sem tema, a coluna pode contar um achado que um bot apontou. **Graves** conta os temas graves entre eles, com o `graveThemes`.
 - **Repetiu um bot:** os achados de colegas, com qualquer fechamento, que vieram depois do de um bot no mesmo ponto.
 - **O corte:** pelo menos 3 achados que só pessoas apontaram, os maiores primeiro, até 10. Ficam de fora o tema `outro` e os arquivos na raiz do repositório.
 - **Só colegas, nunca por nome.** O autor do PR comentando o próprio PR não conta. Sem o classificador, a seção diz que precisa dos temas. Sem colegas, ela não aparece.

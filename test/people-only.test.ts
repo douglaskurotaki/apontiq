@@ -78,9 +78,11 @@ describe("where only people point it out", () => {
     const en = section(renderMarkdown(report, "en"), "Where only people point it out");
     assert.match(en, /\| Path \| Peer findings that changed the code \| Only people \| Severe \| Repeated a bot \|/);
     assert.match(en, /\| `app\/billing\/` \| 5 \| 4 \(80%\) \| 1 \| 2 \|/);
+    assert.match(en, /Only threads with a theme are compared: a bot finding the classifier left without one does not count as coverage\./);
     const pt = section(renderMarkdown(report, "pt-BR"), "Onde só as pessoas apontam");
     assert.match(pt, /\| Caminho \| Achados de colegas que mudaram o código \| Só pessoas \| Graves \| Repetiu um bot \|/);
     assert.match(pt, /\| `app\/billing\/` \| 5 \| 4 \(80%\) \| 1 \| 2 \|/);
+    assert.match(pt, /Só as threads com tema entram na comparação: um achado de bot que o classificador deixou sem tema não conta como cobertura\./);
     assert.match(renderScanHtml(report, "en"), /<h2[^>]*>Where only people point it out<\/h2>/);
   });
 
