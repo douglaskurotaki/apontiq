@@ -146,7 +146,7 @@ export interface PrAuthorSection {
   pullRequests: Record<PrAuthorKind, number>;
   /** PRs read before the scan kept who wrote them: out of the cut. */
   withoutAuthorKind: number;
-  /** Of `pullRequests.agente`, by product, the most first. */
+  /** Of `pullRequests.agente`, by product, the most first; a PR with two products counts in both. */
   agentProducts: Array<{ product: AgentProduct; pullRequests: number }>;
   /** In the scorecard's order; a reviewer with no finding on people's or agents' PRs is left out. */
   rows: PrAuthorScore[];
@@ -303,7 +303,7 @@ function byPrAuthor(prs: readonly PullRequest[], rows: readonly FindingRow[], sc
       continue;
     }
     pullRequests[author.kind] += 1;
-    if (author.product) products.set(author.product, (products.get(author.product) ?? 0) + 1);
+    for (const product of author.products) products.set(product, (products.get(product) ?? 0) + 1);
   }
   const scores = scorecard.flatMap((score): PrAuthorScore[] => {
     const own = rows.filter((row) => (row.kind === "bot" ? botLogin(row.reviewer) === score.reviewer : row.kind === score.kind && score.reviewer === null));
@@ -317,7 +317,7 @@ function byPrAuthor(prs: readonly PullRequest[], rows: readonly FindingRow[], sc
       product,
       pessoa: authorGroup(people),
       agente: authorGroup(agents),
-      sameProduct: product === null ? null : authorGroup(agents.filter((row) => row.prAuthor?.product === product)),
+      sameProduct: product === null ? null : authorGroup(agents.filter((row) => row.prAuthor?.products.includes(product))),
     }];
   });
   return {

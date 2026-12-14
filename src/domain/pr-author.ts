@@ -7,8 +7,8 @@ export type AgentProduct = "claude" | "copilot";
 
 export interface PrAuthor {
   kind: PrAuthorKind;
-  /** The agent's product; null unless `kind` is `agente`. */
-  product: AgentProduct | null;
+  /** Every agent product the PR shows, the author's first; empty unless `kind` is `agente`. */
+  products: AgentProduct[];
 }
 
 /**
@@ -52,15 +52,13 @@ export function attributionLines(message: string): string[] {
  */
 export function prAuthor(pr: Pick<PullRequest, "author" | "authorIsBot" | "commitAttributions">): PrAuthor | null {
   if (pr.authorIsBot === undefined || pr.commitAttributions === undefined) return null;
-  if (pr.authorIsBot) {
-    const product = AGENT_AUTHORS[pr.author.toLowerCase().replace(/\[bot\]$/, "")];
-    return product ? { kind: "agente", product } : { kind: "automacao", product: null };
-  }
+  const author = pr.authorIsBot ? AGENT_AUTHORS[pr.author.toLowerCase().replace(/\[bot\]$/, "")] : undefined;
+  if (pr.authorIsBot && !author) return { kind: "automacao", products: [] };
+  const products = new Set<AgentProduct>(author ? [author] : []);
   for (const line of pr.commitAttributions) {
-    const match = AGENT_ATTRIBUTIONS.find((attribution) => attribution.pattern.test(line));
-    if (match) return { kind: "agente", product: match.product };
+    for (const attribution of AGENT_ATTRIBUTIONS) if (attribution.pattern.test(line)) products.add(attribution.product);
   }
-  return { kind: "pessoa", product: null };
+  return products.size > 0 ? { kind: "agente", products: [...products] } : { kind: "pessoa", products: [] };
 }
 
 /** The agent product a reviewer bot belongs to, by its login with `[bot]`; null for any other reviewer. */
