@@ -221,11 +221,11 @@ Status published on 7f3a1e0: apontiq/fechamento · failure · invalid configurat
 
 On a PR from a fork, the job fails without posting, because the token is read-only. A GitHub API error also fails the job without posting, and the earlier status stays on the commit until the next run. So does a base branch that no longer exists: the Action does not fall back to the defaults.
 
-A change to `.apontiq.json` in a PR only takes effect after the merge. From then on, every run uses the new file, including runs on PRs that were already open and re-runs of old runs. You do not need to bring the base into the PR's branch.
+A change to `.apontiq.json` in a PR only takes effect after the merge. From then on, every run uses the new file, including runs on PRs that were already open. You do not need to bring the base into the PR's branch. This needs an Action newer than `v0.5.0`: up to that version, an open PR keeps the old configuration until its branch takes in the base.
 
 The merge does not start those runs, and neither does changing a PR's base: an open PR keeps its earlier status until its next push, review, review comment or [re-run](#resolving-or-reopening-a-thread).
 
-If the new file has a `check` key that only a newer Action reads, update the Action's version in the same change. On a PR that was already open, a re-run or a review can still run the old version, which fails on the key and posts `failure`. A push to the PR's branch runs the updated workflow.
+After you update the Action's version on the base branch, push to the branch of each open PR to run the new one: a re-run repeats the version of the original run, and a review can still run the old one. If the new file has a `check` key that the old version does not read, that version fails on the key and posts `failure`.
 
 Internally, the Action writes the file to `$RUNNER_TEMP/apontiq-config.json` and calls `apontiq status --config-file <path>`, an internal flag that ignores the local `.apontiq.json` and is not meant for manual use. Outside the Action, the command still reads the file at the repository root.
 
@@ -248,7 +248,7 @@ Resolving or reopening a thread does not run the workflow: GitHub has no [workfl
 - a severe thread that was resolved still shows `failure`, and holds the merge if the status is required;
 - a severe thread that was reopened without a comment is pending again, but the status stays `success`.
 
-The next push, review or review comment (on a line of the code) updates it; a general comment on the PR does not, because `issue_comment` is not a trigger. In the [public repository](#public-repository) workflow, a review or review comment only counts when it comes from someone with access. To update it right away, re-run the PR's last run: `status` reads the threads again and posts the current state on the PR's head commit, not on the commit of the original event. It also uses the `.apontiq.json` that is on the base branch now (see [Team configuration](#team-configuration)).
+The next push, review or review comment (on a line of the code) updates it; a general comment on the PR does not, because `issue_comment` is not a trigger. In the [public repository](#public-repository) workflow, a review or review comment only counts when it comes from someone with access. To update it right away, re-run the PR's last run: `status` reads the threads again and posts the current state on the PR's head commit, not on the commit of the original event. With an Action newer than `v0.5.0`, it also uses the `.apontiq.json` that is on the base branch now (see [Team configuration](#team-configuration)).
 
 ```bash
 gh run list --workflow apontiq.yml --branch <PR branch> --limit 5 --json databaseId,event,conclusion,displayTitle
