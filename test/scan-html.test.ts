@@ -90,6 +90,11 @@ describe("scan report as HTML", () => {
     assert.match(html, /<li><code>\*\*not bold\*\*<\/code> and <strong>bold<\/strong><\/li>/);
     assert.doesNotMatch(html, /<script|href="javascript/);
   });
+
+  it("keeps an escaped pipe inside its cell, as GitHub does", () => {
+    const html = markdownToHtml(["| Path | Threads |", "|---|---|", "| `a\\|b` and c\\|d | 2 |"].join("\n"), { language: "en" });
+    assert.match(html, /<tr><td><code>a\|b<\/code> and c\|d<\/td><td class="num">2<\/td><\/tr>/);
+  });
 });
 
 describe("scan --out", () => {

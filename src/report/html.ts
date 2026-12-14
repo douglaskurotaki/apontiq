@@ -53,8 +53,14 @@ function block(text: string): string {
   return note ? `<em>${inline(note[1]!)}</em>` : inline(text);
 }
 
+/** A `\|` is a pipe inside the cell, even in code, as in GitHub's tables. */
 function cells(row: string): string[] {
-  return row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+  return row
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replaceAll("\\|", "|"));
 }
 
 const SEPARATOR = /^\|(\s*:?-+:?\s*\|)+$/;
