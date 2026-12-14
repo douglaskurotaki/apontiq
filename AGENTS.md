@@ -115,7 +115,7 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
 - **Da ideia ao PR**, pelas skills do AI Hero. O dono digita as skills; um agente que trabalha sozinho segue os mesmos passos à mão.
   1. `/triage <N>` leva a issue até `ready-for-agent` ou `ready-for-human`. Uma ideia grande passa antes por `/grilling`, `/to-spec` e `/to-tickets`.
   2. Antes do código, confira que o ticket tem `ready-for-agent` e que todo `Blocked by` está fechado, leia o spec pai e os ADRs da área, e crie o worktree e a branch (acima). A skill roda de dentro do worktree, porque o `/implement` commita na branch atual.
-  3. `/implement <N>` faz um ticket, com `tdd` e `code-review`. `/implement-spec <N>` faz um spec inteiro: uma branch de integração `tipo/N-slug` do spec, um worktree por ticket e um PR só, que fecha o spec e os tickets.
+  3. `/implement <N>` faz um ticket, com `tdd` e `code-review`. `/implement-spec <N>` faz um spec inteiro: uma branch de integração `tipo/N-slug` do spec, um worktree por ticket e um PR só, que fecha o spec e os tickets. Ali, um `Blocked by` que é outro ticket do mesmo spec dá a ordem do trabalho: o ticket começa quando o bloqueador já entrou na branch de integração. Um bloqueador de fora do spec precisa estar fechado, como no passo 2.
   4. Depois do código, o resto desta seção cobre o que as skills deixam de fora: docs e CHANGELOG, PR, review do CodeRabbit, merge e limpeza do worktree.
 - **Commit:** frase curta em inglês, no imperativo (`Let reply record a decision on resolved threads`). Rode `npm run typecheck` e `npm test` antes de cada commit.
 - **Título do PR:** `[#N] tipo: frase em inglês` (`[#77] fix: let reply record a decision on threads resolved without one`).
