@@ -15,7 +15,9 @@ import { buildReport, toRows, type ScanReport } from "../report/aggregate.ts";
 import { isHtmlFile, renderScanHtml } from "../report/html.ts";
 import { renderScanJson } from "../report/json.ts";
 import { renderMarkdown } from "../report/markdown.ts";
+import { buildBotConfigSection } from "../report/bot-config.ts";
 import { buildTeamRulesSection, datedThemes } from "../report/team-rules.ts";
+import { loadBotConfig } from "../rules/load-bot-config.ts";
 import { loadTeamRules } from "../rules/load-team-rules.ts";
 import { cacheDir, createCache, type Cache, type PullRequestHistory } from "../store/cache.ts";
 import { positiveInt, resolveClassifier, resolveConfig, resolveRepo, resolveRuleClassifier, type Command } from "./command.ts";
@@ -92,12 +94,13 @@ export async function runScan(options: ScanOptions, deps: ScanDeps): Promise<Sca
     language: deps.language,
   });
 
+  const rows = toRows(prs, classifications);
   const report = buildReport({
     repo,
     since: options.since,
     until: options.until,
     prs,
-    rows: toRows(prs, classifications),
+    rows,
     classifiers,
     graveThemes: options.graveThemes,
     costs: options.costs,
@@ -110,7 +113,8 @@ export async function runScan(options: ScanOptions, deps: ScanDeps): Promise<Sca
     { git: deps.rules.git, classifier: deps.rules.classifier, cache: deps.cache, log: deps.log, language: deps.language },
   );
   const teamRules = buildTeamRulesSection(loaded, { since: options.since, until: options.until, threads: datedThemes(prs, classifications) });
-  return { ...report, teamRules };
+  const botConfig = buildBotConfigSection(await loadBotConfig({ repo: options.repo, cwd: deps.rules.cwd }, deps.rules.git), { since: options.since, until: options.until, rows });
+  return { ...report, teamRules, botConfig };
 }
 
 export const scanCommand: Command = {

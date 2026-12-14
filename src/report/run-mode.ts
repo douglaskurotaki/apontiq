@@ -1,4 +1,5 @@
 import { messagesFor, type Language } from "../i18n/language.ts";
+import { printable } from "./printable.ts";
 
 export type RunModeCommand = "preflight" | "resolve";
 
@@ -16,14 +17,9 @@ function commonSteps(language: Language): string[] {
   return [nextSteps.heading, nextSteps.review, nextSteps.commitAndPush];
 }
 
-/** The agent names these files, and a name can carry a line break, a terminal escape or a bidi override. */
-function printablePath(path: string): string {
-  return path.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
-}
-
 /** Logged after the agent exits when it touched hooks, CI, agent settings or package scripts. */
 export function sensitivePathsWarning(paths: readonly string[], language: Language): string {
-  return [messagesFor(language).run.sensitivePaths, ...paths.map((path) => `  ${printablePath(path)}`)].join("\n");
+  return [messagesFor(language).run.sensitivePaths, ...paths.map((path) => `  ${printable(path)}`)].join("\n");
 }
 
 /** What the dev runs after `resolve --run`: one `apontiq reply` per id, SHA left as a placeholder. */

@@ -8,6 +8,7 @@ import { measurePreflight, type MeasuredRun, type PreflightMeasure } from "../do
 import { pathPriors, type PathPrior } from "../domain/priors.ts";
 import { isGrave } from "../domain/taxonomy.ts";
 import { CLOSURES, type Classification, type Closure, type PullRequest, type ReviewerKind } from "../domain/types.ts";
+import type { BotConfigSection } from "./bot-config.ts";
 import type { TeamRulesSection } from "./team-rules.ts";
 
 export { DEFAULT_PRIOR_OPTIONS, pathPrefix, pathPriors, type PathPrior, type PriorOptions } from "../domain/priors.ts";
@@ -183,6 +184,8 @@ export interface ScanReport {
   peopleOnly: PeopleOnlySection;
   /** Absent when the scan ran without reading the rules history. */
   teamRules?: TeamRulesSection;
+  /** Changes to the bots' review instructions in the clone; absent like `teamRules`. */
+  botConfig?: BotConfigSection;
 }
 
 /** How a count reads each row: over every reply, or over people's replies alone. */
@@ -211,7 +214,7 @@ function countClosures(rows: readonly FindingRow[], view: ClosureView = ALL_REPL
 const KIND_ORDER: readonly ReviewerKind[] = ["bot", "peer", "self"];
 
 /** GitHub's GraphQL gives a bot's login without the `[bot]` that the REST API and the UI show. */
-function botLogin(login: string): string {
+export function botLogin(login: string): string {
   return `${login.replace(/\[bot\]$/, "")}[bot]`;
 }
 
@@ -329,7 +332,7 @@ function byPrAuthor(prs: readonly PullRequest[], rows: readonly FindingRow[], sc
 }
 
 /** The code changed after the finding: fixed, resolved with the line changed or changed without a record, over people's replies. */
-function changedCode(row: FindingRow): boolean {
+export function changedCode(row: FindingRow): boolean {
   const closure = row.closureWithoutBotReplies;
   return closure === "corrigido" || closure === "alterado_sem_registro" || (closure === "resolvido_sem_registro" && row.outdated);
 }

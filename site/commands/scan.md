@@ -35,7 +35,7 @@ State of each finding at merge. **Ignored**: no reply with a decision, thread no
 …
 ```
 
-After the closure come the ignored severe findings, the reviewer scorecard, the scorecard by PR author, the cost per finding that changed the code, the bot noise by path, where only people point it out, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report and the progress lines follow the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. The `--json` is the same in both languages.
+After the closure come the ignored severe findings, the reviewer scorecard, the scorecard by PR author, the cost per finding that changed the code, the bot noise by path, where only people point it out, the themes, the predicted review by path, the team rules, the bot configuration changes and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report and the progress lines follow the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. The `--json` is the same in both languages.
 
 ## Options
 
@@ -353,6 +353,30 @@ Rules added to CLAUDE.md, AGENTS.md, the skills and `.claude/rules/`, read from 
 - **Rules with `paths`.** A rule from a `.claude/rules/` file with `paths` only loads for the files that match them, so its effect counts only the classified threads whose file matches one of its globs, in both windows. The globs follow Claude Code's syntax: `**` crosses folders, `*` and `?` stay inside one, and `{a,b}` picks one of the options. A rule for one folder is then measured on that folder, not diluted by the whole repository. The markdown shows the globs next to the rule. In a folder with little review, the rule may not reach the 20 threads per window and stays only in the `--json`.
 
 When no rule has enough threads, the section says so: "_No rule has enough data: each window needs at least 20 classified threads._". When a commit deletes an entire rules file (detected in the history, not by a heuristic), its removals are grouped into one line, "AGENTS.md removed on Sep 30, 2026: 5 rules", instead of just inflating the count of removed rules. In the `--json`, the `teamRules` field carries `deletedFiles` (`file`, `removedAt`, `rules`), `unclassifiedInWindow` and every rule, with `file`, `sha`, `addedAt`, `removedAt`, `fileDeleted`, `paths` (the globs of the front matter, empty when the rule has none), `theme`, `newLabel` and `effect` (`windowDays`, and `before` and `after` with `threads`, `themeThreads` and `share`).
+
+## Bot configuration changes {#bot-config}
+
+The [bot noise](#bot-noise) section suggests an instruction for a bot that the team almost always discards in one path. This section closes the loop: after the team commits a review instruction, did the bot stop pointing out what the team discards there? It comes after the team rules and, like them, needs the scan to run inside a local clone of the analyzed repository.
+
+```
+## Bot configuration changes
+
+…
+
+- `.coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md` created on Oct 1, 2026 (1a2b3c4), for `coderabbitai[bot]` under `app/models/**`: 24 findings before, 92% discarded; 6 after, 50% discarded, over 60 days before and after.
+- `.github/instructions/review.instructions.md` changed on Nov 1, 2026 (5d6e7f8), for `copilot-pull-request-reviewer[bot]` under `lib/**`, `spec/**`: not enough findings before to measure (3, at least 5).
+```
+
+- **Which files.** The two formats the bot noise section suggests, read from the git history with no network and no model:
+  - CodeRabbit's `.coderabbit/instructions/**/*.md`, with the globs of `paths` in the front matter;
+  - Copilot code review's `.github/instructions/**/*.instructions.md`, with the globs of `applyTo`. A file with `excludeAgent: "code-review"` is left out, because Copilot's review does not read it.
+
+  A file without globs is left out too. The configuration in `.coderabbit.yaml` (`reviews.path_instructions`) and in the vendors' dashboards stays out of this first version.
+- **Which changes.** The history is read along the first parents of the checked-out branch, so each change starts from the state its parent had, and a merge counts on the day it lands. Each commit in the scan window that creates an instruction (`created`), edits it (`changed`) or deletes it or makes it stop applying (`removed`). For a creation, the effect counts the files under the new globs; for a removal, under the old ones; for a change, under both.
+- **Effect.** The bot's findings in the files the globs cover, in the 60 days before and the 60 days after the commit, and the share the team discarded: the code did not change, as `Changed the code` counts it in the scorecard. The two windows shrink together to fit the scan period, as in the team rules. The effect shows with **at least 5 findings in the window before**, the bot noise cut. There is no minimum after: a bot that stopped pointing out there is exactly the sign that the change worked.
+- **Not proof.** The difference does not prove the change caused it: the code under the globs may have changed too.
+
+Outside a clone, the section says how to read it, as the team rules do. In a shallow clone, such as the one `actions/checkout` makes by default, the oldest commit shows every instruction as created, so the section asks for `git fetch --unshallow` instead of measuring. In the `--json`, `botConfig` has `windowDays`, `minFindings` and `changes`: `file`, `bot`, `sha`, `at`, `change` (`criado`, `alterado` or `apagado`), `globs` and `effect` (`windowDays`, `enoughData`, and `before` and `after`, each with `findings`, `discarded` and `percent`, the discarded share).
 
 ## Preflight measurement {#preflight-measurement}
 
