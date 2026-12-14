@@ -60,6 +60,7 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     mustBePositiveNumber: (key) => `"${key}" precisa ser um número positivo`,
     mustBePositiveInteger: (key) => `"${key}" precisa ser um inteiro positivo`,
     invalidCost: (key) => `"${key}" precisa ser { "perPullRequest": <número> } ou { "perMonth": <número> }, com um número positivo`,
+    invalidCostLogin: (key) => `"costs" tem uma chave que não é login do GitHub: ${key}`,
   },
   flags: {
     positiveInteger: (flag) => `${flag} precisa ser um inteiro positivo.`,

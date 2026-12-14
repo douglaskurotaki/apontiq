@@ -72,6 +72,7 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     mustBePositiveNumber: (key: string) => `"${key}" must be a positive number`,
     mustBePositiveInteger: (key: string) => `"${key}" must be a positive integer`,
     invalidCost: (key: string) => `"${key}" must be { "perPullRequest": <number> } or { "perMonth": <number> }, with a positive number`,
+    invalidCostLogin: (key: string) => `"costs" has a key that is not a GitHub login: ${key}`,
   },
   flags: {
     positiveInteger: (flag: string) => `${flag} must be a positive integer.`,

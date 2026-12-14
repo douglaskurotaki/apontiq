@@ -179,6 +179,8 @@ describe("costs in .apontiq.json", () => {
       { costs: { coderabbitai: { perMonth: "30" } } },
       { costs: { coderabbitai: { perSeat: 30 } } },
       { costs: { " ": { perMonth: 30 } } },
+      { costs: { "x`](https://evil.example)": { perMonth: 30 } } },
+      { costs: { "coderabbitai bot": { perMonth: 30 } } },
     ];
     for (const raw of invalid) assert.throws(() => parseConfig(raw), JSON.stringify(raw));
 
@@ -188,6 +190,16 @@ describe("costs in .apontiq.json", () => {
     } catch (error) {
       assert.match(errorText(error, "en"), /"costs\.coderabbitai" must be \{ "perPullRequest": <number> \} or \{ "perMonth": <number> \}, with a positive number/);
       assert.match(errorText(error, "pt-BR"), /"costs\.coderabbitai" precisa ser \{ "perPullRequest": <número> \} ou \{ "perMonth": <número> \}, com um número positivo/);
+    }
+  });
+
+  it("rejects a key of costs that is not a GitHub login, which the report would write as text", () => {
+    try {
+      parseConfig({ costs: { "x`](https://evil.example)": { perMonth: 30 } } });
+      assert.fail("expected an error");
+    } catch (error) {
+      assert.match(errorText(error, "en"), /"costs" has a key that is not a GitHub login: "x`\]\(https:\/\/evil\.example\)"/);
+      assert.match(errorText(error, "pt-BR"), /"costs" tem uma chave que não é login do GitHub: "x`\]\(https:\/\/evil\.example\)"/);
     }
   });
 });

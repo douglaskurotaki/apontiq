@@ -58,6 +58,9 @@ function isWindow(value: string): boolean {
   }
 }
 
+/** A GitHub user or app login, optionally with the `[bot]` the REST API and the UI add. */
+const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\[bot\])?$/;
+
 function isPositive(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
@@ -165,10 +168,13 @@ export function parseConfig(raw: unknown): ApontiqConfig {
     if (!isRecord(raw.costs)) errors.push((messages) => messages.config.mustBeObject("costs"));
     else {
       const costs: Record<string, BotPrice> = {};
-      for (const [login, value] of Object.entries(raw.costs)) {
+      for (const [key, value] of Object.entries(raw.costs)) {
+        const login = key.trim();
         const price = parsePrice(value);
-        if (login.trim() === "" || price === null) errors.push((messages) => messages.config.invalidCost(`costs.${login}`));
-        else costs[login.trim()] = price;
+        // The report writes an unmatched login inside inline code: only a login's characters keep it there.
+        if (!GITHUB_LOGIN.test(login)) errors.push((messages) => messages.config.invalidCostLogin(JSON.stringify(key)));
+        else if (price === null) errors.push((messages) => messages.config.invalidCost(`costs.${login}`));
+        else costs[login] = price;
       }
       config.costs = costs;
     }
