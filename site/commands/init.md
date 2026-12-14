@@ -27,7 +27,7 @@ apontiq init:
 | File | What `init` does |
 |---|---|
 | `.apontiq.json` | Creates it with the [configuration](/guide/configuration) defaults. If it already exists, skips it: it never overwrites it |
-| `.claude/skills/apontiq/SKILL.md` | Claude Code skill: run `apontiq preflight` before opening the PR, `apontiq resolve` when handling the review, and `apontiq reply` after each fix or refusal. An existing skill with different content is only overwritten with `--force` |
+| `.claude/skills/apontiq/SKILL.md` | Claude Code skill: run `apontiq preflight` before opening the PR, `apontiq resolve` when handling the review, `apontiq reply` after each fix or refusal, and `apontiq rules --write` after a scan, leaving the commit of `.claude/rules/apontiq/` to the developer. An existing skill with different content is only overwritten with `--force` |
 | `AGENTS.md` | The same flow for Codex and other agents, in a block between `<!-- apontiq:start -->` and `<!-- apontiq:end -->`. The rest of the file stays as it is; if there is no AGENTS.md, it creates the file with just the block |
 
 The skill and the block come from the same text. Running it again rewrites only the marked block, without duplicating anything. If the markers are broken (one without the other, out of order, or repeated), the command stops with an error before writing any file.

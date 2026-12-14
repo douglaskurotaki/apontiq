@@ -75,7 +75,7 @@ The cache lives outside the analyzed repository, one per repository:
 
 Deleting the repository's folder in the cache deletes everything Apontiq stored about it; the next run fetches and classifies again. In the [GitHub Action](/github-action), the cache lives in the repository's own `actions/cache`.
 
-Nothing is written to the analyzed repository, except by [`init`](/commands/init), which writes `.apontiq.json`, `.claude/skills/apontiq/SKILL.md` and the `AGENTS.md` block, and by the agent of a `--run`, which edits the working tree without committing. The `--out` option of [`scan`](/commands/scan) writes the report to the path you pass, and the report contains paths, PR links and team rules: if the path is inside the clone, keep the file out of the commit.
+Nothing is written to the analyzed repository, except by [`init`](/commands/init), which writes `.apontiq.json`, `.claude/skills/apontiq/SKILL.md` and the `AGENTS.md` block, by [`rules --write`](/commands/rules), which writes `.claude/rules/apontiq/` with only the path, the theme, its description and counts, never comment text, and by the agent of a `--run`, which edits the working tree without committing. The `--out` option of [`scan`](/commands/scan) writes the report to the path you pass, and the report contains paths, PR links and team rules: if the path is inside the clone, keep the file out of the commit.
 
 ## On whose behalf the CLI publishes to GitHub
 
