@@ -28,7 +28,7 @@ Um `.apontiq.json` opcional na raiz do repositório muda os padrões. As flags t
 | `run.agent` | `claude` | `claude` ou `codex`: o agente de um `--run` sem valor no `preflight` e no `resolve` |
 | `costs` | nenhum | Preço de cada bot, pelo login (com ou sem `[bot]`): `{ "perPullRequest": <número> }` ou `{ "perMonth": <número> }`, na unidade que o time usa. O `scan` o divide pelos achados que mudaram o código (veja [Custo por achado que mudou o código](/pt-BR/comandos/scan#custo-dos-bots)) |
 
-O [`apontiq init`](/pt-BR/comandos/init) cria o arquivo com os padrões. Chave desconhecida, tema que não existe na [taxonomia](/pt-BR/guia/como-funciona#temas-e-graves) ou valor de tipo errado param o comando com a lista de erros. O `check.mode` não muda o que o `status --post` publica: o bloqueio vem de marcar o status como obrigatório na proteção de branch (veja [Aviso ou bloqueio](/pt-BR/comandos/status#aviso-ou-bloqueio)). A [GitHub Action](/pt-BR/github-action) lê o `.apontiq.json` da branch base do PR, nunca do código do PR.
+O [`apontiq init`](/pt-BR/comandos/init) cria o arquivo com os padrões. Chave desconhecida, tema que não existe na [taxonomia](/pt-BR/guia/como-funciona#temas-e-graves) ou valor de tipo errado param o comando com a lista de erros. O `check.mode` não muda o que o `status --post` publica: o bloqueio vem de marcar o status como obrigatório na proteção de branch (veja [Aviso ou bloqueio](/pt-BR/comandos/status#aviso-ou-bloqueio)). A [GitHub Action](/pt-BR/github-action) lê o `.apontiq.json` da branch base do PR, nunca do código do PR. Uma Action mais antiga deixa de fora, com aviso, uma chave de topo que não lê, mas falha numa chave desconhecida dentro de `check`.
 
 ## Variáveis de ambiente
 
