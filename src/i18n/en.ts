@@ -643,8 +643,9 @@ If \`preflight\` says there is no scan cache, tell the developer that \`apontiq 
 
 \`apontiq rules\` turns the predicted review by path into files in \`.claude/rules/apontiq/\`, which Claude Code loads only when it works on those paths: the themes reach you while you write the code, before the preflight. After an \`apontiq scan\`, or when the developer asks to update the path rules:
 
-1. Run \`apontiq rules --write\`. It reads only the scan cache, and it only rewrites the files that still have the Apontiq marker line: a file without it belongs to the team.
-2. Do not commit these files. Tell the developer which files changed (\`git status\`), so they review the diff and commit the ones they want to keep.
+1. Run \`git status .claude/rules/apontiq/\`. If a file there has changes that are not committed, ask the developer before running it: \`--write\` rewrites a file that still has the Apontiq marker line, and those changes would be lost.
+2. Run \`apontiq rules --write\`. It reads only the scan cache, and it only rewrites the files that still have the marker: a file without it belongs to the team.
+3. Do not commit these files. Tell the developer which files changed (\`git status\`), so they review the diff and commit the ones they want to keep.
 
 ### When handling a PR's review
 

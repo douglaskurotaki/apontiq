@@ -608,8 +608,9 @@ Se o \`preflight\` disser que não há cache do scan, avise o dev que falta roda
 
 O \`apontiq rules\` transforma o review previsto por caminho em arquivos em \`.claude/rules/apontiq/\`, que o Claude Code só carrega quando mexe naqueles caminhos: os temas chegam a você enquanto escreve o código, antes do preflight. Depois de um \`apontiq scan\`, ou quando o dev pedir para atualizar as regras por caminho:
 
-1. Rode \`apontiq rules --write\`. Ele só lê o cache do scan e só reescreve os arquivos que ainda têm a linha de marcador do Apontiq: um arquivo sem ela é do time.
-2. Não faça o commit desses arquivos. Diga ao dev quais arquivos mudaram (\`git status\`), para ele revisar o diff e fazer o commit dos que quiser manter.
+1. Rode \`git status .claude/rules/apontiq/\`. Se um arquivo ali tem mudança sem commit, pergunte ao dev antes de rodar o comando: o \`--write\` reescreve um arquivo que ainda tem a linha de marcador do Apontiq, e essa mudança se perderia.
+2. Rode \`apontiq rules --write\`. Ele só lê o cache do scan e só reescreve os arquivos que ainda têm o marcador: um arquivo sem ele é do time.
+3. Não faça o commit desses arquivos. Diga ao dev quais arquivos mudaram (\`git status\`), para ele revisar o diff e fazer o commit dos que quiser manter.
 
 ### Ao tratar o review de um PR
 

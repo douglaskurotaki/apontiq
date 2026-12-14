@@ -69,8 +69,8 @@ describe("runInit", () => {
 
   it("suggests apontiq rules --write after a scan and leaves the commit to the developer, in both languages", async () => {
     const expected = {
-      "pt-BR": { description: /depois de um scan, para atualizar as regras por caminho \(apontiq rules\)/, commit: /Não faça o commit desses arquivos/ },
-      en: { description: /after a scan, to update the path rules \(apontiq rules\)/, commit: /Do not commit these files/ },
+      "pt-BR": { description: /depois de um scan, para atualizar as regras por caminho \(apontiq rules\)/, commit: /Não faça o commit desses arquivos/, dirty: /tem mudança sem commit, pergunte ao dev antes de rodar/ },
+      en: { description: /after a scan, to update the path rules \(apontiq rules\)/, commit: /Do not commit these files/, dirty: /has changes that are not committed, ask the developer before running it/ },
     };
     for (const language of ["pt-BR", "en"] as const) {
       const fs = memoryFs();
@@ -81,6 +81,8 @@ describe("runInit", () => {
         assert.ok(text.includes("apontiq rules --write"), language);
         assert.ok(text.includes(".claude/rules/apontiq/"), language);
         assert.match(text, expected[language].commit, language);
+        assert.match(text, expected[language].dirty, language);
+        assert.ok(text.indexOf("git status .claude/rules/apontiq/") < text.indexOf("apontiq rules --write"), `${language}: the check comes before the write`);
         assert.ok(text.indexOf("apontiq preflight") < text.indexOf("apontiq rules --write"), `${language}: preflight stays first`);
       }
     }
