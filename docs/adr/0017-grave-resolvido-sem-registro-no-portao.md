@@ -19,7 +19,7 @@ Por que assim:
 - **Só com a linha intacta.** Uma thread resolvida e desatualizada é o "Mudou o código" do Placar: o código mudou depois do comentário, e isso é um sinal mecânico, ainda que não prove a correção.
 - **Uma lista de logins, como a do Approvals.** O time que confia no clique de um tech lead não precisa trocar de hábito por causa dele. Um `resolvedBy` nulo (usuário apagado, cache antigo) conta como fora da lista, porque o portão falha fechado.
 - **Só antes do merge.** O `scan` e o Placar descrevem o histórico, e lá o clique continua sendo `resolvido_sem_registro`. A ordem de sinais do ADR-0005 não muda: a regra só age depois dela, sobre o resultado.
-- **O registro já existe.** O `reply` registra a decisão numa thread resolvida sem pedir `--force` (#77). A resposta é um comentário de review, que faz a Action rodar de novo.
+- **O registro já existe.** O `reply` registra a decisão numa thread resolvida sem pedir `--force` (#77). A resposta é um comentário de review, que faz a Action rodar de novo. O `--sha` do autor do PR ou do commit fecha o achado pelo sinal mecânico. O `--refuse` passa pelo veredito do classificador, como qualquer resposta sem SHA (ADR-0005), então sem classificador só o SHA tira o achado do portão.
 
 O que fica de fora:
 - **Achados não graves.** O clique continua valendo como decisão para eles.

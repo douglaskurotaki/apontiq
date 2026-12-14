@@ -96,10 +96,10 @@ Com `pendente`, um achado grave continua `pendente` quando foi marcado como reso
 ```markdown
 - **GRAVE** · `autorizacao-tenant` · `app/graphql/types/invoice.rb:40` · coderabbitai (bot) · [a-5e0b7a2](https://github.com/dono/nome/pull/1#discussion_r3)
   Filtrar por tenant antes de carregar a fatura.
-  Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com `apontiq reply a-5e0b7a2 --sha <sha>` ou `apontiq reply a-5e0b7a2 --refuse "<motivo>"`.
+  Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com `apontiq reply a-5e0b7a2 --sha <sha>` ou `apontiq reply a-5e0b7a2 --refuse "<motivo>"` (a recusa conta quando o `status` roda com o classificador).
 ```
 
-Um achado grave resolvido com a linha alterada continua decidido: o código mudou depois do comentário. Um login que o GitHub não tem mais (usuário apagado) conta como fora da lista. A regra não mexe em achados não graves, em PR mergeado nem no `scan`. A decisão está no [ADR-0017](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0017-grave-resolvido-sem-registro-no-portao.md).
+Uma resposta com `--sha`, do autor do PR ou do autor do commit, tira o achado do portão só pelo sinal mecânico. Uma resposta com `--refuse` precisa do veredito do classificador, como qualquer resposta sem SHA: com `--no-classify`, ou numa Action sem o classificador, o achado continua pendente. Um achado grave resolvido com a linha alterada continua decidido: o código mudou depois do comentário. Um login que o GitHub não tem mais (usuário apagado) conta como fora da lista. A regra não mexe em achados não graves, em PR mergeado nem no `scan`. A decisão está no [ADR-0017](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0017-grave-resolvido-sem-registro-no-portao.md).
 
 ### Saída `--json` {#json}
 

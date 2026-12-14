@@ -153,14 +153,14 @@ describe("a severe finding resolved without a record (check.silentGraveResolve)"
     assert.match(
       en,
       new RegExp(
-        `  Marked resolved on GitHub without a record, with the line unchanged: record the decision with \`apontiq reply ${silent} --sha <sha>\` or \`apontiq reply ${silent} --refuse "<reason>"\`\\.`,
+        `  Marked resolved on GitHub without a record, with the line unchanged: record the decision with \`apontiq reply ${silent} --sha <sha>\` or \`apontiq reply ${silent} --refuse "<reason>"\` \\(a refusal counts once \`status\` runs with the classifier\\)\\.`,
       ),
     );
     const pt = (await run(RULE, ["status", "7"], "pt-BR")).out;
     assert.match(
       pt,
       new RegExp(
-        `  Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com \`apontiq reply ${silent} --sha <sha>\` ou \`apontiq reply ${silent} --refuse "<motivo>"\`\\.`,
+        `  Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com \`apontiq reply ${silent} --sha <sha>\` ou \`apontiq reply ${silent} --refuse "<motivo>"\` \\(a recusa conta quando o \`status\` roda com o classificador\\)\\.`,
       ),
     );
     assert.equal(pt.match(/Marcado como resolvido no GitHub sem registro/g)!.length, 2);

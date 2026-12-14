@@ -302,7 +302,7 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
       duplicate: "duplicate",
       /** Under the finding kept pending by `check.silentGraveResolve`; the commands are not translated. */
       resolvedSilently: (id: string) =>
-        `Marked resolved on GitHub without a record, with the line unchanged: record the decision with \`apontiq reply ${id} --sha <sha>\` or \`apontiq reply ${id} --refuse "<reason>"\`.`,
+        `Marked resolved on GitHub without a record, with the line unchanged: record the decision with \`apontiq reply ${id} --sha <sha>\` or \`apontiq reply ${id} --refuse "<reason>"\` (a refusal counts once \`status\` runs with the classifier).`,
       kind: { bot: "bot", peer: "peer", self: "PR author" } satisfies Record<ReviewerKind, string>,
     },
   },

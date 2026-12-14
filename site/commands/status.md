@@ -98,10 +98,10 @@ With `pendente`, a severe finding stays `pendente` when it was marked resolved w
 ```markdown
 - **SEVERE** · `autorizacao-tenant` · `app/graphql/types/invoice.rb:40` · coderabbitai (bot) · [a-5e0b7a2](https://github.com/owner/name/pull/1#discussion_r3)
   Scope by tenant before loading the invoice.
-  Marked resolved on GitHub without a record, with the line unchanged: record the decision with `apontiq reply a-5e0b7a2 --sha <sha>` or `apontiq reply a-5e0b7a2 --refuse "<reason>"`.
+  Marked resolved on GitHub without a record, with the line unchanged: record the decision with `apontiq reply a-5e0b7a2 --sha <sha>` or `apontiq reply a-5e0b7a2 --refuse "<reason>"` (a refusal counts once `status` runs with the classifier).
 ```
 
-A severe finding resolved with the line changed still counts as decided: the code changed after the comment. A login missing from GitHub (a deleted user) counts as outside the list. The rule does not touch non-severe findings, a merged PR or `scan`. The decision is in [ADR-0017](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0017-grave-resolvido-sem-registro-no-portao.md).
+A reply with `--sha`, from the PR author or the commit's author, takes the finding out of the gate by the mechanical signal alone. A `--refuse` reply needs the classifier's verdict, like any reply without a SHA: with `--no-classify`, or in an Action without the classifier, the finding stays pending. A severe finding resolved with the line changed still counts as decided: the code changed after the comment. A login missing from GitHub (a deleted user) counts as outside the list. The rule does not touch non-severe findings, a merged PR or `scan`. The decision is in [ADR-0017](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0017-grave-resolvido-sem-registro-no-portao.md).
 
 ### `--json` output {#json}
 

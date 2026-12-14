@@ -276,7 +276,7 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
       outdated: "(desatualizada)",
       duplicate: "duplicata",
       resolvedSilently: (id) =>
-        `Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com \`apontiq reply ${id} --sha <sha>\` ou \`apontiq reply ${id} --refuse "<motivo>"\`.`,
+        `Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com \`apontiq reply ${id} --sha <sha>\` ou \`apontiq reply ${id} --refuse "<motivo>"\` (a recusa conta quando o \`status\` roda com o classificador).`,
       kind: { bot: "bot", peer: "colega", self: "autor do PR" },
     },
   },
