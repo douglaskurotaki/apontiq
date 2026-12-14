@@ -92,6 +92,33 @@ describe("extractRules with paths", () => {
     ]);
     assert.deepEqual(extractRules(log)[0]!.paths, ["src/a,b/**", "lib/**", "src/*.{ts,tsx}"]);
   });
+
+  it("skips YAML comments and blank lines around the paths", () => {
+    const log = commit("7777777", "2026-03-01T00:00:00Z", ".claude/rules/api.md", [
+      ["+", "---"],
+      ["+", "paths: # the API"],
+      ["+", ""],
+      ["+", '  - "app/**" # controllers and models'],
+      ["+", "  # the jobs too"],
+      ["+", ""],
+      ["+", "  - lib/jobs/** # background"],
+      ["+", '  - "src/#hash/**"'],
+      ["+", "description: api rules"],
+      ["+", "---"],
+      ["+", "- Scope every query by the current tenant."],
+    ]);
+    const inline = commit("8888888", "2026-03-02T00:00:00Z", ".claude/rules/web.md", [
+      ["+", "---"],
+      ["+", 'paths: ["web/**", "ui/**"] # front end'],
+      ["+", "---"],
+      ["+", "- Keep every component under a hundred lines."],
+    ]);
+    const paths = extractRules(log + inline).map((rule) => rule.paths);
+    assert.deepEqual(paths, [
+      ["app/**", "lib/jobs/**", "src/#hash/**"],
+      ["web/**", "ui/**"],
+    ]);
+  });
 });
 
 const rule = (text: string, paths: string[]): ClassifiedTeamRule => ({

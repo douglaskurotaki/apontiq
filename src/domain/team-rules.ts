@@ -237,6 +237,22 @@ function unquote(value: string): string {
   return /^(["']).*\1$/.test(trimmed) ? trimmed.slice(1, -1) : trimmed;
 }
 
+/** The line without its YAML comment: a `#` at the start or after a space, outside quotes. */
+function withoutComment(line: string): string {
+  let quote: string | null = null;
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index]!;
+    if (quote !== null) {
+      if (char === quote) quote = null;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === "#" && (index === 0 || /\s/.test(line[index - 1]!))) {
+      return line.slice(0, index).trimEnd();
+    }
+  }
+  return line;
+}
+
 /** Splits on the commas outside quotes and `{…}`, so `"src/a,b/**"` and `src/*.{ts,tsx}` stay one glob each. */
 function splitGlobs(text: string): string[] {
   const parts: string[] = [];
@@ -273,10 +289,11 @@ function frontMatterPaths(lines: readonly NewLine[]): string[] {
   const block = lines.slice(1, end - 1).map((line) => line.text);
   const start = block.findIndex((line) => line.startsWith("paths:"));
   if (start === -1) return [];
-  const inline = block[start]!.slice("paths:".length).trim();
+  const inline = withoutComment(block[start]!.slice("paths:".length)).trim();
   if (inline !== "") return splitGlobs(inline.replace(/^\[|\]$/g, ""));
   const items: string[] = [];
-  for (const line of block.slice(start + 1)) {
+  for (const line of block.slice(start + 1).map(withoutComment)) {
+    if (line.trim() === "") continue;
     const item = /^\s*-\s+(.*)$/.exec(line);
     if (!item) break;
     items.push(unquote(item[1]!));
