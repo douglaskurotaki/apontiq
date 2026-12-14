@@ -792,6 +792,7 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
         `Nenhuma regra com dados suficientes: cada janela precisa de pelo menos ${minThreads} threads classificadas. Aumente o período com \`--since\`.`,
       effect: (rule) =>
         `A regra "${rule.text}" entrou em ${rule.addedOn} (${rule.file}, ${rule.sha}${rule.removedOn ? `, removida em ${rule.removedOn}` : ""}); ` +
+        (rule.paths.length > 0 ? `contando só as threads em ${rule.paths.map((path) => `\`${path}\``).join(", ")}, ` : "") +
         `o tema ${rule.theme} passou de ${rule.before.share} (${rule.before.themeThreads} de ${rule.before.threads} threads) ` +
         `para ${rule.after.share} (${rule.after.themeThreads} de ${rule.after.threads}), em ${rule.windowDays} dias antes e depois.`,
       more: (count) => `e mais ${count} (veja \`--json\`).`,

@@ -214,6 +214,7 @@ function teamRulesLines(section: TeamRulesSection, { t: { teamRules: t }, langua
       removedOn: rule.removedAt ? formatDay(rule.removedAt, language) : null,
       file: rule.file,
       sha: rule.sha,
+      paths: rule.paths,
       theme: rule.theme!,
       windowDays,
       before: { share: percent(before.themeThreads, before.threads, language), themeThreads: before.themeThreads, threads: before.threads },

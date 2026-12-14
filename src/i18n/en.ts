@@ -839,6 +839,7 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
         `No rule has enough data: each window needs at least ${minThreads} classified threads. Widen the period with \`--since\`.`,
       effect: (rule: RuleEffectLine) =>
         `The rule "${rule.text}" came in on ${rule.addedOn} (${rule.file}, ${rule.sha}${rule.removedOn ? `, removed on ${rule.removedOn}` : ""}); ` +
+        (rule.paths.length > 0 ? `counting only the threads under ${rule.paths.map((path) => `\`${path}\``).join(", ")}, ` : "") +
         `the theme ${rule.theme} went from ${rule.before.share} (${rule.before.themeThreads} of ${rule.before.threads} threads) ` +
         `to ${rule.after.share} (${rule.after.themeThreads} of ${rule.after.threads}), over ${rule.windowDays} days before and after.`,
       more: (count: number) => `and ${count} more (see \`--json\`).`,
@@ -881,6 +882,8 @@ export interface RuleEffectLine {
   removedOn: string | null;
   file: string;
   sha: string;
+  /** The `paths` globs of the rule; empty when it applies everywhere. */
+  paths: readonly string[];
   theme: string;
   windowDays: number;
   before: { share: string; themeThreads: number; threads: number };

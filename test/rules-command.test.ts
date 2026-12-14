@@ -226,6 +226,7 @@ describe("scan reading a generated rule", () => {
       const content = await read(root, "app-graphql-types.md");
       const extracted = extractRules(log(`${FILE}/app-graphql-types.md`, content));
       assert.equal(extracted.length, 1);
+      assert.deepEqual(extracted[0]!.paths, ["app/graphql/types/**"]);
       const { classifier, asked } = recording();
       const [rule] = await classifyRulesWithCache(extracted, { classifier, cache: memory(), reclassify: false, log: () => {}, language: "en" });
       assert.deepEqual(asked, []);
