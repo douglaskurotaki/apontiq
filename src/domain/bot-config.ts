@@ -97,7 +97,8 @@ export function extractBotConfigChanges(log: string): BotConfigChange[] {
   for (const commit of parseLog(log)) {
     for (const file of commit.files) {
       const format = FORMATS.find((candidate) => file.file.startsWith(candidate.prefix) && file.file.endsWith(candidate.suffix));
-      if (!format) continue;
+      // A diff with no content (a mode change) leaves the instruction as it was.
+      if (!format || (!file.deleted && file.lines.length === 0 && file.removed.length === 0)) continue;
       const before = applied.get(file.file) ?? null;
       const after = file.deleted ? null : reviewGlobs(file.lines, format);
       const entry = { file: file.file, bot: format.bot, sha: commit.sha, at: commit.date };

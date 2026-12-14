@@ -103,6 +103,16 @@ describe("bot configuration changes in the git history", () => {
     assert.deepEqual(extractBotConfigChanges(LOG), CHANGES);
   });
 
+  it("keeps the instruction as it was through a diff with no content, such as a mode change", () => {
+    const modeOnly = `commit 5555555aaaaaaabbbbbbbcccccccdddddddeeee 2026-11-25T00:00:00Z
+
+diff --git a/${CODERABBIT_FILE} b/${CODERABBIT_FILE}
+old mode 100644
+new mode 100755
+`;
+    assert.deepEqual(extractBotConfigChanges(LOG + modeOnly), CHANGES);
+  });
+
   it("reads only the instruction folders of CodeRabbit and Copilot, the whole files, from the repository root", () => {
     assert.ok(BOT_CONFIG_LOG_ARGS.includes(":(glob).coderabbit/instructions/**/*.md"));
     assert.ok(BOT_CONFIG_LOG_ARGS.includes(":(glob).github/instructions/**/*.instructions.md"));
