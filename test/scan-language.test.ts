@@ -101,6 +101,7 @@ describe("team rules section in English", () => {
     removedAt: null,
     removedSha: null,
     fileDeleted: false,
+    paths: [],
     theme: "spec-espelho-faltando",
     newLabel: null,
     classified: true,
