@@ -1,4 +1,5 @@
-import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { isGeneratedRulesFile, planPathRules } from "../domain/path-rules.ts";
@@ -52,6 +53,18 @@ async function staysInClone(root: string, file: string): Promise<boolean> {
   return true;
 }
 
+/** A write cut short must not leave a file without its marker: the next run would take it for the team's and never repair it. */
+async function writeWhole(path: string, content: string): Promise<void> {
+  const tmp = `${path}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(tmp, content, { encoding: "utf8", flag: "wx" });
+    await rename(tmp, path);
+  } catch (error) {
+    await rm(tmp, { force: true });
+    throw error;
+  }
+}
+
 function stateOf(existing: string | null, content: string): PathRuleState {
   if (existing === null) return "new";
   if (!isGeneratedRulesFile(existing.split("\n"))) return "kept";
@@ -100,7 +113,7 @@ export const rulesCommand: Command = {
         if (state !== "new" && state !== "updated") continue;
         const path = join(root, file.file);
         await mkdir(dirname(path), { recursive: true });
-        await writeFile(path, content, "utf8");
+        await writeWhole(path, content);
       }
     }
 
