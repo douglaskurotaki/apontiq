@@ -1,5 +1,7 @@
-# Demo GIF of the README: the PR cycle of the real CLI on invented data.
-# Regenerate from the repository root: vhs .github/assets/demo.tape
+# Demo GIFs of the READMEs: the PR cycle of the real CLI on invented data.
+# Regenerate both from the repository root, one after the other (they share a temp dir):
+#   vhs .github/assets/demo.tape
+#   DEMO_LANG=pt-BR vhs -o .github/assets/demo.pt-BR.gif .github/assets/demo.tape
 #
 # Needs Node 24, git and VHS (https://github.com/charmbracelet/vhs); no GitHub
 # token, no Claude or Codex login, no network. .github/assets/demo/setup.ts
@@ -23,8 +25,8 @@ Set Theme { "name": "Apontiq", "background": "#0B1020", "foreground": "#E8E6FF",
 
 Hide
 # /opt/homebrew/bin first: on some Macs the node of nvm is a broken stub in non-interactive shells.
-# APONTIQ_LANG pins the language of the GIF, whatever the recorder's locale: it shows the pt-BR output.
-Type `export PATH="/opt/homebrew/bin:$PATH" DEMO="$PWD/.github/assets/demo" BASH_SILENCE_DEPRECATION_WARNING=1 APONTIQ_LANG=pt-BR`
+# APONTIQ_LANG pins the language of the CLI and of the invented comments, whatever the recorder's locale.
+Type `export PATH="/opt/homebrew/bin:$PATH" DEMO="$PWD/.github/assets/demo" BASH_SILENCE_DEPRECATION_WARNING=1 APONTIQ_LANG="${DEMO_LANG:-en}"`
 Enter
 Type `apontiq() { node --disable-warning=ExperimentalWarning "$DEMO/apontiq.ts" "$@"; }`
 Enter

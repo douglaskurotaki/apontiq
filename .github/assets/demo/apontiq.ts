@@ -6,7 +6,7 @@
 import { defaultContext } from "../../../src/commands/command.ts";
 import { git } from "../../../src/git.ts";
 import type { GraphQL } from "../../../src/github/graphql.ts";
-import { PULL_REQUEST_FOR_BRANCH_QUERY, PULL_REQUEST_QUERY } from "../../../src/github/pull-requests.ts";
+import { PULL_REQUEST_FOR_BRANCH_QUERY, PULL_REQUEST_QUERY, SAME_HEAD_QUERY } from "../../../src/github/pull-requests.ts";
 import { VIEWER_QUERY } from "../../../src/github/reply.ts";
 import type { Rest } from "../../../src/github/rest.ts";
 import { main } from "../../../src/main.ts";
@@ -33,8 +33,15 @@ const graphql = (async (query: string, variables: Record<string, unknown>) => {
   if (query === PULL_REQUEST_QUERY) {
     return { repository: { pullRequest: variables.number === PR_NUMBER ? pullRequestNode(await branchCommits()) : null } };
   }
+  if (query === SAME_HEAD_QUERY) {
+    const associatedPullRequests = {
+      pageInfo: { hasNextPage: false, endCursor: null },
+      nodes: [{ number: PR_NUMBER, state: "OPEN", headRefOid: variables.sha, baseRepository: { nameWithOwner: "acme/api" } }],
+    };
+    return { repository: { object: { id: "commit", associatedPullRequests }, pullRequest: { headRef: { id: "ref", associatedPullRequests } } } };
+  }
   if (query === VIEWER_QUERY) return { viewer: { login: "ana" } };
-  throw new Error("demo: o GitHub falso só responde às consultas do roteiro (PR, branch e viewer); nada é publicado.");
+  throw new Error("demo: o GitHub falso só responde às consultas do roteiro (PR, branch, commit de cabeça e viewer); nada é publicado.");
 }) as GraphQL;
 
 const rest: Rest = async () => {

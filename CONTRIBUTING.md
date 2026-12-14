@@ -87,7 +87,7 @@ npm run dev       # http://localhost:5173/
 npm run build     # fails on a broken link between pages
 ```
 
-The visual identity lives in `.github/assets/brand/` (see the [folder's README](.github/assets/brand/README.md)). The README GIF comes from `.github/assets/demo.tape`: `vhs .github/assets/demo.tape`, with made-up data and no network.
+The visual identity lives in `.github/assets/brand/` (see the [folder's README](.github/assets/brand/README.md)). The README GIFs, one per language, come from `.github/assets/demo.tape`, with made-up data and no network; its header has the command for each.
 
 ## Branch, commit and PR
 

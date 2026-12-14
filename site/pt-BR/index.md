@@ -50,4 +50,4 @@ apontiq scan --out diagnostico.md
 
 Precisa de Node 24, do `gh` logado e do Claude Code (ou do Codex) logado com a sua assinatura. O passo a passo está em [Começar](/pt-BR/guia/comecar).
 
-![Demonstração do Apontiq no terminal: preflight, status, reply e status --post num PR de exemplo com dados inventados](https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/demo.gif)
+![Demonstração do Apontiq no terminal: preflight, status, reply e status --post num PR de exemplo com dados inventados](https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/demo.pt-BR.gif)
