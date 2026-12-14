@@ -210,7 +210,20 @@ A Action funciona do mesmo jeito, com `--no-classify`: o status traz só as cont
 
 ## Configuração do time
 
-A Action roda sem checkout, então lê o `.apontiq.json` da branch base do PR pela API do GitHub (`GET /contents/.apontiq.json?ref=<SHA da base>`), nunca do código do PR: o autor do PR não consegue tirar temas graves nem quebrar o arquivo. O log diz de onde veio: `Configuração: .apontiq.json lido da branch base (abc1234) pela API do GitHub, não do código do PR.` Sem o arquivo na base, o log avisa e valem os padrões. Arquivo inválido na base (JSON quebrado, tema desconhecido) ou erro da API que não seja 404 falham o job com a causa no log, sem publicar o status. Uma chave de topo que esta versão da Action não lê, como uma que uma versão mais nova criou, fica de fora com uma anotação de aviso que a nomeia, e o status é publicado. Uma chave desconhecida dentro de `check` falha o job, porque o portão não sabe cumprir uma regra que não conhece. Mudar o `.apontiq.json` num PR só vale depois do merge. Por dentro, a Action grava o arquivo em `$RUNNER_TEMP/apontiq-config.json` e chama `apontiq status --config-file <caminho>`, uma flag interna que ignora o `.apontiq.json` local e não é para uso manual. Fora da Action, o comando continua lendo o arquivo da raiz do repositório.
+A Action roda sem checkout, então lê o `.apontiq.json` da branch base do PR pela API do GitHub (`GET /contents/.apontiq.json?ref=<SHA da base>`), nunca do código do PR: o autor do PR não consegue tirar temas graves nem quebrar o arquivo. O log diz de onde veio: `Configuração: .apontiq.json lido da branch base (abc1234) pela API do GitHub, não do código do PR.` Sem o arquivo na base, o log avisa e valem os padrões. Uma chave de topo que esta versão da Action não lê, como uma que uma versão mais nova criou, fica de fora com uma anotação de aviso que a nomeia, e o status é publicado.
+
+Um arquivo inválido na base (JSON quebrado, tema desconhecido ou uma chave desconhecida dentro de `check`, uma regra que o portão não sabe cumprir) falha o job e publica `failure` no commit de cabeça do PR, para um `success` anterior não continuar valendo. O log traz a causa:
+
+```text
+apontiq: configuração da branch base: .apontiq.json inválido: tema desconhecido em "graveThemes": "tema-que-nao-existe".
+Status publicado em 7f3a1e0: apontiq/fechamento · failure · configuração inválida na branch base
+```
+
+Num PR de fork, o job falha sem publicar, porque o token é somente leitura. Um erro da API que não seja 404 também falha o job sem publicar, e o status anterior continua no commit até a próxima execução.
+
+Mudar o `.apontiq.json` num PR só vale depois do merge. E um PR que já estava aberto continua com a configuração antiga: o GitHub só atualiza o commit da base de um PR quando a branch dele recebe a base (o botão "Update branch", um merge ou um rebase) ou quando a base do PR é trocada. Depois de consertar ou mudar o arquivo na base, traga a base para a branch de cada PR aberto.
+
+Por dentro, a Action grava o arquivo em `$RUNNER_TEMP/apontiq-config.json` e chama `apontiq status --config-file <caminho>`, uma flag interna que ignora o `.apontiq.json` local e não é para uso manual. Fora da Action, o comando continua lendo o arquivo da raiz do repositório.
 
 ## Versão do Claude Code
 
@@ -231,7 +244,7 @@ Resolver ou reabrir uma thread não roda o workflow: o GitHub não tem [gatilho 
 - uma thread grave resolvida continua com `failure` e segura o merge, se o status for obrigatório;
 - uma thread grave reaberta sem comentário volta a ficar pendente, mas o status continua `success`.
 
-O próximo push, review ou comentário de revisão (na linha do código) atualiza o status; um comentário geral no PR não atualiza, porque `issue_comment` não é gatilho. No workflow de [repositório público](#repositorio-publico), o review ou o comentário de revisão só vale quando vem de quem tem acesso. Para atualizá-lo na hora, refaça a última execução do PR: o `status` lê as threads de novo e publica o estado atual no commit de cabeça do PR, não no commit do evento original. Ele lê o `.apontiq.json` da branch base no commit do evento original, então uma configuração mudada depois não é aplicada: para aplicá-la, gere uma execução nova, com um push, um review ou um comentário de revisão.
+O próximo push, review ou comentário de revisão (na linha do código) atualiza o status; um comentário geral no PR não atualiza, porque `issue_comment` não é gatilho. No workflow de [repositório público](#repositorio-publico), o review ou o comentário de revisão só vale quando vem de quem tem acesso. Para atualizá-lo na hora, refaça a última execução do PR: o `status` lê as threads de novo e publica o estado atual no commit de cabeça do PR, não no commit do evento original. Ele lê o `.apontiq.json` da branch base no commit do evento original, então uma configuração mudada depois não é aplicada: para aplicá-la, traga a branch base para a branch do PR (veja [Configuração do time](#configuracao-do-time)).
 
 ```bash
 gh run list --workflow apontiq.yml --branch <branch do PR> --limit 5 --json databaseId,event,conclusion,displayTitle
