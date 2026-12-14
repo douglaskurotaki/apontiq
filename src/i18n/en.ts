@@ -382,9 +382,10 @@ Reads the merged PRs and their review threads through the GitHub API,
 classifies each thread by theme with your Claude Code (claude -p) or Codex
 (codex exec), on your subscription, and prints the report: closure of the
 findings, reviewer scorecard (how much each bot, the peers and the PR
-author are listened to), cost per finding that changed the code by bot
-(with the prices in \`costs\` of .apontiq.json), bot noise by path, where
-only people point it out, themes and predicted review by path. Inside a
+author are listened to), the scorecard by PR author (a person or a coding
+agent), cost per finding that changed the code by bot (with the prices in
+\`costs\` of .apontiq.json), bot noise by path, where only people point it
+out, themes and predicted review by path. Inside a
 local clone of the repository, the team rules section reads the git history
 of CLAUDE.md, AGENTS.md, the skills and \`.claude/rules/\` and shows, for
 each rule, the theme's share before and after the rule came in.
@@ -805,6 +806,21 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
     graveIgnored: {
       summary: (ignored: number, grave: number, share: string) => `**Ignored severe findings:** ${ignored} of ${grave} (${share})`,
       inPrs: (prs: number, links: string) => `, in ${plural(prs, "PR", "PRs")}: ${links}.`,
+    },
+    byPrAuthor: {
+      heading: "Scorecard by PR author",
+      intro:
+        "The scorecard split by who wrote the PR. A PR counts as an agent's when its author is an agent's bot (Copilot's coding agent, Claude) or one of its commits credits an agent (Claude Code's `Co-Authored-By` or `Generated with`, Copilot's co-author). " +
+        "The signals are declared, not verified, so the split is an estimate: squash merges and removed trailers hide part of the agents, and a trailer written by hand counts as an agent's. Other bots' PRs (Dependabot, Renovate) count as automation and stay out of the table. " +
+        "**Same product** counts, among the agents' PRs, the ones written by the agent of the reviewer bot's own vendor. People are never named.",
+      pullRequests: (people: number, agents: number, products: string, automation: number) =>
+        `PRs in the window: ${people} by people, ${agents} with an agent${products ? ` (${products})` : ""}, ${automation} by automation.`,
+      withoutAuthorKind: (count: number) =>
+        count === 1
+          ? "1 PR was read before Apontiq kept who wrote it: `apontiq scan --refresh` reads it again."
+          : `${count} PRs were read before Apontiq kept who wrote them: \`apontiq scan --refresh\` reads them again.`,
+      noAgents: "No PR of the window has an agent's signal.",
+      header: "| Reviewer | Findings on people's PRs | Changed the code | Findings on agents' PRs | Changed the code | Same product | Changed the code |",
     },
     botCosts: {
       heading: "Cost per finding that changed the code",

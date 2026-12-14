@@ -353,10 +353,10 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
 Lê os PRs mergeados e as threads de review pela API do GitHub, classifica
 cada thread por tema com o seu Claude Code (claude -p) ou Codex (codex exec), na sua assinatura,
 e imprime o relatório: fechamento dos achados, Placar dos revisores (o
-quanto cada bot, os colegas e o autor do PR são ouvidos), custo por
-achado que mudou o código, por bot (com os preços de \`costs\` no
-.apontiq.json), ruído dos bots por caminho, onde só as pessoas apontam,
-temas e review
+quanto cada bot, os colegas e o autor do PR são ouvidos), Placar por
+autor do PR (pessoa ou agente), custo por achado que mudou o código, por
+bot (com os preços de \`costs\` no .apontiq.json), ruído dos bots por
+caminho, onde só as pessoas apontam, temas e review
 previsto por caminho. Dentro de um clone local do repositório, a seção
 Regras do time lê o histórico git do CLAUDE.md, do AGENTS.md, das skills
 e de \`.claude/rules/\` e mostra, por regra, a fatia do tema antes e depois
@@ -757,6 +757,21 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
     graveIgnored: {
       summary: (ignored, grave, share) => `**Achados graves ignorados:** ${ignored} de ${grave} (${share})`,
       inPrs: (prs, links) => `, em ${plural(prs, "PR", "PRs")}: ${links}.`,
+    },
+    byPrAuthor: {
+      heading: "Placar por autor do PR",
+      intro:
+        "O Placar dividido por quem escreveu o PR. Um PR conta como de agente quando o autor é o bot de um agente (o agente do Copilot, o Claude) ou um commit dele credita um agente (o `Co-Authored-By` ou o `Generated with` do Claude Code, o co-autor do Copilot). " +
+        "Os sinais são declarados, não verificados, então a divisão é uma estimativa: o squash e os trailers apagados escondem parte dos agentes, e um trailer escrito à mão conta como de agente. Os PRs de outros bots (Dependabot, Renovate) contam como automação e ficam fora da tabela. " +
+        "**Mesmo produto** conta, entre os PRs de agente, os escritos pelo agente do mesmo fornecedor do bot revisor. As pessoas nunca aparecem pelo nome.",
+      pullRequests: (people, agents, products, automation) =>
+        `PRs na janela: ${people} de pessoas, ${agents} com agente${products ? ` (${products})` : ""}, ${automation} de automação.`,
+      withoutAuthorKind: (count) =>
+        count === 1
+          ? "1 PR foi lido antes de o Apontiq guardar quem o escreveu: `apontiq scan --refresh` o lê de novo."
+          : `${count} PRs foram lidos antes de o Apontiq guardar quem os escreveu: \`apontiq scan --refresh\` os lê de novo.`,
+      noAgents: "Nenhum PR da janela tem sinal de agente.",
+      header: "| Revisor | Achados em PRs de pessoas | Mudou o código | Achados em PRs de agente | Mudou o código | Mesmo produto | Mudou o código |",
     },
     botCosts: {
       heading: "Custo por achado que mudou o código",

@@ -35,7 +35,7 @@ State of each finding at merge. **Ignored**: no reply with a decision, thread no
 …
 ```
 
-After the closure come the ignored severe findings, the reviewer scorecard, the cost per finding that changed the code, the bot noise by path, where only people point it out, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report and the progress lines follow the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. The `--json` is the same in both languages.
+After the closure come the ignored severe findings, the reviewer scorecard, the scorecard by PR author, the cost per finding that changed the code, the bot noise by path, where only people point it out, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report and the progress lines follow the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. The `--json` is the same in both languages.
 
 ## Options
 
@@ -212,6 +212,33 @@ How much each reviewer is listened to. Each bot gets a row, by login; people are
 - **Who counts as another reviewer.** Each bot, by login, and each person, by login, even though people show up only in the `Peers` and `PR author` groups. A bot pointing twice at the same spot does not repeat anyone. A peer repeating another peer does count in the `Peers` row: two people saying the same thing is the repetition the column measures, and the row still names no one.
 
 In the `--json`, the `reviewerScorecard` field has one entry per row, with counts instead of shares: `reviewer` (the bot's login, or `null` for the people groups), `kind` (`bot`, `peer` or `self`), `findings`, `prs`, `closure` (the count per state, without bot replies, `total` and `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave`, `graveIgnored`, `repeats` and `unique`. The last two count classified findings, so, like `grave`, they are 0 only when no finding is classified, not even in the cache: with `--no-classify`, the themes an earlier run left in the cache count.
+
+### Scorecard by PR author {#by-pr-author}
+
+With agents writing PRs, an AI reviewer more and more reviews another agent's code, often from its own vendor. This section splits the scorecard by who wrote the PR, so you can see whether a bot is listened to as much on agents' PRs as on people's, and how its vendor's reviewer does on its own agent's PRs.
+
+```markdown
+## Scorecard by PR author
+
+…
+
+PRs in the window: 80 by people, 25 with an agent (claude 18, copilot 7), 12 by automation.
+
+| Reviewer | Findings on people's PRs | Changed the code | Findings on agents' PRs | Changed the code | Same product | Changed the code |
+|---|---|---|---|---|---|---|
+| `coderabbitai[bot]` | 90 | 55% | 30 | 47% | — | — |
+| Peers | 70 | 72% | 26 | 65% | — | — |
+| `claude[bot]` | 10 | 60% | 22 | 41% | 15 | 33% |
+```
+
+- **What makes a PR an agent's.** The author is an agent's bot (`copilot-swe-agent` for Copilot's coding agent, `claude` for Claude), or a commit read by the `scan` credits an agent: a `Co-Authored-By` with `noreply@anthropic.com` or a "Generated with [Claude Code]" line, or a co-author with Copilot's `…+Copilot@users.noreply.github.com` address. Other bots' PRs (Dependabot, Renovate) count as automation and stay out of the table. The rest is people's. An agent enters the list only with an official source or GitHub's own data for it.
+- **An estimate, from declared signals.** A squash merge keeps only the final commit, and anyone can remove a trailer, so some PRs counted as people's were written with an agent. The signals are not verified either: a trailer written by hand counts as an agent's. Both directions make the split an estimate.
+- **Same product.** For a reviewer bot made by an agent's vendor (`claude[bot]` for Claude, `copilot-pull-request-reviewer[bot]` for Copilot), the findings on PRs written by that same vendor's agent, and how many changed the code. A PR with signals of two agents counts for both, here and in the count by product. Other reviewers show `—`.
+- **Changed the code.** As the scorecard counts it: fixed, resolved with the line changed and changed without a record, without bot replies.
+- **What is read.** The `scan` asks GitHub for the message of the last 100 commits of each PR, the same commits it already reads, which costs no extra rate limit points, and keeps in the cache only the co-author and "Generated with" lines, never the rest of the message. A PR read by an older version has none of this and stays out of the cut: a line says how many, and `apontiq scan --refresh` reads them again.
+- **No names.** The rows are the scorecard's: bots by login and people grouped. The PR author is never shown.
+
+In the `--json`, `byPrAuthor` has `pullRequests` (`pessoa`, `agente` and `automacao`), `withoutAuthorKind`, `agentProducts` (`product` and `pullRequests`) and `rows`: `reviewer`, `kind`, `product`, and `pessoa`, `agente` and `sameProduct` (`null` for a reviewer without a product), each with `findings`, `prs`, `changedCode` and `percent`.
 
 ### Cost per finding that changed the code {#bot-costs}
 

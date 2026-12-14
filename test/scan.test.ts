@@ -229,7 +229,7 @@ describe("runScan", () => {
     try {
       const gone = "9e8d7c6b5a4f30211f0e9d8c7b6a5f4e3d2c1b0a";
       const nodes = [5, 4, 3, 2, 1].map((number) => prNode(number, `2026-11-2${number}T00:00:00Z`, [threadNode(`T${number}`, [["bruno", "renomeie"]])]));
-      nodes[4]!.commits.nodes = [{ commit: { oid: gone, author: { user: null } } }];
+      nodes[4]!.commits.nodes = [{ commit: { oid: gone, message: "Change", author: { user: null } } }];
       const path = ["repository", "pullRequests", "nodes", 4, "commits", "nodes", 0, "commit", "author", "user"];
       const notFound = { type: "NOT_FOUND", path, locations: [{ line: 7, column: 30 }], message: "Not Found" };
       const payload = { data: { repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } }, errors: [notFound, notFound] };

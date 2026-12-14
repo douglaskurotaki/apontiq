@@ -101,7 +101,7 @@ describe("runReply", () => {
 describe("runReply --sha from an account that cannot close by SHA", () => {
   const commitBy = (author: string | null): GraphQL => {
     const node = prNode(7, "2026-12-01T00:00:00Z", [threadNode("T_ONE", [["coderabbitai", "**N+1**", "Bot"]])]);
-    node.commits.nodes = [{ commit: { oid: SHA, author: { user: author === null ? null : { login: author } } } }];
+    node.commits.nodes = [{ commit: { oid: SHA, message: "Change", author: { user: author === null ? null : { login: author } } } }];
     return (async (query: string) => {
       if (query.includes("addPullRequestReviewThreadReply")) return { addPullRequestReviewThreadReply: { comment: { url: REPLY_URL } } };
       return { repository: { pullRequest: { ...node, state: "OPEN", mergedAt: null } } };
@@ -411,7 +411,7 @@ describe("runReply --sha warning in English", () => {
   const pr = (author: { login: string; __typename: string }, commitAuthor: string | null): GraphQL => {
     const node = prNode(7, "2026-12-01T00:00:00Z", [threadNode("T_ONE", [["coderabbitai", "**N+1**", "Bot"]])]);
     node.author = author;
-    node.commits.nodes = [{ commit: { oid: SHA, author: { user: commitAuthor === null ? null : { login: commitAuthor } } } }];
+    node.commits.nodes = [{ commit: { oid: SHA, message: "Change", author: { user: commitAuthor === null ? null : { login: commitAuthor } } } }];
     return (async () => ({ repository: { pullRequest: { ...node, state: "OPEN", mergedAt: null } } })) as GraphQL;
   };
   const ana = { login: "ana", __typename: "User" };

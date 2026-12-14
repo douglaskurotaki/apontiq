@@ -68,7 +68,7 @@ The cache lives outside the analyzed repository, one per repository:
 
 | File | Contents |
 |---|---|
-| `pull-requests/` | Merged PRs read by `scan`, one file per PR (`<number>.json`) with the threads and the comment text, and `progress.json`, where the next `scan` resumes from. It replaces the single `pull-requests.json` of earlier versions |
+| `pull-requests/` | Merged PRs read by `scan`, one file per PR (`<number>.json`) with the threads, the comment text and, of each commit message, only the co-author and "Generated with" lines, and `progress.json`, where the next `scan` resumes from. It replaces the single `pull-requests.json` of earlier versions |
 | `classifications.json` | Theme and verdicts of each thread (over every reply, and over people's replies alone), with the classifier, the taxonomy version, the fingerprint of the replies and the version of the rule that picks the replies sent |
 | `rule-classifications.json` | Theme of each team rule, by the hash of its text |
 | `preflight-runs.json` | Each `preflight` run: branch, head SHA, base, predicted themes and time |
