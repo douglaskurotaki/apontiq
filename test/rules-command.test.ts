@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { RuleClassifier } from "../src/classify/rules.ts";
 import { classifyRulesWithCache } from "../src/classify/rules-cached.ts";
+import { planPathRules } from "../src/domain/path-rules.ts";
+import type { PathPrior } from "../src/domain/priors.ts";
 import { extractRules } from "../src/domain/team-rules.ts";
 import { TAXONOMY_VERSION } from "../src/domain/taxonomy.ts";
 import type { PullRequest } from "../src/domain/types.ts";
@@ -193,6 +195,28 @@ describe("apontiq rules", () => {
       assert.equal(await main(["rules", "--repo", "acme/api"], ctx), 1);
       assert.equal(ctx.logs.at(-1), "apontiq: apontiq rules writes into the repository: run it inside a clone of acme/api.");
     });
+  });
+});
+
+describe("planPathRules", () => {
+  const prior = (prefix: string): PathPrior => ({ prefix, prefixThreads: 10, theme: "migration-schema", threads: 6, share: 0.6, lift: 5 });
+  const names = (...prefixes: string[]) => Object.fromEntries(planPathRules(prefixes.map(prior)).files.map((file) => [file.prefix, file.file.slice(`${FILE}/`.length)]));
+
+  it("names the file of a path from the path alone, whatever other paths make the cut", () => {
+    const both = names("app-a/b", "app/a-b", "db/migrate");
+    assert.equal(both["db/migrate"], "db-migrate.md");
+    assert.notEqual(both["app-a/b"], both["app/a-b"]);
+    assert.equal(names("app/a-b")["app/a-b"], both["app/a-b"]);
+    assert.equal(names("app-a/b")["app-a/b"], both["app-a/b"]);
+  });
+
+  it("keeps the name of a deep path short enough for the file system", () => {
+    const long = (end: string) => ["a".repeat(100), "b".repeat(100), `${"c".repeat(99)}${end}`].join("/");
+    const files = names(long("1"), long("2"));
+    for (const name of Object.values(files)) assert.ok(Buffer.byteLength(name) <= 255, name);
+    assert.notEqual(files[long("1")], files[long("2")]);
+    const wide = names(["á".repeat(100), "é".repeat(100)].join("/"));
+    for (const name of Object.values(wide)) assert.ok(Buffer.byteLength(name) <= 255, name);
   });
 });
 

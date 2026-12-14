@@ -38,8 +38,30 @@ export interface PathRulesPlan {
   skipped: number;
 }
 
-function slugOf(prefix: string): string {
-  return prefix.toLowerCase().replace(/[^\p{L}\p{N}_.-]+/gu, "-").replace(/^[.-]+|-+$/g, "") || "root";
+/** Code points of the readable part of a file name: at 4 bytes each, the name stays under the 255 bytes of a file system. */
+const MAX_SLUG = 60;
+
+/** FNV-1a, 32 bits: a short, stable id of a path, with no dependency. */
+function hashOf(text: string): string {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(text)) {
+    hash ^= byte;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+/**
+ * The file name of a path, from the path alone: the next run, with other paths in or out of the cut,
+ * must find the same file. `db/migrate` becomes `db-migrate`. A path the slug cannot be read back
+ * from (a `-` in a directory, a capital, a character the slug drops) or a slug cut for length gets
+ * `--` and a hash of the path; a plain slug never has `--`, so the two kinds never meet.
+ */
+function fileNameOf(prefix: string): string {
+  const full = prefix.toLowerCase().replace(/[^\p{L}\p{N}_.-]+/gu, "-").replace(/^[.-]+|-+$/g, "") || "root";
+  const slug = [...full].slice(0, MAX_SLUG).join("").replace(/[.-]+$/, "") || "root";
+  const plain = slug === prefix.split("/").join("-") && !prefix.split("/").some((dir) => dir.includes("-"));
+  return plain ? slug : `${slug}--${hashOf(prefix)}`;
 }
 
 /** The priors grouped into one file per path, with a stable name and the taxonomy themes only. */
@@ -57,14 +79,9 @@ export function planPathRules(priors: readonly PathPrior[], extraGraveThemes: re
     byPrefix.set(prior.prefix, [...(byPrefix.get(prior.prefix) ?? []), theme]);
   }
 
-  const used = new Set<string>();
   const files = [...byPrefix.keys()].sort().map((prefix): PathRuleFile => {
-    const slug = slugOf(prefix);
-    let name = slug;
-    for (let n = 2; used.has(name); n++) name = `${slug}-${n}`;
-    used.add(name);
     const themes = byPrefix.get(prefix)!.sort((a, b) => b.share - a.share || a.theme.localeCompare(b.theme));
-    return { prefix, file: `${GENERATED_RULES_DIR}/${name}.md`, themes };
+    return { prefix, file: `${GENERATED_RULES_DIR}/${fileNameOf(prefix)}.md`, themes };
   });
   return { files, skipped: skipped.size };
 }
