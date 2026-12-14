@@ -96,6 +96,20 @@ describe("bot noise by path", () => {
     const sourcery = en.slice(en.indexOf("### `sourcery-ai[bot]`"));
     assert.match(sourcery, /Put this instruction in the bot's configuration, for the files under `lib\/tasks\/\*\*`:\n\n```text\nIn `lib\/tasks\/\*\*`, the team discarded 5 of 5 comments about /);
     assert.doesNotMatch(sourcery, /\.coderabbit|\.github\/instructions/);
+
+    const pt = section(renderMarkdown(report, "pt-BR"), "Ruído dos bots por caminho");
+    assert.match(pt, /Para o code review do Copilot, em `\.github\/instructions\/apontiq-db-migrate-migration-schema\.instructions\.md`:/);
+    assert.match(pt, /```markdown\n---\napplyTo: "db\/migrate\/\*\*"\nexcludeAgent: "cloud-agent"\n---\nEm `db\/migrate\/\*\*`, o time descartou 5 de 5 comentários sobre /);
+    assert.match(pt, /Ponha esta instrução na configuração do bot, para os arquivos em `lib\/tasks\/\*\*`:\n\n```text\nEm `lib\/tasks\/\*\*`, o time descartou 5 de 5 comentários sobre /);
+  });
+
+  it("shows the 10 most discarded and counts the rest, in both languages", () => {
+    const dirs = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"];
+    const report = build(dirs.map((dir) => many(5, { author: "coderabbitai[bot]", path: `app/${dir}/x.rb`, theme: "nomeacao-estilo", closure: "ignorado" })).flat());
+    assert.equal(report.botNoise.entries.length, 10);
+    assert.equal(report.botNoise.omitted, 2);
+    assert.match(section(renderMarkdown(report, "en"), "Bot noise by path"), /… and 2 more above the cut\./);
+    assert.match(section(renderMarkdown(report, "pt-BR"), "Ruído dos bots por caminho"), /… e mais 2 acima do corte\./);
   });
 
   it("never suggests silencing a severe theme, from the taxonomy or from graveThemes", () => {
@@ -121,6 +135,7 @@ describe("bot noise by path", () => {
     ]);
     assert.deepEqual(report.botNoise.entries, []);
     assert.match(section(renderMarkdown(report, "en"), "Bot noise by path"), /No bot is discarded above the cut \(at least 5 findings in the same path and theme, at most 20% of them changing the code\)\./);
+    assert.match(section(renderMarkdown(report, "pt-BR"), "Ruído dos bots por caminho"), /Nenhum bot é descartado acima do corte \(pelo menos 5 achados no mesmo caminho e tema, no máximo 20% deles mudando o código\)\./);
   });
 
   it("counts a fix proven by a SHA even when the thread has no current verdict, as the scorecard does", () => {
@@ -143,5 +158,7 @@ describe("bot noise by path", () => {
   it("says the section needs the classifier when the threads have no theme", () => {
     const markdown = renderMarkdown(build(NOISY, { classify: false }), "en");
     assert.match(section(markdown, "Bot noise by path"), /Needs the themes: run `apontiq scan` without `--no-classify`\./);
+    const pt = renderMarkdown(build(NOISY, { classify: false }), "pt-BR");
+    assert.match(section(pt, "Ruído dos bots por caminho"), /Precisa dos temas: rode o `apontiq scan` sem `--no-classify`\./);
   });
 });
