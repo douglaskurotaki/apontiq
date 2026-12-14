@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CLASSIFIER_AUTHS, CLASSIFIER_PROVIDERS, isClassifierAuth, isClassifierProvider, type ClassifierAuth, type ClassifierProvider } from "./classify/factory.ts";
 import { isRunAgent, RUN_AGENTS, type RunAgent } from "./agent/run.ts";
+import type { BotPrice } from "./domain/bot-cost.ts";
 import { parseSince } from "./domain/since.ts";
 import { OTHER_THEME, THEME_SLUGS } from "./domain/taxonomy.ts";
 import { LocalizedError, type LocalizedText } from "./i18n/localized-error.ts";
@@ -26,6 +27,8 @@ export interface ApontiqConfig {
   preflight: { window: string; minLift: number; minSupport: number };
   /** Agent of a bare `--run` in `preflight` and `resolve`. */
   run: { agent: RunAgent };
+  /** Price of each bot, by login as written, for the scan's cost per finding that changed the code. Absent when unset. */
+  costs?: Record<string, BotPrice>;
 }
 
 export const CONFIG_FILE = ".apontiq.json";
@@ -55,11 +58,25 @@ function isWindow(value: string): boolean {
   }
 }
 
+function isPositive(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+/** Exactly one of `perPullRequest` and `perMonth`, a positive number; null for anything else. */
+function parsePrice(value: unknown): BotPrice | null {
+  if (!isRecord(value)) return null;
+  const keys = Object.keys(value);
+  if (keys.length !== 1) return null;
+  if (isPositive(value.perPullRequest)) return { perPullRequest: value.perPullRequest };
+  if (isPositive(value.perMonth)) return { perMonth: value.perMonth };
+  return null;
+}
+
 /** Validates a parsed `.apontiq.json`; missing keys fall back to the defaults. */
 export function parseConfig(raw: unknown): ApontiqConfig {
   if (!isRecord(raw)) throw new ConfigError((messages) => messages.config.notAnObject(CONFIG_FILE));
   const errors: LocalizedText[] = [];
-  const known = new Set(["classifier", "graveThemes", "check", "preflight", "run"]);
+  const known = new Set(["classifier", "graveThemes", "check", "preflight", "run", "costs"]);
   for (const key of Object.keys(raw)) {
     if (!known.has(key)) errors.push((messages) => messages.config.unknownKey(key));
   }
@@ -141,6 +158,19 @@ export function parseConfig(raw: unknown): ApontiqConfig {
     else if (raw.run.agent !== undefined) {
       if (!isRunAgent(raw.run.agent)) errors.push((messages) => messages.config.mustBeOneOf("run.agent", RUN_AGENTS));
       else config.run.agent = raw.run.agent;
+    }
+  }
+
+  if (raw.costs !== undefined) {
+    if (!isRecord(raw.costs)) errors.push((messages) => messages.config.mustBeObject("costs"));
+    else {
+      const costs: Record<string, BotPrice> = {};
+      for (const [login, value] of Object.entries(raw.costs)) {
+        const price = parsePrice(value);
+        if (login.trim() === "" || price === null) errors.push((messages) => messages.config.invalidCost(`costs.${login}`));
+        else costs[login.trim()] = price;
+      }
+      config.costs = costs;
     }
   }
 
