@@ -60,9 +60,10 @@ async function seed(cache: string, extra?: Parameters<typeof history>[0]) {
   await store.saveClassifications(classifications);
 }
 
-function clone(root: string): Git {
+function clone(root: string, origin = "git@github.com:acme/api.git"): Git {
   return async (args) => {
     if (args.includes("--show-toplevel")) return root;
+    if (args.join(" ") === "remote get-url origin") return origin;
     throw new Error(`unexpected git ${args.join(" ")}`);
   };
 }
@@ -188,13 +189,23 @@ describe("apontiq rules", () => {
     });
   });
 
-  it("asks for a clone of the repository", async () => {
-    await withRepo(async (root, cache) => {
-      await seed(cache);
-      const ctx = fakeContext({ language: "en", cwd: root, env: { APONTIQ_CACHE_DIR: cache }, git: async () => Promise.reject(new Error("not a repo")) });
-      assert.equal(await main(["rules", "--repo", "acme/api"], ctx), 1);
-      assert.equal(ctx.logs.at(-1), "apontiq: apontiq rules writes into the repository: run it inside a clone of acme/api.");
-    });
+  it("asks for a clone of the repository it reads, in both languages", async () => {
+    const expected = {
+      en: "apontiq: apontiq rules writes into the repository: run it inside a clone of acme/api.",
+      "pt-BR": "apontiq: O apontiq rules grava no repositório: rode-o dentro de um clone de acme/api.",
+    };
+    const outside: Git = async () => Promise.reject(new Error("not a repo"));
+    for (const language of ["en", "pt-BR"] as const) {
+      for (const git of [outside, null]) {
+        await withRepo(async (root, cache) => {
+          await seed(cache);
+          const ctx = fakeContext({ language, cwd: root, env: { APONTIQ_CACHE_DIR: cache }, git: git ?? clone(root, "git@github.com:other/project.git") });
+          assert.equal(await main(["rules", "--repo", "acme/api", "--write"], ctx), 1);
+          assert.equal(ctx.logs.at(-1), expected[language]);
+          await assert.rejects(read(root, "db-migrate.md"), { code: "ENOENT" });
+        });
+      }
+    }
   });
 });
 

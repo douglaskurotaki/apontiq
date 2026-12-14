@@ -4,10 +4,10 @@ import { parseArgs } from "node:util";
 import { isGeneratedRulesFile, planPathRules } from "../domain/path-rules.ts";
 import { DEFAULT_PRIOR_OPTIONS, pathPriors } from "../domain/priors.ts";
 import { parseSince } from "../domain/since.ts";
-import { repoRoot } from "../git.ts";
 import { formatRepo } from "../github/repo.ts";
 import { messagesFor } from "../i18n/language.ts";
 import { renderPathRuleFile, renderRulesOutput, type PathRuleState } from "../report/path-rules.ts";
+import { cloneRoot } from "../rules/load-team-rules.ts";
 import { cacheDir, createCache } from "../store/cache.ts";
 import { resolveConfig, resolveRepo, type Command } from "./command.ts";
 import { historyThreads } from "./preflight.ts";
@@ -47,7 +47,7 @@ export const rulesCommand: Command = {
     const slug = formatRepo(repo);
     const t = messagesFor(context.language).rules;
 
-    const root = await repoRoot(context.git, context.cwd);
+    const root = await cloneRoot(context.git, context.cwd, repo);
     if (!root) throw new Error(t.notInClone(slug));
     const cache = createCache(cacheDir(repo, context.env));
     const prs = await cache.loadPullRequests();
