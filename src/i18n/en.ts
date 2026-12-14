@@ -811,7 +811,7 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
       heading: "Scorecard by PR author",
       intro:
         "The scorecard split by who wrote the PR. A PR counts as an agent's when its author is an agent's bot (Copilot's coding agent, Claude) or one of its commits credits an agent (Claude Code's `Co-Authored-By` or `Generated with`, Copilot's co-author). " +
-        "Squash merges and removed trailers hide part of the agents, so the agents' count is a floor: some PRs counted as people's were written with an agent. Other bots' PRs (Dependabot, Renovate) count as automation and stay out of the table. " +
+        "The signals are declared, not verified, so the split is an estimate: squash merges and removed trailers hide part of the agents, and a trailer written by hand counts as an agent's. Other bots' PRs (Dependabot, Renovate) count as automation and stay out of the table. " +
         "**Same product** counts, among the agents' PRs, the ones written by the agent of the reviewer bot's own vendor. People are never named.",
       pullRequests: (people: number, agents: number, products: string, automation: number) =>
         `PRs in the window: ${people} by people, ${agents} with an agent${products ? ` (${products})` : ""}, ${automation} by automation.`,

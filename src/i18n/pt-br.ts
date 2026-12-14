@@ -762,7 +762,7 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
       heading: "Placar por autor do PR",
       intro:
         "O Placar dividido por quem escreveu o PR. Um PR conta como de agente quando o autor é o bot de um agente (o agente do Copilot, o Claude) ou um commit dele credita um agente (o `Co-Authored-By` ou o `Generated with` do Claude Code, o co-autor do Copilot). " +
-        "O squash e os trailers apagados escondem parte dos agentes, então a contagem de agentes é um piso: alguns PRs contados como de pessoas foram escritos com agente. Os PRs de outros bots (Dependabot, Renovate) contam como automação e ficam fora da tabela. " +
+        "Os sinais são declarados, não verificados, então a divisão é uma estimativa: o squash e os trailers apagados escondem parte dos agentes, e um trailer escrito à mão conta como de agente. Os PRs de outros bots (Dependabot, Renovate) contam como automação e ficam fora da tabela. " +
         "**Mesmo produto** conta, entre os PRs de agente, os escritos pelo agente do mesmo fornecedor do bot revisor. As pessoas nunca aparecem pelo nome.",
       pullRequests: (people, agents, products, automation) =>
         `PRs na janela: ${people} de pessoas, ${agents} com agente${products ? ` (${products})` : ""}, ${automation} de automação.`,

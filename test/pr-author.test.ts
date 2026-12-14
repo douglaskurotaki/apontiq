@@ -160,10 +160,10 @@ describe("scorecard by PR author", () => {
     });
   });
 
-  it("writes the section in both languages, as a floor estimate and without people's names", () => {
+  it("writes the section in both languages, as an estimate from declared signals and without people's names", () => {
     const report = build();
     const en = section(renderMarkdown(report, "en"), "Scorecard by PR author");
-    assert.match(en, /Squash merges and removed trailers hide part of the agents, so the agents. count is a floor/);
+    assert.match(en, /The signals are declared, not verified, so the split is an estimate: squash merges and removed trailers hide part of the agents, and a trailer written by hand counts as an agent's\./);
     assert.match(en, /PRs in the window: 2 by people, 2 with an agent \(claude 1, copilot 1\), 1 by automation\./);
     assert.match(en, /1 PR was read before Apontiq kept who wrote it: `apontiq scan --refresh` reads it again\./);
     assert.match(en, /\| `claude\[bot\]` \| 0 \| — \| 3 \| 33% \| 2 \| 0% \|/);
