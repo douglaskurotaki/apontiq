@@ -4,6 +4,7 @@ import type { ClassifierAuth } from "../classify/factory.ts";
 import { severityMarker, type BotSeverity, type SeverityLevel } from "../domain/bot-severity.ts";
 import type { FindingState } from "../domain/finding.ts";
 import type { Closure, PullRequestState, ReviewerKind } from "../domain/types.ts";
+import type { PathRuleState } from "../report/path-rules.ts";
 import type { RunModeCommand } from "../report/run-mode.ts";
 import { formatPullRequests, formatTime } from "./format.ts";
 import { plural } from "./plural.ts";
@@ -438,6 +439,29 @@ up in the review.
                        (default agent: run.agent in .apontiq.json, or claude)
 `,
     },
+    rules: {
+      summary: "path rules for the agent, from the review history",
+      help: `apontiq rules: path rules for the agent, from the review history
+
+Turns the predicted review by path into rules that Claude Code loads only
+when it works on those files: one file per path in .claude/rules/apontiq/,
+with the path in the front matter and, for each theme the review keeps
+pointing at there, what to check. It reads only the apontiq scan cache, with
+the window and cut of apontiq preflight: no network and no model. No review
+comment text goes into the files.
+
+Without --write, it shows the files it would write. With --write, it writes
+the new ones and rewrites the ones that still carry the Apontiq marker line;
+a file without the marker is yours and is never touched. Nothing is deleted,
+committed or pushed: review the diff and commit. The next apontiq scan
+measures the effect of each rule in the Team rules section.
+
+  --repo <owner/name>  repository (default: origin remote of the current directory)
+  --window <window>    history window: 90d, 6w, 6m, 1y or YYYY-MM-DD
+                       (default: preflight.window in .apontiq.json, or 90d)
+  --write              writes the files instead of showing them
+`,
+    },
     status: {
       summary: "findings and closure of a PR, usually an open one",
       help: `apontiq status: findings and closure of a PR
@@ -630,6 +654,49 @@ If \`preflight\` says there is no scan cache, tell the developer that \`apontiq 
 
 The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apontiq status\`, which also shows what is still pending.
 `,
+  },
+  rules: {
+    notInClone: (repo: string) => `apontiq rules writes into the repository: run it inside a clone of ${repo}.`,
+    noScanCache: (repo: string) => `There is no scan cache for ${repo}. Run \`apontiq scan --repo ${repo}\` first.`,
+    outsideClone: (file: string) =>
+      `\`${file}\` leads outside the clone through a symbolic link, so apontiq rules does not read or write it. Replace the link with a directory or file inside the clone and run it again.`,
+    title: (repo: string) => `# Path rules for ${repo}`,
+    /** `since` and `until` are formatted days. */
+    summary: (files: number, minLift: number, minSupport: number, since: string, until: string) =>
+      `${plural(files, "path", "paths")} with a theme above the cut (lift ≥ ${minLift}× and at least ${minSupport} threads of the theme) in the review history from ${since} to ${until}.`,
+    none: (minLift: number, minSupport: number, since: string, until: string) =>
+      `No path has a theme above the cut (lift ≥ ${minLift}× and at least ${minSupport} threads of the theme) in the review history from ${since} to ${until}. ` +
+      "Run `apontiq scan` with the classifier (without `--no-classify`) or widen the window with `--window`.",
+    skipped: (count: number) =>
+      count === 1
+        ? "1 path was left out: its name has a character that does not fit in a glob."
+        : `${count} paths were left out: their names have a character that does not fit in a glob.`,
+    dryRun: "Nothing was written: run `apontiq rules --write` to write these files, then review the diff and commit.",
+    written: "Review the diff (`git status`, `git diff`) and commit the files you want to keep.",
+    /** What `--write` did to each file. */
+    state: {
+      new: "new file",
+      updated: "updated",
+      unchanged: "unchanged",
+      kept: "left as is: it has no Apontiq marker, so it is yours",
+    } satisfies Record<PathRuleState, string>,
+    /** What `--write` would do, in the headings of a run without it. */
+    wouldBe: {
+      new: "new file",
+      updated: "would be updated",
+      unchanged: "unchanged",
+      kept: "left as is: it has no Apontiq marker, so it is yours",
+    } satisfies Record<PathRuleState, string>,
+    /** The text of a generated rules file, which the agent reads. */
+    file: {
+      marker: (repo: string) => `Written by \`apontiq rules --write\` from the review history of ${repo}. Delete this line to make the file yours: Apontiq will leave it alone.`,
+      heading: (prefix: string) => `# Review history: ${prefix}`,
+      /** The bullet must not change between runs: an edited bullet is a new rule for the scan. */
+      rule: (theme: string, grave: boolean, prefix: string, description: string) =>
+        `- \`${theme}\`${grave ? " (severe)" : ""}: review keeps pointing at this under \`${prefix}/\`. Before you finish a change here, check: ${THEME_DESCRIPTIONS_EN[theme] ?? description}.`,
+      stats: (threads: number, prefixThreads: number, prefix: string, share: string, lift: string) =>
+        `${threads} of ${prefixThreads} review threads under ${prefix}/ (${share}, ${lift}× the repository)`,
+    },
   },
   scan: {
     fetching: (repo: string, since: string) => `Fetching merged PRs of ${repo} created since ${since}…`,

@@ -11,6 +11,7 @@ apontiq --version
 | [`scan`](/pt-BR/comandos/scan) | Uma vez, e de tempos em tempos | Diagnóstico de review a partir dos PRs mergeados: fechamento, Placar dos revisores, temas, review previsto por caminho, Regras do time e medição do preflight | GitHub (leitura) e classificador |
 | [`init`](/pt-BR/comandos/init) | Uma vez por repositório | Cria o `.apontiq.json`, a skill do Claude Code e um bloco no AGENTS.md | Só arquivos locais |
 | [`preflight`](/pt-BR/comandos/preflight) | Antes de abrir o PR | Review previsto para o diff local, com a probabilidade histórica e exemplos | Só o git local e o cache |
+| [`rules`](/pt-BR/comandos/rules) | Depois de um scan, de tempos em tempos | Regras por caminho para o Claude Code em `.claude/rules/apontiq/`, a partir do review previsto por caminho | Só o cache; grava no clone com `--write` |
 | [`status`](/pt-BR/comandos/status) | Com o PR aberto | Achados e fechamento do PR; `--post` publica o commit status `apontiq/fechamento` | GitHub e classificador |
 | [`resolve`](/pt-BR/comandos/resolve) | Depois do review | Brief com todos os achados pendentes, para o agente do dev | GitHub e classificador |
 | [`reply`](/pt-BR/comandos/reply) | Depois de cada correção ou recusa | Registra a decisão (`--sha` ou `--refuse`) na thread do achado | GitHub (escrita) |

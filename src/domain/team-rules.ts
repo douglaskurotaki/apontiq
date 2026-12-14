@@ -1,3 +1,5 @@
+import { generatedRuleTheme, isGeneratedRulesFile } from "./path-rules.ts";
+
 /** A Regra do time as it entered the history: one bullet, numbered item or paragraph added by a commit. */
 export interface TeamRule {
   text: string;
@@ -20,6 +22,8 @@ export interface TeamRule {
    * Claude Code loads the rule today. The preflight goes by these; the scan measures with `paths`.
    */
   currentPaths: string[];
+  /** Theme of a bullet that `apontiq rules` wrote: it needs no classifier. */
+  generatedTheme?: string;
 }
 
 export interface ClassifiedTeamRule extends TeamRule {
@@ -423,12 +427,15 @@ export function extractRules(log: string): TeamRule[] {
     for (const file of commit.files) {
       const paths = file.file.startsWith(RULES_DIR) ? frontMatterPaths(file.lines) : [];
       latestPaths.set(file.file, paths);
+      const generated = file.file.startsWith(RULES_DIR) && isGeneratedRulesFile(file.lines.map((line) => line.text));
       for (const unit of unitsOf(file.lines)) {
         if (!unit.added || active.has(keyOf(file.file, unit.text))) continue;
         for (const [key, entry] of active) {
           if (entry.rule.file === file.file && unit.lines.some((line) => entry.lines.has(line))) remove(key, commit);
         }
         const rule: TeamRule = { text: unit.text, file: file.file, sha: commit.sha, addedAt: commit.date, removedAt: null, removedSha: null, fileDeleted: false, paths, currentPaths: paths };
+        const generatedTheme = generated ? generatedRuleTheme(unit.text) : null;
+        if (generatedTheme) rule.generatedTheme = generatedTheme;
         rules.push(rule);
         active.set(keyOf(file.file, unit.text), { rule, lines: new Set(unit.lines) });
       }

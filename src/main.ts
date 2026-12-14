@@ -3,6 +3,7 @@ import { defaultContext, type Command, type CommandContext, type CommandName } f
 import { initCommand } from "./commands/init.ts";
 import { preflightCommand } from "./commands/preflight.ts";
 import { resolveCommand } from "./commands/resolve.ts";
+import { rulesCommand } from "./commands/rules.ts";
 import { scanCommand } from "./commands/scan.ts";
 import { replyCommand } from "./commands/reply.ts";
 import { statusCommand } from "./commands/status.ts";
@@ -10,7 +11,7 @@ import { messagesFor, type Language } from "./i18n/language.ts";
 import { errorText } from "./i18n/localized-error.ts";
 
 /** Every CLI command. Adding one is a line here, its own module, and its summary and help in each message table. */
-export const COMMANDS: readonly Command[] = [scanCommand, preflightCommand, statusCommand, resolveCommand, replyCommand, initCommand];
+export const COMMANDS: readonly Command[] = [scanCommand, preflightCommand, rulesCommand, statusCommand, resolveCommand, replyCommand, initCommand];
 
 export function generalHelp(language: Language, commands: readonly Command[] = COMMANDS): string {
   const messages = messagesFor(language);

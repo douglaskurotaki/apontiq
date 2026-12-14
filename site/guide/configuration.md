@@ -19,8 +19,8 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
 | `classifier.auth` | `subscription` | `subscription` (the Claude Code or Codex login) or `api-key`: the classifier uses the API key or cloud account in the environment, billed to it (see [Data and privacy](/guide/privacy#api-key-mode)) |
 | `graveThemes` | `[]` | Themes this team also treats as severe, on top of the taxonomy's |
 | `check.mode` | `aviso` | `aviso` (warning) or `bloqueio` (blocking), for the closure check |
-| `preflight.window` | `90d` | History window for `preflight` (the `--window` flag takes precedence) |
-| `preflight.minLift` | `2` | Minimum lift for a theme to enter the predicted review |
+| `preflight.window` | `90d` | History window for `preflight` and `rules` (the `--window` flag takes precedence) |
+| `preflight.minLift` | `2` | Minimum lift for a theme to enter the predicted review and the path rules of `rules` |
 | `preflight.minSupport` | `3` | Minimum number of threads of the theme in the path |
 | `run.agent` | `claude` | `claude` or `codex`: the agent for a `--run` with no value in `preflight` and `resolve` |
 

@@ -54,7 +54,7 @@ async function touchedFiles(git: Git, root: string, mergeBase: string): Promise<
   return [...new Set([...changed, ...untracked])].sort();
 }
 
-function historyThreads(since: Date, prs: readonly PullRequest[], classifications: ClassificationCache) {
+export function historyThreads(since: Date, prs: readonly PullRequest[], classifications: ClassificationCache) {
   const start = since.toISOString();
   const inWindow = prs.filter((pr) => (pr.mergedAt ?? pr.createdAt) >= start);
   const threads: PreflightThread[] = [];

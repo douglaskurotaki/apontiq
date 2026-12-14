@@ -34,6 +34,7 @@ export const PAGES: readonly Page[] = [
   { en: "/commands/scan", pt: "/pt-BR/comandos/scan", title: { en: "scan", pt: "scan" }, group: "commands" },
   { en: "/commands/init", pt: "/pt-BR/comandos/init", title: { en: "init", pt: "init" }, group: "commands" },
   { en: "/commands/preflight", pt: "/pt-BR/comandos/preflight", title: { en: "preflight", pt: "preflight" }, group: "commands" },
+  { en: "/commands/rules", pt: "/pt-BR/comandos/rules", title: { en: "rules", pt: "rules" }, group: "commands", noOldAddress: true },
   { en: "/commands/status", pt: "/pt-BR/comandos/status", title: { en: "status", pt: "status" }, group: "commands" },
   { en: "/commands/resolve", pt: "/pt-BR/comandos/resolve", title: { en: "resolve", pt: "resolve" }, group: "commands" },
   { en: "/commands/reply", pt: "/pt-BR/comandos/reply", title: { en: "reply", pt: "reply" }, group: "commands" },

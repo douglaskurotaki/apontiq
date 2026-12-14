@@ -38,6 +38,12 @@ async function localClone(git: Git, cwd: string): Promise<{ root: string; origin
   }
 }
 
+/** The root of the clone of `repo` that contains `cwd`, or null outside one: a clone of another repository does not count. */
+export async function cloneRoot(git: Git, cwd: string, repo: RepoRef): Promise<string | null> {
+  const clone = await localClone(git, cwd);
+  return clone && sameRepo(clone.origin, repo) ? clone.root : null;
+}
+
 /**
  * Regras do time from the git history of the local clone, each mapped to a
  * theme. With `window`, only rules in force at some point of it are sent to

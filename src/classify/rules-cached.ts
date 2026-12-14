@@ -38,6 +38,7 @@ export async function classifyRulesWithCache(rules: readonly TeamRule[], options
   const pending = new Map<string, RuleToClassify>();
   for (const rule of rules) {
     const key = ruleCacheKey(rule.text);
+    if (rule.generatedTheme !== undefined) continue;
     if (options.shouldClassify && !options.shouldClassify(rule)) continue;
     if ((options.reclassify || !cache[key]) && !pending.has(key)) pending.set(key, { key, text: rule.text, file: rule.file });
   }
@@ -65,6 +66,7 @@ export async function classifyRulesWithCache(rules: readonly TeamRule[], options
   }
 
   return rules.map((rule) => {
+    if (rule.generatedTheme !== undefined) return { ...rule, theme: rule.generatedTheme, newLabel: null, classified: true };
     const cached = cache[ruleCacheKey(rule.text)];
     return { ...rule, theme: cached?.theme ?? null, newLabel: cached?.newLabel ?? null, classified: cached !== undefined };
   });
