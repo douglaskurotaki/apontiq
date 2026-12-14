@@ -16,6 +16,11 @@ const MAX_PR_LINKS = 15;
 const MAX_RULES = 20;
 const MAX_RULE_CHARS = 140;
 
+/** A path as a table cell: a `|` would split the row, in the markdown and in the HTML made from it. */
+function pathCell(path: string): string {
+  return `\`${path.replaceAll("|", "\\|")}\``;
+}
+
 export function percent(part: number, total: number, language: Language): string {
   const value = roundedPercent(part, total);
   return value === null ? "—" : `${formatNumber(value, language, 1)}%`;
@@ -161,7 +166,7 @@ function peopleOnlyLines(report: ScanReport, writer: Writer): string[] {
   out.push(t.intro(PEOPLE_ONLY_MIN), "", t.header, "|---|---|---|---|---|");
   for (const entry of entries) {
     const share = percent(entry.peopleOnly, entry.peerChangedCode, writer.language);
-    out.push(`| \`${entry.prefix}/\` | ${entry.peerChangedCode} | ${entry.peopleOnly} (${share}) | ${entry.peopleOnlyGrave} | ${entry.repeatedBot} |`);
+    out.push(`| ${pathCell(`${entry.prefix}/`)} | ${entry.peerChangedCode} | ${entry.peopleOnly} (${share}) | ${entry.peopleOnlyGrave} | ${entry.repeatedBot} |`);
   }
   out.push("");
   if (omitted > 0) out.push(t.omitted(omitted), "");
@@ -231,7 +236,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
   out.push(`| ${label.path} | ${label.pathThreads} | ${label.theme} | ${label.pathShare} | ${label.lift} |`, "|---|---|---|---|---|");
   for (const prior of report.pathPriors.slice(0, MAX_PRIORS)) {
     const lift = formatNumber(prior.lift, language, 1);
-    out.push(`| \`${prior.prefix}\` | ${prior.prefixThreads} | ${prior.theme} | ${percent(prior.share, 1, language)} | ${lift}× |`);
+    out.push(`| ${pathCell(prior.prefix)} | ${prior.prefixThreads} | ${prior.theme} | ${percent(prior.share, 1, language)} | ${lift}× |`);
   }
   out.push("");
   return out;

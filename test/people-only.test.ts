@@ -103,6 +103,13 @@ describe("where only people point it out", () => {
     );
   });
 
+  it("keeps a path with a pipe in one table cell, in the markdown and in the HTML", () => {
+    const report = build([1, 2, 3].map((pr) => peer(pr, "app/a|b/x.rb", "logica-incorreta")));
+    assert.equal(report.peopleOnly.entries[0]!.prefix, "app/a|b");
+    assert.match(section(renderMarkdown(report, "en"), "Where only people point it out"), /\| `app\/a\\\|b\/` \| 3 \| 3 \(100%\) \| 0 \| 0 \|/);
+    assert.match(renderScanHtml(report, "en"), /<td><code>app\/a\|b\/<\/code><\/td>\s*<td[^>]*>3<\/td>/);
+  });
+
   it("counts a change made without a record as a fix, as the scorecard does", () => {
     const report = build([1, 2, 3].map((pr) => peer(pr, "lib/tasks/x.rake", "log-metrica", "alterado_sem_registro")));
     assert.deepEqual(report.peopleOnly.entries.map((entry) => [entry.prefix, entry.peopleOnly]), [["lib/tasks", 3]]);
