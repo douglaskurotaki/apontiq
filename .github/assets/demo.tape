@@ -1,6 +1,6 @@
 # Demo GIFs of the READMEs: the PR cycle of the real CLI on invented data.
 # Regenerate both from the repository root, one after the other (they share a temp dir):
-#   vhs .github/assets/demo.tape
+#   DEMO_LANG=en vhs .github/assets/demo.tape
 #   DEMO_LANG=pt-BR vhs -o .github/assets/demo.pt-BR.gif .github/assets/demo.tape
 #
 # Needs Node 24, git and VHS (https://github.com/charmbracelet/vhs); no GitHub
