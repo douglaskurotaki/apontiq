@@ -465,7 +465,9 @@ scan: só threads novas chamam o classificador.
   --post               publica o commit status apontiq/fechamento no head do PR
                        (failure com algum grave pendente, thread que o classificador
                        deixou sem tema ou outro PR aberto com o mesmo commit de cabeça,
-                       senão success); só PR aberto
+                       senão success); só PR aberto. Com check.silentGraveResolve
+                       "pendente" no .apontiq.json, um grave marcado como resolvido
+                       sem registro, com a linha intacta, continua pendente
   --dry-run            com --post, mostra o que seria publicado sem publicar
 `,
     },

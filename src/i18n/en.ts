@@ -493,7 +493,9 @@ scan: only new threads call the classifier.
   --post               publishes the apontiq/fechamento commit status on the PR's head
                        (failure with a pending severe finding, a thread the classifier
                        left without a theme or another open PR on the same head commit,
-                       success otherwise); open PRs only
+                       success otherwise); open PRs only. With check.silentGraveResolve
+                       "pendente" in .apontiq.json, a severe finding marked resolved
+                       without a record, with the line unchanged, is still pending
   --dry-run            with --post, shows what would be published without publishing
 `,
     },
