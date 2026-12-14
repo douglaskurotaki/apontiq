@@ -374,7 +374,9 @@ mesmo comando de novo continua de onde parou.
   --reclassify         classifica de novo, mesmo o que já está no cache
   --no-classify        só busca e mede o fechamento, sem chamar o classificador
   --json               relatório em JSON no lugar de markdown
-  --out <arquivo>      grava o relatório no arquivo em vez de imprimir
+  --out <arquivo>      grava o relatório no arquivo em vez de imprimir; um
+                       arquivo terminado em .html recebe uma página que abre
+                       sozinha, para mandar a quem não usa terminal
 `,
     },
     preflight: {
@@ -604,6 +606,8 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
     teamRulesFound: (found, repo, inWindow) =>
       `Regras do time: ${found} encontradas no histórico de ${repo}${inWindow === null ? "" : `, ${inWindow} em vigor na janela do scan`}.`,
     reportWritten: (file) => `Relatório gravado em ${file}`,
+    jsonWithHtml:
+      "--json não combina com um --out terminado em .html ou .htm, que recebe a página HTML. Tire o --json para ter a página, ou dê outra extensão ao --out para ter o JSON.",
     rateLimited: (repo, cached, reset, refresh) => {
       const cache =
         refresh === "unsaved"
@@ -617,6 +621,7 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
     },
   },
   report: {
+    generatedBy: "Gerado pelo [Apontiq](https://apontiq.com/pt-BR/).",
     closureLabel: {
       corrigido: "Corrigido",
       recusado: "Recusado",
