@@ -15,6 +15,8 @@ interface Spec {
   closure: Closure;
   /** A fix the PR author proved with a SHA, on a thread whose cached verdict went stale. */
   shaWithoutVerdict?: boolean;
+  /** A bot and a person both replied, and the cache entry predates the verdict over people's replies. */
+  withoutPeopleVerdict?: boolean;
 }
 
 /** One thread per spec, each reaching `closure` without the classifier deciding anything else. */
@@ -24,7 +26,8 @@ function build(specs: readonly Spec[], options: { graveThemes?: string[]; classi
   for (const [index, spec] of specs.entries()) {
     const opening = spec.author.endsWith("[bot]") ? bot(spec.author.replace(/\[bot\]$/, ""), `SECRET-COMMENT-TEXT ${index}`) : comment(spec.author, `SECRET-COMMENT-TEXT ${index}`);
     const reply = comment("dev", spec.shaWithoutVerdict ? "corrigido em a1b2c3d" : spec.closure === "corrigido" ? "feito" : "não vou mudar");
-    const comments = spec.closure === "corrigido" || spec.closure === "recusado" ? [opening, reply] : [opening];
+    const replies = spec.withoutPeopleVerdict ? [bot("coderabbitai", "follow-up"), reply] : [reply];
+    const comments = spec.closure === "corrigido" || spec.closure === "recusado" ? [opening, ...replies] : [opening];
     const t = thread(comments, {
       path: spec.path,
       isResolved: spec.closure === "resolvido_sem_registro",
@@ -144,6 +147,12 @@ describe("bot noise by path", () => {
       ...many(5, { author: "coderabbitai[bot]", path: "app/models/x.rb", theme: "nomeacao-estilo", closure: "corrigido", shaWithoutVerdict: true }),
     ]);
     assert.equal(report.reviewerScorecard.find((score) => score.reviewer === "coderabbitai[bot]")!.closure.corrigido, 5);
+    assert.deepEqual(report.botNoise.entries, []);
+  });
+
+  it("leaves out a thread whose verdict over people's replies is missing, as the scorecard does", () => {
+    const report = build(many(5, { author: "coderabbitai[bot]", path: "app/models/x.rb", theme: "nomeacao-estilo", closure: "recusado", withoutPeopleVerdict: true }));
+    assert.equal(report.reviewerScorecard.find((score) => score.reviewer === "coderabbitai[bot]")!.closure.repliedWithoutVerdict, 5);
     assert.deepEqual(report.botNoise.entries, []);
   });
 

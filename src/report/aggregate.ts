@@ -313,8 +313,8 @@ export function buildReport(input: {
     },
     reviewerScorecard: reviewerScorecard(rows, grave),
     botNoise: botNoise(
-      // Without a current verdict, a discarded-looking closure may hide a fix nobody proved; a change proven mechanically still counts.
-      classified.filter((row) => row.kind === "bot" && (row.hasVerdict || changedCode(row))).map((row) => ({ bot: botLogin(row.reviewer), path: row.path, theme: row.theme!, accepted: changedCode(row) })),
+      // Same closure as the scorecard's: a person's reply with no verdict over people's replies may hide a fix, so it is no discard.
+      classified.filter((row) => row.kind === "bot" && !row.repliedWithoutPeopleVerdict).map((row) => ({ bot: botLogin(row.reviewer), path: row.path, theme: row.theme!, accepted: changedCode(row) })),
       grave,
     ),
     graveIgnored: {
