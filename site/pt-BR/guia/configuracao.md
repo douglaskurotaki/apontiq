@@ -6,7 +6,7 @@ Um `.apontiq.json` opcional na raiz do repositório muda os padrões. As flags t
 {
   "classifier": { "provider": "claude", "model": "sonnet" },
   "graveThemes": ["n-mais-1"],
-  "check": { "mode": "aviso" },
+  "check": { "mode": "aviso", "silentGraveResolve": "passa", "graveResolvers": [] },
   "preflight": { "window": "90d", "minLift": 2, "minSupport": 3 },
   "run": { "agent": "claude" }
 }
@@ -19,6 +19,8 @@ Um `.apontiq.json` opcional na raiz do repositório muda os padrões. As flags t
 | `classifier.auth` | `subscription` | `subscription` (o login do Claude Code ou do Codex) ou `api-key`: o classificador usa a chave de API ou a conta de nuvem do ambiente, cobrado nela (veja [Dados e privacidade](/pt-BR/guia/privacidade#modo-api-key)) |
 | `graveThemes` | `[]` | Temas que este time também trata como graves, além dos da taxonomia |
 | `check.mode` | `aviso` | `aviso` ou `bloqueio`, para o check de fechamento |
+| `check.silentGraveResolve` | `passa` | `passa` ou `pendente`: se um achado grave marcado como resolvido sem registro e com a linha intacta continua pendente no check de fechamento (veja [Grave resolvido sem registro](/pt-BR/comandos/status#grave-resolvido-sem-registro)) |
+| `check.graveResolvers` | `[]` | Logins do GitHub cujo clique em "Resolve" ainda decide um achado grave com `pendente` |
 | `preflight.window` | `90d` | Janela do histórico do `preflight` e do `rules` (a flag `--window` tem precedência) |
 | `preflight.minLift` | `2` | Lift mínimo para um tema entrar no review previsto e nas regras por caminho do `rules` |
 | `preflight.minSupport` | `3` | Mínimo de threads do tema no caminho |

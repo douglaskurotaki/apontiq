@@ -38,6 +38,8 @@ export interface ReviewThread {
   originalLine: number | null;
   isResolved: boolean;
   isOutdated: boolean;
+  /** Login that marked the thread resolved; null when GitHub has no user for it, absent in caches written before it was read. */
+  resolvedBy?: string | null;
   /** The first comment opens the thread; the rest are replies. */
   comments: ThreadComment[];
 }

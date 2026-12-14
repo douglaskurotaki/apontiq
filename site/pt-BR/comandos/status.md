@@ -83,9 +83,27 @@ Os bots de review dizem a gravidade no próprio comentário, e o `status` e o `r
 
 **Duplicatas** são achados do mesmo PR com o mesmo tema, no mesmo arquivo, com linhas a até 10 de distância (em cadeia: 1–10 e 10–19 formam um grupo só). O mais antigo lidera o grupo. Achado sem tema nunca é duplicata. Thread desatualizada usa a linha em que foi aberta (`originalLine`). A linha do grupo mostra o estado do grupo: basta um membro sem decisão para o grupo ficar em Pendentes. O estado de cada membro fica na linha dele; o do líder aparece antes do link quando difere do estado do grupo (no exemplo, `a-1f2dc84` está corrigido, mas a duplicata `a-c0af099` mantém o grupo pendente).
 
+### Grave resolvido sem registro {#grave-resolvido-sem-registro}
+
+Por padrão, um achado que alguém marcou como resolvido no GitHub, sem resposta, conta como decidido (`resolvido_sem_registro`), grave ou não. Basta então um clique em "Resolve conversation" para um achado grave deixar de barrar o status de fechamento. Para mantê-lo pendente até alguém registrar a decisão:
+
+```json
+{ "check": { "silentGraveResolve": "pendente", "graveResolvers": ["tech-lead"] } }
+```
+
+Com `pendente`, um achado grave continua `pendente` quando foi marcado como resolvido sem registro, a linha não mudou (a thread não está desatualizada), o PR não foi mergeado e quem o resolveu não está em `graveResolvers`. Ele conta como grave pendente no cabeçalho, no `--post` e no `resolve`, e o relatório diz o que registra a decisão:
+
+```markdown
+- **GRAVE** · `autorizacao-tenant` · `app/graphql/types/invoice.rb:40` · coderabbitai (bot) · [a-5e0b7a2](https://github.com/dono/nome/pull/1#discussion_r3)
+  Filtrar por tenant antes de carregar a fatura.
+  Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com `apontiq reply a-5e0b7a2 --sha <sha>` ou `apontiq reply a-5e0b7a2 --refuse "<motivo>"`.
+```
+
+Um achado grave resolvido com a linha alterada continua decidido: o código mudou depois do comentário. Um login que o GitHub não tem mais (usuário apagado) conta como fora da lista. A regra não mexe em achados não graves, em PR mergeado nem no `scan`. A decisão está no [ADR-0017](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0017-grave-resolvido-sem-registro-no-portao.md).
+
 ### Saída `--json` {#json}
 
-O `--json` devolve `schemaVersion: 2`, o `pullRequest` (número, título, url, estado, autor, `headSha` e `sameHeadPullRequests`, os números dos outros PRs abertos com o mesmo commit de cabeça), o `summary` e a lista `findings`, uma entrada por thread, na mesma ordem do markdown. O `summary` traz `threads`, `findings` (achados, com um grupo de duplicatas contado uma vez), `classified` (threads com tema), `byState` (achados por estado do grupo, nos seis estados, somando `findings`), `pending`, `decided`, `gravePending` (achados pendentes com thread grave) e `duplicateGroups`. Cada entrada traz `id` (`a-` mais 7 caracteres hex derivados do node id da thread, estável entre execuções), `threadId` (node id da thread no GitHub), `url`, `path`, `line`, `originalLine`, `reviewer`, `reviewerKind`, `state`, `theme`, `newLabel`, `verdict`, `grave`, `severity` (a severidade que o bot escreveu, `{ "level": "maxima" | "alta" | "media" | "baixa", "label": "máxima (P0)" }`, ou `null`), `summary`, `replies`, `createdAt`, `duplicateOf` (o `id` de quem lidera o grupo, ou `null`) e `groupState` (o estado do grupo de duplicatas a que o achado pertence, igual para o líder e as duplicatas, pela mesma regra do markdown e do `--post`: o primeiro estado na ordem dos seis, então um membro sem decisão mantém o grupo pendente; um achado sozinho tem o próprio estado). Campos novos podem aparecer; os existentes não mudam de nome nem somem dentro da mesma `schemaVersion`.
+O `--json` devolve `schemaVersion: 2`, o `pullRequest` (número, título, url, estado, autor, `headSha` e `sameHeadPullRequests`, os números dos outros PRs abertos com o mesmo commit de cabeça), o `summary` e a lista `findings`, uma entrada por thread, na mesma ordem do markdown. O `summary` traz `threads`, `findings` (achados, com um grupo de duplicatas contado uma vez), `classified` (threads com tema), `byState` (achados por estado do grupo, nos seis estados, somando `findings`), `pending`, `decided`, `gravePending` (achados pendentes com thread grave) e `duplicateGroups`. Cada entrada traz `id` (`a-` mais 7 caracteres hex derivados do node id da thread, estável entre execuções), `threadId` (node id da thread no GitHub), `url`, `path`, `line`, `originalLine`, `reviewer`, `reviewerKind`, `state`, `theme`, `newLabel`, `verdict`, `grave`, `severity` (a severidade que o bot escreveu, `{ "level": "maxima" | "alta" | "media" | "baixa", "label": "máxima (P0)" }`, ou `null`), `summary`, `replies`, `createdAt`, `duplicateOf` (o `id` de quem lidera o grupo, ou `null`), `resolvedSilently` (`true` quando o [`check.silentGraveResolve`](#grave-resolvido-sem-registro) mantém o achado pendente) e `groupState` (o estado do grupo de duplicatas a que o achado pertence, igual para o líder e as duplicatas, pela mesma regra do markdown e do `--post`: o primeiro estado na ordem dos seis, então um membro sem decisão mantém o grupo pendente; um achado sozinho tem o próprio estado). Campos novos podem aparecer; os existentes não mudam de nome nem somem dentro da mesma `schemaVersion`.
 
 A `schemaVersion` passou de 1 para 2 em dois pontos: o `id` ganhou o prefixo `a-`, para não se confundir com um SHA de commit, e o `summary` passou a contar achados (na versão 1, `findings` e `byState` contavam threads; `threads`, `pending` e `decided` são novos).
 

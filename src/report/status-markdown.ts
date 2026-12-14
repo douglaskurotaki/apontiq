@@ -84,6 +84,7 @@ function pendingItem(group: readonly StatusFinding[], t: Text): string[] {
   const leader = group[0]!;
   const lines = [`- ${groupHead(group, true, t).join(" · ")}`];
   if (leader.summary) lines.push(`  ${leader.summary}`);
+  for (const finding of group) if (finding.resolvedSilently) lines.push(`  ${t.resolvedSilently(finding.id)}`);
   return [...lines, ...duplicateLines(group, t)];
 }
 

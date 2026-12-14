@@ -5,6 +5,7 @@ import {
   findingShortId,
   findingStateOf,
   findingSummary,
+  resolvedSilently,
   groupDuplicates,
   groupStateOf,
   knownLine,
@@ -49,6 +50,8 @@ export interface StatusFinding {
   duplicateOf: string | null;
   /** State of the finding's duplicate group (`groupStateOf` of its members), shared by the leader and its duplicates; a finding on its own has its own state. */
   groupState: FindingState;
+  /** Severe, marked resolved with no record and the line unchanged, kept `pendente` by `check.silentGraveResolve` (ADR-0017). */
+  resolvedSilently: boolean;
 }
 
 /** v2: `id` carries the `a-` prefix, and `summary` counts findings (a duplicate group is one) apart from threads. */
@@ -77,13 +80,27 @@ export interface StatusReport {
 
 type Finding = Omit<StatusFinding, "duplicateOf" | "groupState">;
 
-function toFindings(pr: PullRequest, classifications: ReadonlyMap<string, Classification>, grave: (theme: string) => boolean): Finding[] {
+/** `check.silentGraveResolve: "pendente"` of `.apontiq.json`, with the logins whose click still decides. */
+export interface SilentGraveRule {
+  graveResolvers: readonly string[];
+}
+
+function toFindings(
+  pr: PullRequest,
+  classifications: ReadonlyMap<string, Classification>,
+  grave: (theme: string) => boolean,
+  silentGrave: SilentGraveRule | undefined,
+): Finding[] {
+  const resolvers = new Set(silentGrave?.graveResolvers ?? []);
   const findings: Finding[] = [];
   for (const thread of pr.threads) {
     const opening = thread.comments[0];
     if (!opening) continue;
     const classification = classifications.get(thread.id);
     const severity = openingSeverity(opening, pr.author);
+    const isGraveFinding = (classification ? grave(classification.theme) : false) || isTopSeverity(severity);
+    const closure = findingStateOf(thread, pr, classification?.verdict);
+    const silent = silentGrave !== undefined && resolvedSilently(thread, closure, isGraveFinding, pr, resolvers);
     findings.push({
       id: findingShortId(thread.id),
       threadId: thread.id,
@@ -93,15 +110,16 @@ function toFindings(pr: PullRequest, classifications: ReadonlyMap<string, Classi
       originalLine: thread.originalLine,
       reviewer: opening.author,
       reviewerKind: reviewerKind(opening, pr.author),
-      state: findingStateOf(thread, pr, classification?.verdict),
+      state: silent ? "pendente" : closure,
       theme: classification?.theme ?? null,
       newLabel: classification?.newLabel ?? null,
       verdict: classification?.verdict ?? null,
-      grave: (classification ? grave(classification.theme) : false) || isTopSeverity(severity),
+      grave: isGraveFinding,
       severity,
       summary: findingSummary(opening.body),
       replies: thread.comments.length - 1,
       createdAt: opening.createdAt,
+      resolvedSilently: silent,
     });
   }
   return findings;
@@ -131,9 +149,11 @@ export function buildStatusReport(input: {
   classifiers: string[];
   /** Extra grave themes from `.apontiq.json`. */
   graveThemes?: readonly string[];
+  /** Set only under `check.silentGraveResolve: "pendente"`. */
+  silentGrave?: SilentGraveRule;
 }): StatusReport {
   const extraGrave = new Set(input.graveThemes ?? []);
-  const findings = toFindings(input.pr, input.classifications, (theme) => isGrave(theme) || extraGrave.has(theme));
+  const findings = toFindings(input.pr, input.classifications, (theme) => isGrave(theme) || extraGrave.has(theme), input.silentGrave);
 
   // The oldest thread leads its group: later ones repeat it.
   const located = findings.map((finding) => ({ finding, theme: finding.theme, path: finding.path, line: knownLine(finding) }));

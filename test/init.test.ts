@@ -45,7 +45,7 @@ describe("runInit", () => {
       ],
     );
     assert.deepEqual(parseConfig(JSON.parse(fs.files.get(CONFIG)!)), DEFAULT_CONFIG);
-    assert.deepEqual(JSON.parse(fs.files.get(CONFIG)!), { classifier: { provider: "claude" }, graveThemes: [], check: { mode: "aviso" }, preflight: { window: "90d", minLift: 2, minSupport: 3 }, run: { agent: "claude" } });
+    assert.deepEqual(JSON.parse(fs.files.get(CONFIG)!), { classifier: { provider: "claude" }, graveThemes: [], check: { mode: "aviso", silentGraveResolve: "passa", graveResolvers: [] }, preflight: { window: "90d", minLift: 2, minSupport: 3 }, run: { agent: "claude" } });
 
     const skill = fs.files.get(SKILL)!;
     assert.match(skill, /^---\nname: apontiq\ndescription: .+\n---\n/);

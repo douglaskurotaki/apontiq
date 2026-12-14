@@ -11,9 +11,9 @@ import { messagesFor, type Language } from "../i18n/language.ts";
 import { errorText } from "../i18n/localized-error.ts";
 import { commitStatusPayload, STATUS_CONTEXT, type CommitStatusPayload } from "../report/commit-status.ts";
 import { renderStatusMarkdown } from "../report/status-markdown.ts";
-import { buildStatusReport, type StatusReport } from "../report/status.ts";
+import { buildStatusReport, type SilentGraveRule, type StatusReport } from "../report/status.ts";
 import { cacheDir, createCache, type Cache } from "../store/cache.ts";
-import { parseConfigText } from "../config.ts";
+import { parseConfigText, type ApontiqConfig } from "../config.ts";
 import { resolveClassifier, resolveConfig, resolvePullRequestNumber, resolveRepo, type Command } from "./command.ts";
 
 export interface StatusOptions {
@@ -22,6 +22,7 @@ export interface StatusOptions {
   batchSize: number;
   concurrency: number;
   graveThemes?: readonly string[];
+  silentGrave?: SilentGraveRule;
   /** Fail before classifying when the PR is merged or closed (`--post` has nothing to protect). */
   requireOpen?: boolean;
   /** Of the progress lines, including the classifier's, and of the errors. */
@@ -55,7 +56,12 @@ export async function loadStatus(options: StatusOptions, deps: StatusDeps): Prom
     language: options.language,
   });
 
-  return { report: buildStatusReport({ repo, pr, classifications, classifiers, graveThemes: options.graveThemes }), pr };
+  return { report: buildStatusReport({ repo, pr, classifications, classifiers, graveThemes: options.graveThemes, silentGrave: options.silentGrave }), pr };
+}
+
+/** The `check.silentGraveResolve` rule of a config, or undefined when a silent resolve still decides. */
+export function silentGraveRule(config: Pick<ApontiqConfig, "check">): SilentGraveRule | undefined {
+  return config.check.silentGraveResolve === "pendente" ? { graveResolvers: config.check.graveResolvers } : undefined;
 }
 
 export async function runStatus(options: StatusOptions, deps: StatusDeps): Promise<StatusReport> {
@@ -152,7 +158,16 @@ export const statusCommand: Command = {
 
     const graphql = await context.graphql();
     const report = await runStatus(
-      { repo, number, batchSize: 30, concurrency: 2, graveThemes: config.graveThemes, requireOpen: values.post, language: context.language },
+      {
+        repo,
+        number,
+        batchSize: 30,
+        concurrency: 2,
+        graveThemes: config.graveThemes,
+        silentGrave: silentGraveRule(config),
+        requireOpen: values.post,
+        language: context.language,
+      },
       { graphql, classifier, cache: createCache(cacheDir(repo, context.env)), log: context.log },
     );
     context.stdout(values.json ? `${JSON.stringify(report, null, 2)}\n` : renderStatusMarkdown(report, context.language));

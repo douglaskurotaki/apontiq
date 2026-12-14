@@ -66,6 +66,7 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     mustBeOneOf: (key: string, values: readonly string[]) => `"${key}" must be ${values.map((value) => `"${value}"`).join(" or ")}`,
     mustBeString: (key: string) => `"${key}" must be a string`,
     mustBeThemeList: (key: string) => `"${key}" must be a list of themes`,
+    mustBeLoginList: (key: string) => `"${key}" must be a list of GitHub logins`,
     unknownTheme: (key: string, theme: string) => `unknown theme in "${key}": ${theme}`,
     invalidWindow: (key: string) => `invalid "${key}": use 90d, 6w, 6m or YYYY-MM-DD`,
     mustBePositiveNumber: (key: string) => `"${key}" must be a positive number`,
@@ -229,6 +230,7 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
       outdated: " (outdated)",
       noText: "_no text_",
       duplicateOf: (id: string) => ` · duplicate of ${id}`,
+      resolvedSilently: "Someone marked this thread resolved on GitHub without recording a decision, and the line did not change.",
     },
   },
   /** `context` is the commit status context, `apontiq/fechamento`: an identifier, the same in every language. */
@@ -298,6 +300,9 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
       severity: (severity: BotSeverity) => `severity ${SEVERITY_LEVEL_EN[severity.level]} (${severityMarker(severity)})`,
       outdated: "(outdated)",
       duplicate: "duplicate",
+      /** Under the finding kept pending by `check.silentGraveResolve`; the commands are not translated. */
+      resolvedSilently: (id: string) =>
+        `Marked resolved on GitHub without a record, with the line unchanged: record the decision with \`apontiq reply ${id} --sha <sha>\` or \`apontiq reply ${id} --refuse "<reason>"\`.`,
       kind: { bot: "bot", peer: "peer", self: "PR author" } satisfies Record<ReviewerKind, string>,
     },
   },

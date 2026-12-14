@@ -25,7 +25,7 @@ describe("parseConfig / loadConfig", () => {
     assert.deepEqual(config, {
       classifier: { provider: "codex", model: "gpt-5" },
       graveThemes: ["n-mais-1"],
-      check: { mode: "bloqueio" },
+      check: { mode: "bloqueio", silentGraveResolve: "passa", graveResolvers: [] },
       preflight: { window: "90d", minLift: 2, minSupport: 3 },
       run: { agent: "claude" },
     });
