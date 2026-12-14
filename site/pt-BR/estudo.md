@@ -210,7 +210,7 @@ Nas threads abertas por bots, as razões são quase as mesmas: 1,6 (1,44 a 1,84)
 
 ### Limites desta parte
 
-- **Acompanhamento curto.** Metade das threads foi seguida por menos de 38 dias, e só 14 pelos 90 dias completos. As parcelas são um piso.
+- **Acompanhamento curto.** Metade das threads foi seguida por menos de 38 dias, e só 14 pelos 90 dias completos. Isso tende a deixar as parcelas baixas demais, mas elas não são um piso garantido: um veredito errado do juiz pode empurrá-las para cima.
 - **Busca estreita.** Só o mesmo arquivo, a até 3 linhas, e só o primeiro commit de correção. Uma correção feita em outro ponto, ou com um título que não diz isso, se perde.
 - **O juiz é um modelo, e nenhuma pessoa o conferiu.** Outro agente de IA releu 15 vereditos de "mesmo problema", sorteados, e concordou com os 15. Fora dessa amostra, ele achou um veredito errado.
 - **Voltar não é bug em produção.** 38 dos 99 voltaram em menos de um dia, e 17 têm um título que se diz acompanhamento do review: um time que escolheu corrigir depois, não uma falha que um usuário viu. O estudo não mede impacto.

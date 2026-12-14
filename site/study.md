@@ -210,7 +210,7 @@ For the threads opened by bots, the ratios are about the same: 1.6 (1.44 to 1.84
 
 ### Limits of this part
 
-- **Short follow-up.** Half of the threads were followed for less than 38 days, and only 14 for the full 90. The shares are a floor.
+- **Short follow-up.** Half of the threads were followed for less than 38 days, and only 14 for the full 90. This tends to make the shares too low, but they are not a guaranteed floor: a wrong verdict of the judge can push them up.
 - **Narrow search.** Only the same file, within 3 lines, and only the first fix commit. A fix made elsewhere, or under a title that does not say so, is missed.
 - **The judge is a model, and no person checked it.** A separate AI agent re-read 15 of its "same problem" verdicts, drawn at random, and agreed with all 15. Outside that sample, it found one wrong verdict.
 - **Coming back is not a bug in production.** 38 of the 99 came back in less than a day, and 17 have a title that says they follow up on the review: a team that chose to fix it later, not a failure a user saw. The study does not measure impact.
