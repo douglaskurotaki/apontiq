@@ -33,7 +33,7 @@
 O Apontiq é uma CLI que lê o histórico de code review do seu repositório no GitHub, prevê o que os revisores vão apontar no próximo PR e acompanha cada apontamento até ter uma decisão. É para times que revisam com Claude Code, Codex e bots de review e não querem achado grave chegando ao merge sem resposta. Roda na sua assinatura do Claude Code ou do Codex, sem servidor e sem crédito de API.
 
 <p align="center">
-  <img alt="Terminal com o Apontiq num PR de exemplo: o preflight prevê os temas do diff, o status lista os achados com um grave pendente, o reply registra a correção e o status --post mostra o commit status que seria publicado." src="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/demo.gif" width="100%">
+  <img alt="Terminal com o Apontiq num PR de exemplo: o preflight prevê os temas do diff, o status lista os achados com um grave pendente, o reply registra a correção e o status --post mostra o commit status que seria publicado." src="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/demo.pt-BR.gif" width="100%">
 </p>
 <p align="center"><sub>Dados inventados (<code>acme/api</code>). A gravação sai de <a href="https://github.com/douglaskurotaki/apontiq/blob/main/.github/assets/demo.tape"><code>.github/assets/demo.tape</code></a>, com o <a href="https://github.com/charmbracelet/vhs">VHS</a>.</sub></p>
 <p align="center"><sub>Dados reais: no próprio repositório, 44 threads do CodeRabbit em 9 PRs, 93% corrigidas e 6,8% recusadas com motivo, nenhuma ignorada (<a href="https://apontiq.com/pt-BR/guia/como-funciona#no-proprio-apontiq">detalhes</a>).</sub></p>

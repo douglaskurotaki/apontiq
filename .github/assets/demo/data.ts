@@ -1,10 +1,18 @@
 // Invented data for the README demo (.github/assets/demo.tape): the acme/api
 // repository, its review history and the open PR #42. No real people,
 // companies or code. The theme slugs are the taxonomy's (src/domain/taxonomy.ts).
+// The comments come in the language of the recording, the APONTIQ_LANG that demo.tape sets.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PullRequest } from "../../../src/domain/types.ts";
 import type { PullRequestNode } from "../../../src/github/pull-requests.ts";
+import { resolveLanguage } from "../../../src/i18n/language.ts";
+
+const LANGUAGE = resolveLanguage(process.env);
+
+function text(en: string, ptBR: string): string {
+  return LANGUAGE === "pt-BR" ? ptBR : en;
+}
 
 /** Throwaway directory the setup rebuilds: the git repo, the seeded cache and the classifier stubs. */
 export const DEMO_DIR = join(tmpdir(), "apontiq-demo");
@@ -15,7 +23,7 @@ export const STUB_BIN = join(DEMO_DIR, "bin");
 /** Fixed clock: the preflight window (90 days back) and its run log do not drift with the recording date. */
 export const NOW = new Date("2026-12-08T12:00:00Z");
 
-export const BRANCH = "feat/exportar-faturas";
+export const BRANCH = "feat/export-invoices";
 export const PR_NUMBER = 42;
 /** Classifier recorded in the seeded cache (the default `claude -p` model). */
 export const CLASSIFIER = "claude-code:sonnet";
@@ -45,15 +53,15 @@ const CODERABBIT_MAJOR = `<!-- coderabbit-ai-generated:v1 -->
 
 **<picture><img src="https://example.test/major-16.svg" width="16" height="16" alt=""></picture> Major** · **Performance**
 
-**\`invoice.customer\` dispara uma query por fatura (N+1).**
+${text("**`invoice.customer` runs one query per invoice (N+1).**", "**`invoice.customer` dispara uma query por fatura (N+1).**")}
 
-Use \`invoices.includes(:customer)\` antes do \`map\`.`;
+${text("Use `invoices.includes(:customer)` before the `map`.", "Use `invoices.includes(:customer)` antes do `map`.")}`;
 
 const CODERABBIT_MINOR = `<!-- coderabbit-ai-generated:v1 -->
 
 **<picture><img src="https://example.test/minor-16.svg" width="16" height="16" alt=""></picture> Minor** · **Maintainability**
 
-**Prefira \`CsvExport.new(rows).call\` a um método de classe.**`;
+${text("**Prefer `CsvExport.new(rows).call` to a class method.**", "**Prefira `CsvExport.new(rows).call` a um método de classe.**")}`;
 
 /** Threads of PR #42. `commits` are the PR's commits, oldest first: replies cite them by SHA. */
 export function pullRequestThreads(commits: readonly string[]): DemoThread[] {
@@ -65,7 +73,7 @@ export function pullRequestThreads(commits: readonly string[]): DemoThread[] {
       line: 9,
       theme: "autorizacao-tenant",
       verdict: "sem_resposta",
-      comments: [{ author: "bruno", at: "2026-12-07T14:05:00Z", body: "`Company.find(company_id)` aceita a empresa de qualquer usuário.\n\nUse `current_user.companies.find(company_id)`: hoje dá para exportar as faturas de outra empresa." }],
+      comments: [{ author: "bruno", at: "2026-12-07T14:05:00Z", body: text("`Company.find(company_id)` accepts any user's company.\n\nUse `current_user.companies.find(company_id)`: today anyone can export another company's invoices.", "`Company.find(company_id)` aceita a empresa de qualquer usuário.\n\nUse `current_user.companies.find(company_id)`: hoje dá para exportar as faturas de outra empresa.") }],
     },
     {
       id: "PRRT_kwDOAcmeApi42_limit",
@@ -73,7 +81,7 @@ export function pullRequestThreads(commits: readonly string[]): DemoThread[] {
       line: 12,
       theme: "sem-teto",
       verdict: "sem_resposta",
-      comments: [{ author: "bruno", at: "2026-12-07T14:08:00Z", body: "A exportação não tem teto: uma empresa grande traz 50 mil faturas numa requisição.\n\nLimite o período ou pagine." }],
+      comments: [{ author: "bruno", at: "2026-12-07T14:08:00Z", body: text("The export has no cap: a large company brings 50,000 invoices in one request.\n\nLimit the period or paginate.", "A exportação não tem teto: uma empresa grande traz 50 mil faturas numa requisição.\n\nLimite o período ou pagine.") }],
     },
     {
       id: "PRRT_kwDOAcmeApi42_nplus1",
@@ -90,8 +98,8 @@ export function pullRequestThreads(commits: readonly string[]): DemoThread[] {
       theme: "migration-schema",
       verdict: "aceite",
       comments: [
-        { author: "bruno", at: "2026-12-07T14:12:00Z", body: "`add_index` em `invoices` sem `algorithm: :concurrently` trava as escritas durante o deploy." },
-        { author: "ana", at: "2026-12-07T16:40:00Z", body: `Corrigido em ${migrationFix}.` },
+        { author: "bruno", at: "2026-12-07T14:12:00Z", body: text("`add_index` on `invoices` without `algorithm: :concurrently` blocks writes during the deploy.", "`add_index` em `invoices` sem `algorithm: :concurrently` trava as escritas durante o deploy.") },
+        { author: "ana", at: "2026-12-07T16:40:00Z", body: text(`Fixed in ${migrationFix}.`, `Corrigido em ${migrationFix}.`) },
       ],
     },
     {
@@ -102,7 +110,7 @@ export function pullRequestThreads(commits: readonly string[]): DemoThread[] {
       verdict: "recusa",
       comments: [
         { author: "coderabbitai", bot: true, at: "2026-12-07T13:21:00Z", body: CODERABBIT_MINOR },
-        { author: "ana", at: "2026-12-07T16:45:00Z", body: "Não vou aplicar: `CsvExport.call` é o padrão dos outros exports." },
+        { author: "ana", at: "2026-12-07T16:45:00Z", body: text("Won't apply: `CsvExport.call` is the pattern of the other exports.", "Não vou aplicar: `CsvExport.call` é o padrão dos outros exports.") },
       ],
     },
   ];
@@ -117,6 +125,7 @@ export function pullRequestNode(commits: readonly string[]): PullRequestNode {
     url: `${URL}/pull/${PR_NUMBER}`,
     state: "OPEN",
     createdAt: "2026-12-07T13:00:00Z",
+    updatedAt: "2026-12-07T17:10:00Z",
     mergedAt: null,
     headRefName: BRANCH,
     headRefOid: commits.at(-1)!,
@@ -131,6 +140,7 @@ export function pullRequestNode(commits: readonly string[]): PullRequestNode {
       nodes: threads.map((thread, index) => ({
         id: thread.id,
         isResolved: false,
+        resolvedBy: null,
         isOutdated: false,
         path: thread.path,
         line: thread.line,
@@ -150,51 +160,51 @@ export function pullRequestNode(commits: readonly string[]): PullRequestNode {
 }
 
 /**
- * Opening comments of the merged PRs the scan would have cached: [path, theme, body].
- * The two themes the preflight predicts stand out on their paths (6 of 10 and
- * 5 of 10 threads); the other paths spread the rest of the taxonomy.
+ * Opening comments of the merged PRs the scan would have cached: [path, theme, English body, pt-BR body].
+ * The two themes the preflight predicts stand out on their paths (5 of 10
+ * threads each); the other paths spread the rest of the taxonomy.
  */
-const HISTORY: ReadonlyArray<[string, string, string]> = [
-  ["app/graphql/mutations/cancel_report.rb", "autorizacao-tenant", "Falta `authorize!` antes de `Report.find`: qualquer usuário logado cancela o relatório de outra conta."],
-  ["app/graphql/mutations/update_customer.rb", "autorizacao-tenant", "`Customer.find(customer_id)` sem escopo de empresa."],
-  ["app/graphql/mutations/update_customer.rb", "validacao-entrada", "`email` vazio passa e quebra no `deliver_later`."],
-  ["app/graphql/mutations/archive_invoice.rb", "autorizacao-tenant", "A resposta muda conforme o id existe ou não: vira oráculo de existência entre empresas."],
-  ["app/graphql/mutations/archive_invoice.rb", "nomeacao-estilo", "`archive!` já diz o que faz; o comentário em cima repete o código."],
-  ["app/graphql/mutations/create_payment.rb", "n-mais-1", "`payment.invoice.company` dentro do loop: uma query por pagamento."],
-  ["app/graphql/mutations/create_payment.rb", "validacao-entrada", "`amount` negativo vira estorno silencioso."],
-  ["app/graphql/mutations/send_invoice.rb", "autorizacao-tenant", "`Invoice.find(id)` busca fora da empresa do usuário. Escope por `current_user.companies`."],
-  ["app/graphql/mutations/send_invoice.rb", "spec-caso-faltando", "Falta o spec do caso em que a fatura já foi enviada."],
-  ["app/graphql/mutations/import_customers.rb", "autorizacao-tenant", "A mutation não confere se o usuário pertence à `company_id` recebida: dá para ler dados de outra empresa."],
-  ["db/migrate/20260920100000_add_due_date_to_invoices.rb", "migration-schema", "Coluna `NOT NULL` sem default em `invoices` falha com linhas existentes; faça o backfill antes."],
-  ["db/migrate/20260920100000_add_due_date_to_invoices.rb", "nomeacao-estilo", "O nome da migration não diz o que ela faz."],
-  ["db/migrate/20261001090000_add_index_to_payments.rb", "migration-schema", "Índice em `payments` sem `algorithm: :concurrently`."],
-  ["db/migrate/20261001090000_add_index_to_payments.rb", "rollout-flag-deploy", "Esse índice precisa subir antes do código que consulta por ele."],
-  ["db/migrate/20261008150000_change_status_type.rb", "migration-schema", "Trocar o tipo da coluna reescreve a tabela inteira com lock."],
-  ["db/migrate/20261008150000_change_status_type.rb", "rollout-flag-deploy", "A versão anterior do app ainda lê a coluna antiga durante o deploy."],
-  ["db/migrate/20261014110000_add_company_to_reports.rb", "migration-schema", "`references` sem índice em `reports.company_id`."],
-  ["db/migrate/20261014110000_add_company_to_reports.rb", "nomeacao-estilo", "Use `change` em vez de `up`/`down` aqui."],
-  ["db/migrate/20261015100000_add_index_to_customers.rb", "migration-schema", "`add_index` em `customers` sem `algorithm: :concurrently` trava a tabela durante o deploy."],
-  ["db/migrate/20261015100000_add_index_to_customers.rb", "spec-caso-faltando", "Falta testar o rollback."],
-  ["app/models/invoice.rb", "logica-incorreta", "`overdue?` ignora o fuso da empresa."],
-  ["app/models/invoice.rb", "nomeacao-estilo", "`calc` não diz o que calcula."],
-  ["app/models/invoice.rb", "n-mais-1", "`total` soma `items` um a um; use `sum(:amount)`."],
-  ["app/models/payment.rb", "logica-incorreta", "Pagamento parcial marca a fatura como paga."],
-  ["app/models/payment.rb", "spec-caso-faltando", "Falta o caso de pagamento parcial."],
-  ["app/models/customer.rb", "nomeacao-estilo", "Método morto: ninguém chama `legacy_code`."],
-  ["app/models/customer.rb", "logica-incorreta", "`active?` considera cliente bloqueado como ativo."],
-  ["app/models/company.rb", "n-mais-1", "`invoices.map(&:customer)` carrega um cliente por fatura."],
-  ["app/models/company.rb", "spec-caso-faltando", "Sem spec para empresa sem faturas."],
-  ["app/models/company.rb", "nomeacao-estilo", "Prefira `scope` a método de classe aqui."],
-  ["spec/requests/invoices_spec.rb", "spec-nao-trava", "O teste só confere o status 200; passaria com o CSV vazio."],
-  ["spec/requests/invoices_spec.rb", "spec-setup-errado", "A factory cria a fatura em outra empresa; o teste passa pelo motivo errado."],
-  ["spec/requests/payments_spec.rb", "spec-caso-faltando", "Falta o caso de `amount` inválido."],
-  ["spec/requests/payments_spec.rb", "spec-nao-trava", "`expect(response).not_to be_nil` não trava nada."],
-  ["spec/requests/customers_spec.rb", "spec-setup-errado", "`travel_to` sem `travel_back` vaza para os outros testes."],
-  ["spec/requests/customers_spec.rb", "spec-nao-trava", "Asserção só negativa: confira o corpo da resposta."],
-  ["app/services/billing_notifier.rb", "timeout-retry-externo", "Chamada ao gateway sem timeout prende o worker."],
-  ["app/services/billing_notifier.rb", "erro-engolido", "`rescue => e` sem log engole a falha do envio."],
-  ["app/services/csv_export.rb", "sem-teto", "`find_each` sem limite de linhas na exportação."],
-  ["app/services/csv_export.rb", "log-metrica", "Sem métrica de duração da exportação."],
+const HISTORY: ReadonlyArray<[string, string, string, string]> = [
+  ["app/graphql/mutations/cancel_report.rb", "autorizacao-tenant", "Missing `authorize!` before `Report.find`: any logged-in user can cancel another account's report.", "Falta `authorize!` antes de `Report.find`: qualquer usuário logado cancela o relatório de outra conta."],
+  ["app/graphql/mutations/update_customer.rb", "autorizacao-tenant", "`Customer.find(customer_id)` has no company scope.", "`Customer.find(customer_id)` sem escopo de empresa."],
+  ["app/graphql/mutations/update_customer.rb", "validacao-entrada", "An empty `email` passes and breaks in `deliver_later`.", "`email` vazio passa e quebra no `deliver_later`."],
+  ["app/graphql/mutations/archive_invoice.rb", "autorizacao-tenant", "The response changes with whether the id exists: it becomes an existence oracle across companies.", "A resposta muda conforme o id existe ou não: vira oráculo de existência entre empresas."],
+  ["app/graphql/mutations/archive_invoice.rb", "nomeacao-estilo", "`archive!` already says what it does; the comment above repeats the code.", "`archive!` já diz o que faz; o comentário em cima repete o código."],
+  ["app/graphql/mutations/create_payment.rb", "n-mais-1", "`payment.invoice.company` inside the loop: one query per payment.", "`payment.invoice.company` dentro do loop: uma query por pagamento."],
+  ["app/graphql/mutations/create_payment.rb", "validacao-entrada", "A negative `amount` becomes a silent refund.", "`amount` negativo vira estorno silencioso."],
+  ["app/graphql/mutations/send_invoice.rb", "autorizacao-tenant", "`Invoice.find(id)` looks outside the user's company. Scope it through `current_user.companies`.", "`Invoice.find(id)` busca fora da empresa do usuário. Escope por `current_user.companies`."],
+  ["app/graphql/mutations/send_invoice.rb", "spec-caso-faltando", "The spec for an invoice that was already sent is missing.", "Falta o spec do caso em que a fatura já foi enviada."],
+  ["app/graphql/mutations/import_customers.rb", "autorizacao-tenant", "The mutation does not check that the user belongs to the given `company_id`: it can read another company's data.", "A mutation não confere se o usuário pertence à `company_id` recebida: dá para ler dados de outra empresa."],
+  ["db/migrate/20260920100000_add_due_date_to_invoices.rb", "migration-schema", "A `NOT NULL` column with no default on `invoices` fails with existing rows; backfill first.", "Coluna `NOT NULL` sem default em `invoices` falha com linhas existentes; faça o backfill antes."],
+  ["db/migrate/20260920100000_add_due_date_to_invoices.rb", "nomeacao-estilo", "The migration's name does not say what it does.", "O nome da migration não diz o que ela faz."],
+  ["db/migrate/20261001090000_add_index_to_payments.rb", "migration-schema", "Index on `payments` without `algorithm: :concurrently`.", "Índice em `payments` sem `algorithm: :concurrently`."],
+  ["db/migrate/20261001090000_add_index_to_payments.rb", "rollout-flag-deploy", "This index has to ship before the code that queries by it.", "Esse índice precisa subir antes do código que consulta por ele."],
+  ["db/migrate/20261008150000_change_status_type.rb", "migration-schema", "Changing the column type rewrites the whole table under a lock.", "Trocar o tipo da coluna reescreve a tabela inteira com lock."],
+  ["db/migrate/20261008150000_change_status_type.rb", "rollout-flag-deploy", "The previous version of the app still reads the old column during the deploy.", "A versão anterior do app ainda lê a coluna antiga durante o deploy."],
+  ["db/migrate/20261014110000_add_company_to_reports.rb", "migration-schema", "`references` without an index on `reports.company_id`.", "`references` sem índice em `reports.company_id`."],
+  ["db/migrate/20261014110000_add_company_to_reports.rb", "nomeacao-estilo", "Use `change` instead of `up`/`down` here.", "Use `change` em vez de `up`/`down` aqui."],
+  ["db/migrate/20261015100000_add_index_to_customers.rb", "migration-schema", "`add_index` on `customers` without `algorithm: :concurrently` locks the table during the deploy.", "`add_index` em `customers` sem `algorithm: :concurrently` trava a tabela durante o deploy."],
+  ["db/migrate/20261015100000_add_index_to_customers.rb", "spec-caso-faltando", "The rollback is not tested.", "Falta testar o rollback."],
+  ["app/models/invoice.rb", "logica-incorreta", "`overdue?` ignores the company's time zone.", "`overdue?` ignora o fuso da empresa."],
+  ["app/models/invoice.rb", "nomeacao-estilo", "`calc` does not say what it calculates.", "`calc` não diz o que calcula."],
+  ["app/models/invoice.rb", "n-mais-1", "`total` adds `items` one by one; use `sum(:amount)`.", "`total` soma `items` um a um; use `sum(:amount)`."],
+  ["app/models/payment.rb", "logica-incorreta", "A partial payment marks the invoice as paid.", "Pagamento parcial marca a fatura como paga."],
+  ["app/models/payment.rb", "spec-caso-faltando", "The partial payment case is missing.", "Falta o caso de pagamento parcial."],
+  ["app/models/customer.rb", "nomeacao-estilo", "Dead method: nobody calls `legacy_code`.", "Método morto: ninguém chama `legacy_code`."],
+  ["app/models/customer.rb", "logica-incorreta", "`active?` treats a blocked customer as active.", "`active?` considera cliente bloqueado como ativo."],
+  ["app/models/company.rb", "n-mais-1", "`invoices.map(&:customer)` loads one customer per invoice.", "`invoices.map(&:customer)` carrega um cliente por fatura."],
+  ["app/models/company.rb", "spec-caso-faltando", "No spec for a company without invoices.", "Sem spec para empresa sem faturas."],
+  ["app/models/company.rb", "nomeacao-estilo", "Prefer a `scope` to a class method here.", "Prefira `scope` a método de classe aqui."],
+  ["spec/requests/invoices_spec.rb", "spec-nao-trava", "The test only checks the 200 status; it would pass with an empty CSV.", "O teste só confere o status 200; passaria com o CSV vazio."],
+  ["spec/requests/invoices_spec.rb", "spec-setup-errado", "The factory creates the invoice in another company; the test passes for the wrong reason.", "A factory cria a fatura em outra empresa; o teste passa pelo motivo errado."],
+  ["spec/requests/payments_spec.rb", "spec-caso-faltando", "The case of an invalid `amount` is missing.", "Falta o caso de `amount` inválido."],
+  ["spec/requests/payments_spec.rb", "spec-nao-trava", "`expect(response).not_to be_nil` does not pin anything.", "`expect(response).not_to be_nil` não trava nada."],
+  ["spec/requests/customers_spec.rb", "spec-setup-errado", "`travel_to` without `travel_back` leaks into the other tests.", "`travel_to` sem `travel_back` vaza para os outros testes."],
+  ["spec/requests/customers_spec.rb", "spec-nao-trava", "Only a negative assertion: check the response body.", "Asserção só negativa: confira o corpo da resposta."],
+  ["app/services/billing_notifier.rb", "timeout-retry-externo", "A gateway call without a timeout holds the worker.", "Chamada ao gateway sem timeout prende o worker."],
+  ["app/services/billing_notifier.rb", "erro-engolido", "`rescue => e` without a log swallows the delivery failure.", "`rescue => e` sem log engole a falha do envio."],
+  ["app/services/csv_export.rb", "sem-teto", "`find_each` without a row limit in the export.", "`find_each` sem limite de linhas na exportação."],
+  ["app/services/csv_export.rb", "log-metrica", "No metric for the export duration.", "Sem métrica de duração da exportação."],
 ];
 
 const REVIEWERS = ["bruno", "coderabbitai", "carla"];
@@ -208,7 +218,7 @@ export function mergedHistory(): Array<{ pr: PullRequest; themes: Record<string,
     const number = 18 + index * 2;
     const day = new Date(Date.UTC(2026, 8, 22 + index * 6, 15));
     const themes: Record<string, string> = {};
-    const threads = HISTORY.slice(start, start + THREADS_PER_PR).map(([path, theme, body], offset) => {
+    const threads = HISTORY.slice(start, start + THREADS_PER_PR).map(([path, theme, en, ptBR], offset) => {
       const id = `PRRT_kwDOAcmeApi${number}_${offset + 1}`;
       themes[id] = theme;
       const author = REVIEWERS[(index + offset) % REVIEWERS.length]!;
@@ -219,7 +229,7 @@ export function mergedHistory(): Array<{ pr: PullRequest; themes: Record<string,
         originalLine: 5 + offset * 4,
         isResolved: false,
         isOutdated: false,
-        comments: [{ author, authorIsBot: author === "coderabbitai", body, createdAt: new Date(day.getTime() + offset * 60_000).toISOString(), url: `${URL}/pull/${number}#discussion_r${number * 100 + offset}` }],
+        comments: [{ author, authorIsBot: author === "coderabbitai", body: text(en, ptBR), createdAt: new Date(day.getTime() + offset * 60_000).toISOString(), url: `${URL}/pull/${number}#discussion_r${number * 100 + offset}` }],
       };
     });
     const mergedAt = new Date(day.getTime() + 86_400_000).toISOString();
