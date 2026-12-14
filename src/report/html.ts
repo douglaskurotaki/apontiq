@@ -19,6 +19,8 @@ const STYLE = [
   "h2{font-size:1.2rem;margin:2.25rem 0 .75rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}",
   "a{color:var(--link)}",
   "code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:.1em .3em;border-radius:4px;background:var(--soft)}",
+  "pre{overflow-x:auto;padding:.75em 1em;border-radius:6px;background:var(--soft)}",
+  "pre code{padding:0;background:none}",
   ".table{overflow-x:auto}",
   "table{border-collapse:collapse;margin:.5rem 0 1rem;font-variant-numeric:tabular-nums}",
   "th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}",
@@ -89,11 +91,13 @@ function table(rows: readonly string[]): string {
 
 const HEADING = /^(#{1,3}) (.+)$/;
 
+const FENCE = "```";
+
 function startsBlock(line: string): boolean {
-  return HEADING.test(line) || line.startsWith("|") || line.startsWith("- ");
+  return HEADING.test(line) || line.startsWith("|") || line.startsWith("- ") || line.startsWith(FENCE);
 }
 
-/** A whole HTML page from the markdown subset the reports write: headings, tables, lists and paragraphs. */
+/** A whole HTML page from the markdown subset the reports write: headings, tables, lists, fenced code and paragraphs. */
 export function markdownToHtml(markdown: string, options: { language: Language; footer?: string }): string {
   const lines = markdown.split("\n");
   const body: string[] = [];
@@ -115,6 +119,12 @@ export function markdownToHtml(markdown: string, options: { language: Language; 
       if (level === 1 && title === "") title = plainText(heading[2]!);
       body.push(`<h${level}>${inline(heading[2]!)}</h${level}>`);
       index += 1;
+    } else if (line.startsWith(FENCE)) {
+      index += 1;
+      // A fence holds text to copy as it is, front matter included: escaped, never formatted.
+      const code = take((next) => !next.startsWith(FENCE));
+      index += 1;
+      body.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
     } else if (line.startsWith("|")) {
       body.push(table(take((next) => next.startsWith("|"))));
     } else if (line.startsWith("- ")) {

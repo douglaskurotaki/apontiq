@@ -747,6 +747,25 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
       summary: (ignored, grave, share) => `**Achados graves ignorados:** ${ignored} de ${grave} (${share})`,
       inPrs: (prs, links) => `, em ${plural(prs, "PR", "PRs")}: ${links}.`,
     },
+    botNoise: {
+      heading: "Ruído dos bots por caminho",
+      intro: (minFindings, maxAccepted) =>
+        `Onde um bot aponta sempre o mesmo tema no mesmo caminho e o time descarta quase todos os achados: pelo menos ${minFindings} achados, no máximo ${maxAccepted} deles mudando o código (como o **Mudou o código** conta no Placar). ` +
+        "Temas graves nunca aparecem aqui. Cada item traz uma instrução para a configuração do bot, escrita só com texto do Apontiq; usar ou não é decisão do time.",
+      none: (minFindings, maxAccepted) =>
+        `Nenhum bot é descartado acima do corte (pelo menos ${minFindings} achados no mesmo caminho e tema, no máximo ${maxAccepted} deles mudando o código).`,
+      needsThemes: "Precisa dos temas: rode o `apontiq scan` sem `--no-classify`.",
+      entry: (bot, theme, prefix) => `\`${bot}\`: \`${theme}\` em \`${prefix}/\``,
+      counts: (discarded, findings, accepted) => `O time descartou ${discarded} de ${findings} achados (o código mudou em ${accepted}).`,
+      instruction: (glob, _theme, description, discarded, findings, since, until) =>
+        `Em \`${glob}\`, o time descartou ${discarded} de ${findings} comentários sobre ${description} no histórico de review de ${since} a ${until}. ` +
+        "Aponte este tipo de problema aqui só quando for um defeito, não uma preferência, e continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes.",
+      coderabbit: (file) =>
+        `Para o CodeRabbit com \`version: 3\`, em \`${file}\`. Com um \`.coderabbit.yaml\` mais antigo, o mesmo texto vai em \`reviews.path_instructions\`, com o glob em \`path\` e o texto em \`instructions\`:`,
+      copilot: (file) => `Para o code review do Copilot, em \`${file}\`:`,
+      otherBot: (glob) => `Ponha esta instrução na configuração do bot, para os arquivos em \`${glob}\`:`,
+      omitted: (count) => `… e mais ${count} acima do corte.`,
+    },
     scorecard: {
       heading: "Placar dos revisores",
       intro:

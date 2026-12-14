@@ -213,6 +213,38 @@ How much each reviewer is listened to. Each bot gets a row, by login; people are
 
 In the `--json`, the `reviewerScorecard` field has one entry per row, with counts instead of shares: `reviewer` (the bot's login, or `null` for the people groups), `kind` (`bot`, `peer` or `self`), `findings`, `prs`, `closure` (the count per state, without bot replies, `total` and `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave`, `graveIgnored`, `repeats` and `unique`. The last two count classified findings, so, like `grave`, they are 0 only when no finding is classified, not even in the cache: with `--no-classify`, the themes an earlier run left in the cache count.
 
+### Bot noise by path {#bot-noise}
+
+Where a bot keeps pointing at the same theme in the same path and the team discards almost every finding, the report suggests an instruction for that bot's own configuration. It is the opposite of [`apontiq rules`](/commands/rules), which reinforces what the team does fix.
+
+```markdown
+## Bot noise by path
+
+…
+
+### `coderabbitai[bot]`: `nomeacao-estilo` in `app/models/`
+
+The team discarded 9 of 10 findings (the code changed in 1).
+
+For CodeRabbit with `version: 3`, in `.coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md`. With an older `.coderabbit.yaml`, the same text goes in `reviews.path_instructions`, with the glob in `path` and the text in `instructions`:
+
+---
+id: apontiq-app-models-nomeacao-estilo
+paths:
+  - "app/models/**"
+---
+In `app/models/**`, the team discarded 9 of 10 comments about naming, style, readability, dead code in the review history from Sep 8, 2026 to Dec 7, 2026. Point out this kind of issue here only when it is a defect, not a preference, and keep pointing out anything about security, secrets or customer data.
+```
+
+- **The cut.** One bot, one path (cut to 3 directories, as in the predicted review) and one theme, with at least 5 findings in the window and at most 20% of them changing the code, counted as `Changed the code` in the scorecard: fixed, resolved with the line changed or changed without a record. The rest (refused, resolved with the line intact, ignored) is discarded. The most discarded come first, up to 10.
+- **Never a severe theme.** A severe theme, from the taxonomy or from `graveThemes`, never shows, however often it is discarded: Apontiq does not suggest silencing it. Neither do the `outro` theme, files at the repository root and paths whose name has a character that does not fit in a glob.
+- **Where the instruction goes.** For CodeRabbit, a document in `.coderabbit/instructions/` with the glob in `paths` (configuration `version: 3`), and the key of the older configuration. For Copilot code review, a file in `.github/instructions/` with `applyTo` and `excludeAgent: "cloud-agent"`, so that Copilot's coding agent does not read it. For any other bot, the instruction and the glob, to put wherever that bot takes its configuration.
+- **Narrow, never silence.** The instruction asks the bot to point out the theme in that path only when it is a defect, and to keep pointing out anything about security, secrets or customer data, because a theme's description can name something serious (a test with real customer data, in `spec-setup-errado`).
+- **Only a suggestion.** The instruction has only Apontiq's text: the glob, the theme's description and the counts, never a review comment. `scan` does not write it anywhere: changing what a bot reviews is the team's decision, and `.github/` is a sensitive path.
+- **Needs the themes.** Without the classifier, and with no theme in the cache, the section says so in one line. With themes and nothing above the cut, it says that too. It only shows up when some bot opened a finding.
+
+In the `--json`, `botNoise` has `entries` (`bot`, `prefix`, `glob`, `name`, the base of the suggested file name, `theme`, `findings`, `discarded` and `accepted`) and `omitted`. The instruction text is not in the `--json`, because it changes with the CLI's language.
+
 ### Themes
 
 Each finding's theme comes from a taxonomy of 26 themes (`src/domain/taxonomy.ts`). Anything that does not fit becomes a suggested new label.
