@@ -1,5 +1,5 @@
 import { CLOSURES } from "../domain/types.ts";
-import type { ClosureCounts, ScanReport } from "./aggregate.ts";
+import type { AuthorGroupCounts, ClosureCounts, ScanReport } from "./aggregate.ts";
 import { roundedPercent } from "./percent.ts";
 
 function closurePercentages(counts: ClosureCounts) {
@@ -8,6 +8,10 @@ function closurePercentages(counts: ClosureCounts) {
     noReply: roundedPercent(counts.ignorado - counts.repliedWithoutVerdict, counts.total),
     repliedWithoutVerdict: roundedPercent(counts.repliedWithoutVerdict, counts.total),
   };
+}
+
+function withPercent(group: AuthorGroupCounts) {
+  return { ...group, percent: roundedPercent(group.changedCode, group.findings) };
 }
 
 /** Keep exact counts and shares; add the numeric equivalents of Markdown percentages. */
@@ -39,6 +43,19 @@ export function renderScanJson(report: ScanReport): string {
         unique: roundedPercent(score.unique, score.classified),
       },
     })),
+    byPrAuthor: {
+      ...report.byPrAuthor,
+      rows: report.byPrAuthor.rows.map((row) => ({
+        ...row,
+        pessoa: withPercent(row.pessoa),
+        agente: withPercent(row.agente),
+        sameProduct: row.sameProduct && withPercent(row.sameProduct),
+      })),
+    },
+    botCosts: {
+      ...report.botCosts,
+      entries: report.botCosts.entries.map((entry) => ({ ...entry, changedCodePercent: roundedPercent(entry.changedCode, entry.findings) })),
+    },
     peopleOnly: {
       ...report.peopleOnly,
       entries: report.peopleOnly.entries.map((entry) => ({ ...entry, percent: roundedPercent(entry.peopleOnly, entry.peerChangedCode) })),

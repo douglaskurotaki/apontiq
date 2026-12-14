@@ -136,6 +136,61 @@ function botNoiseSnippet(entry: BotNoise, instruction: string, t: Messages["repo
   return [t.otherBot(entry.glob), "", "```text", instruction, "```", ""];
 }
 
+function byPrAuthorLines(report: ScanReport, { t: { byPrAuthor: t, scorecard }, language }: Writer): string[] {
+  const { pullRequests, withoutAuthorKind, agentProducts, rows } = report.byPrAuthor;
+  const out = [`## ${t.heading}`, ""];
+  const known = pullRequests.pessoa + pullRequests.agente + pullRequests.automacao;
+  if (known > 0) {
+    const products = agentProducts.map((entry) => `${entry.product} ${entry.pullRequests}`).join(", ");
+    out.push(t.intro, "", t.pullRequests(pullRequests.pessoa, pullRequests.agente, products, pullRequests.automacao), "");
+  }
+  if (withoutAuthorKind > 0) out.push(`_${t.withoutAuthorKind(withoutAuthorKind)}_`, "");
+  if (known === 0) return out;
+  if (pullRequests.agente === 0) return [...out, t.noAgents, ""];
+  out.push(t.header, "|---|---|---|---|---|---|---|");
+  for (const row of rows) {
+    const cells = [
+      row.reviewer === null ? scorecard.groupLabel[row.kind] : `\`${row.reviewer}\``,
+      String(row.pessoa.findings),
+      percent(row.pessoa.changedCode, row.pessoa.findings, language),
+      String(row.agente.findings),
+      percent(row.agente.changedCode, row.agente.findings, language),
+      row.sameProduct === null ? "—" : String(row.sameProduct.findings),
+      row.sameProduct === null ? "—" : percent(row.sameProduct.changedCode, row.sameProduct.findings, language),
+    ];
+    out.push(`| ${cells.join(" | ")} |`);
+  }
+  out.push("");
+  return out;
+}
+
+function botCostLines(report: ScanReport, { t: { botCosts: t }, language }: Writer): string[] {
+  const { entries, configured, unmatched } = report.botCosts;
+  if (entries.length === 0 && unmatched.length === 0) return [];
+  const out = [`## ${t.heading}`, ""];
+  if (entries.length === 0) return [...out, t.unmatched(unmatched.map((login) => `\`${login}\``).join(", ")), ""];
+  const money = (value: number) => formatNumber(value, language, 2);
+  out.push(t.intro, "", t.header, "|---|---|---|---|---|---|---|");
+  for (const entry of entries) {
+    const price = entry.price === null ? "—" : "perMonth" in entry.price ? t.perMonth(money(entry.price.perMonth)) : t.perPullRequest(money(entry.price.perPullRequest));
+    const cost = entry.cost === null ? "—" : entry.months === null ? money(entry.cost) : t.monthlyCost(money(entry.cost), formatNumber(entry.months, language, 1));
+    const cells = [
+      `\`${entry.bot}\``,
+      String(entry.prs),
+      formatNumber(entry.findingsPerPr, language, 1),
+      `${entry.changedCode} (${percent(entry.changedCode, entry.findings, language)})`,
+      price,
+      cost,
+      entry.costPerChangedCode === null ? "—" : money(entry.costPerChangedCode),
+    ];
+    out.push(`| ${cells.join(" | ")} |`);
+  }
+  out.push("");
+  if (!configured) out.push(t.noPrice(entries[0]!.bot), "");
+  if (unmatched.length > 0) out.push(t.unmatched(unmatched.map((login) => `\`${login}\``).join(", ")), "");
+  return out;
+}
+
 function botNoiseLines(report: ScanReport, writer: Writer): string[] {
   if (!report.reviewerScorecard.some((score) => score.kind === "bot")) return [];
   const { language } = writer;
@@ -209,6 +264,8 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
   }
 
   out.push(...scorecardLines(report, writer));
+  out.push(...byPrAuthorLines(report, writer));
+  out.push(...botCostLines(report, writer));
   out.push(...botNoiseLines(report, writer));
   out.push(...peopleOnlyLines(report, writer));
 

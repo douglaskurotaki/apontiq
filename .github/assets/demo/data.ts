@@ -124,7 +124,7 @@ export function pullRequestNode(commits: readonly string[]): PullRequestNode {
     author: { login: "ana", __typename: "User" },
     commits: {
       pageInfo: { hasPreviousPage: false, startCursor: null },
-      nodes: commits.map((oid) => ({ commit: { oid, author: { user: { login: "ana" } } } })),
+      nodes: commits.map((oid) => ({ commit: { oid, message: "Demo commit", author: { user: { login: "ana" } } } })),
     },
     reviewThreads: {
       pageInfo: { hasNextPage: false, endCursor: null },

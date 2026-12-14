@@ -37,7 +37,7 @@ function pagedGraphQL(): GraphQL & { queries: string[] } {
     ...prNode(7, "2026-12-01T00:00:00Z", [first]),
     state: "OPEN",
     mergedAt: null,
-    commits: { pageInfo: { hasPreviousPage: true, startCursor: "commits-1" }, nodes: [{ commit: { oid: NEW_SHA.toUpperCase(), author: { user: { login: "carla" } } } }] },
+    commits: { pageInfo: { hasPreviousPage: true, startCursor: "commits-1" }, nodes: [{ commit: { oid: NEW_SHA.toUpperCase(), message: "Change", author: { user: { login: "carla" } } } }] },
   };
   node.reviewThreads.pageInfo = page(true, "threads-1");
 
@@ -63,7 +63,7 @@ function pagedGraphQL(): GraphQL & { queries: string[] } {
         assert.deepEqual(variables, { owner: "acme", name: "api", number: 7, cursor: "commits-1" });
         return {
           repository: {
-            pullRequest: { commits: { pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [{ commit: { oid: OLD_SHA, author: { user: null } } }] } },
+            pullRequest: { commits: { pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [{ commit: { oid: OLD_SHA, message: "Change", author: { user: null } } }] } },
           },
         };
       default:
@@ -88,8 +88,8 @@ describe("fetchPullRequest pagination", () => {
   });
 
   it("keeps the GitHub author of each commit, on every page, and leaves out commits with no linked account", async () => {
-    assert.match(PULL_REQUEST_QUERY, /commit \{ oid author \{ user \{ login \} \} \}/);
-    assert.match(PULL_REQUEST_COMMITS_QUERY, /commit \{ oid author \{ user \{ login \} \} \}/);
+    assert.match(PULL_REQUEST_QUERY, /commit \{ oid message author \{ user \{ login \} \} \}/);
+    assert.match(PULL_REQUEST_COMMITS_QUERY, /commit \{ oid message author \{ user \{ login \} \} \}/);
     const pr = await fetchPullRequest(pagedGraphQL(), REPO, 7);
     assert.deepEqual(pr.commitAuthors, { [NEW_SHA]: "carla" });
   });
@@ -150,10 +150,10 @@ function goneAuthorPages(threads: PullRequestNode["reviewThreads"]["nodes"] = []
     mergedAt: null,
     commits: {
       pageInfo: { hasPreviousPage: true, startCursor: "commits-1" },
-      nodes: [{ commit: { oid: GONE_SHA, author: { user: null } } }, { commit: { oid: NEW_SHA, author: { user: { login: "carla" } } } }],
+      nodes: [{ commit: { oid: GONE_SHA, message: "Change", author: { user: null } } }, { commit: { oid: NEW_SHA, message: "Change", author: { user: { login: "carla" } } } }],
     },
   };
-  const older = { commits: { pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [{ commit: { oid: OLD_SHA, author: { user: null } } }] } };
+  const older = { commits: { pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [{ commit: { oid: OLD_SHA, message: "Change", author: { user: null } } }] } };
   return {
     node,
     pages: [

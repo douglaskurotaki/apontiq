@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { classifyWithCache } from "../classify/cached.ts";
 import type { Classifier } from "../classify/classifier.ts";
 import type { RuleClassifier } from "../classify/rules.ts";
+import type { BotPrice } from "../domain/bot-cost.ts";
 import { parseSince } from "../domain/since.ts";
 import type { PullRequest, RepoRef } from "../domain/types.ts";
 import type { Git } from "../git.ts";
@@ -32,6 +33,8 @@ export interface ScanOptions {
   /** Ignores the cached PRs and reads the window again from the newest one. */
   refresh?: boolean;
   graveThemes?: readonly string[];
+  /** `costs` from `.apontiq.json`. */
+  costs?: Readonly<Record<string, BotPrice>>;
 }
 
 export interface ScanDeps {
@@ -100,6 +103,7 @@ export async function runScan(options: ScanOptions, deps: ScanDeps): Promise<Sca
     rows,
     classifiers,
     graveThemes: options.graveThemes,
+    costs: options.costs,
     preflightRuns: await deps.cache.loadPreflightRuns(),
   });
   if (!deps.rules) return report;
@@ -155,7 +159,7 @@ export const scanCommand: Command = {
     const ruleClassifier = resolveRuleClassifier(values, config, context.env);
 
     const report = await runScan(
-      { ...options, repo, graveThemes: config.graveThemes },
+      { ...options, repo, graveThemes: config.graveThemes, costs: config.costs },
       {
         graphql: await context.graphql(),
         classifier,

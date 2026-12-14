@@ -72,6 +72,8 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     invalidWindow: (key: string) => `invalid "${key}": use 90d, 6w, 6m or YYYY-MM-DD`,
     mustBePositiveNumber: (key: string) => `"${key}" must be a positive number`,
     mustBePositiveInteger: (key: string) => `"${key}" must be a positive integer`,
+    invalidCost: (key: string) => `"${key}" must be { "perPullRequest": <number> } or { "perMonth": <number> }, with a positive number`,
+    invalidCostLogin: (key: string) => `"costs" has a key that is not a GitHub login: ${key}`,
   },
   flags: {
     positiveInteger: (flag: string) => `${flag} must be a positive integer.`,
@@ -381,7 +383,9 @@ Reads the merged PRs and their review threads through the GitHub API,
 classifies each thread by theme with your Claude Code (claude -p) or Codex
 (codex exec), on your subscription, and prints the report: closure of the
 findings, reviewer scorecard (how much each bot, the peers and the PR
-author are listened to), bot noise by path, where only people point it
+author are listened to), the scorecard by PR author (a person or a coding
+agent), cost per finding that changed the code by bot (with the prices in
+\`costs\` of .apontiq.json), bot noise by path, where only people point it
 out, themes and predicted review by path. Inside a
 local clone of the repository, the team rules section reads the git history
 of CLAUDE.md, AGENTS.md, the skills and \`.claude/rules/\` and shows, for
@@ -806,6 +810,33 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
     graveIgnored: {
       summary: (ignored: number, grave: number, share: string) => `**Ignored severe findings:** ${ignored} of ${grave} (${share})`,
       inPrs: (prs: number, links: string) => `, in ${plural(prs, "PR", "PRs")}: ${links}.`,
+    },
+    byPrAuthor: {
+      heading: "Scorecard by PR author",
+      intro:
+        "The scorecard split by who wrote the PR. A PR counts as an agent's when its author is an agent's bot (Copilot's coding agent, Claude) or one of its commits credits an agent (Claude Code's `Co-Authored-By` or `Generated with`, Copilot's co-author). " +
+        "The signals are declared, not verified, so the split is an estimate: squash merges and removed trailers hide part of the agents, and a trailer written by hand counts as an agent's. Other bots' PRs (Dependabot, Renovate) count as automation and stay out of the table. " +
+        "**Same product** counts, among the agents' PRs, the ones written by the agent of the reviewer bot's own vendor. People are never named.",
+      pullRequests: (people: number, agents: number, products: string, automation: number) =>
+        `PRs in the window: ${people} by people, ${agents} with an agent${products ? ` (${products})` : ""}, ${automation} by automation.`,
+      withoutAuthorKind: (count: number) =>
+        count === 1
+          ? "1 PR was read before Apontiq kept who wrote it: `apontiq scan --refresh` reads it again."
+          : `${count} PRs were read before Apontiq kept who wrote them: \`apontiq scan --refresh\` reads them again.`,
+      noAgents: "No PR of the window has an agent's signal.",
+      header: "| Reviewer | Findings on people's PRs | Changed the code | Findings on agents' PRs | Changed the code | Same product | Changed the code |",
+    },
+    botCosts: {
+      heading: "Cost per finding that changed the code",
+      intro:
+        "For each bot of the scorecard: the PRs where it opened at least one finding, which is what counts as a review here, its findings per PR and how many changed the code, as **Changed the code** counts it in the scorecard. " +
+        "With the bot's price in `costs` of `.apontiq.json`, the cost in the window and per finding that changed the code, in the unit the price was written in. A monthly price counts from the bot's first finding in the window to the window's end.",
+      header: "| Bot | PRs reviewed | Findings per PR | Changed the code | Price | Cost in the window | Cost per finding that changed the code |",
+      perPullRequest: (amount: string) => `${amount} per PR`,
+      perMonth: (amount: string) => `${amount} per month`,
+      monthlyCost: (cost: string, months: string) => `${cost} (${months} ${months === "1" ? "month" : "months"})`,
+      noPrice: (bot: string) => `No price in \`.apontiq.json\`: add \`"costs": { "${bot}": { "perPullRequest": 1.18 } }\`, or \`{ "perMonth": 30 }\`, to see the cost.`,
+      unmatched: (logins: string) => `No bot of the window matches these logins of \`costs\`: ${logins}.`,
     },
     botNoise: {
       heading: "Bot noise by path",

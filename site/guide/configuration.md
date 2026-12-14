@@ -8,7 +8,8 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
   "graveThemes": ["n-mais-1"],
   "check": { "mode": "aviso", "silentGraveResolve": "passa", "graveResolvers": [] },
   "preflight": { "window": "90d", "minLift": 2, "minSupport": 3 },
-  "run": { "agent": "claude" }
+  "run": { "agent": "claude" },
+  "costs": { "coderabbitai[bot]": { "perMonth": 30 }, "copilot-pull-request-reviewer[bot]": { "perPullRequest": 1.18 } }
 }
 ```
 
@@ -25,6 +26,7 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
 | `preflight.minLift` | `2` | Minimum lift for a theme to enter the predicted review and the path rules of `rules` |
 | `preflight.minSupport` | `3` | Minimum number of threads of the theme in the path |
 | `run.agent` | `claude` | `claude` or `codex`: the agent for a `--run` with no value in `preflight` and `resolve` |
+| `costs` | none | Price of each bot, by login (with or without `[bot]`): `{ "perPullRequest": <number> }` or `{ "perMonth": <number> }`, in the unit your team uses. The `scan` divides it by the findings that changed the code (see [Cost per finding that changed the code](/commands/scan#bot-costs)) |
 
 [`apontiq init`](/commands/init) creates the file with the defaults. An unknown key, a theme that does not exist in the [taxonomy](/guide/how-it-works#themes-and-severe-findings) or a value of the wrong type stops the command with the list of errors. `check.mode` does not change what `status --post` publishes: blocking comes from marking the status as required in branch protection (see [Warning or blocking](/commands/status#warning-or-blocking)). The [GitHub Action](/github-action) reads `.apontiq.json` from the PR's base branch, never from the PR's code.
 
