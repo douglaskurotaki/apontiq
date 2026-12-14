@@ -322,6 +322,8 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     configDefaults: (file: string, sha: string) => `Configuration: no ${file} on the base branch (${sha}); using the defaults.`,
     configRead: (file: string, sha: string) => `Configuration: ${file} read from the base branch (${sha}) through the GitHub API, not from the PR's code.`,
     configFailed: (error: string) => `base branch configuration: ${error}`,
+    baseMoved: (number: string, current: string, read: string, context: string) =>
+      `PR #${number} is now on base commit ${current}, and this run read ${read}: ${context} was not published. A new run reads the current configuration.`,
     invalidConfigNotPublished: (context: string, error: string) =>
       `could not publish ${context} as failure (${error}). An earlier status on the commit still stands.`,
     configUnknownKeys: (file: string, version: string, keys: string[]) =>

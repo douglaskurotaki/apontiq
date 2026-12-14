@@ -219,7 +219,7 @@ apontiq: configuração da branch base: .apontiq.json inválido: tema desconheci
 Status publicado em 7f3a1e0: apontiq/fechamento · failure · configuração inválida na branch base
 ```
 
-Num PR de fork, o job falha sem publicar, porque o token é somente leitura. Um erro da API que não seja 404 também falha o job sem publicar, e o status anterior continua no commit até a próxima execução.
+Num PR de fork, o job falha sem publicar, porque o token é somente leitura. Um erro da API que não seja 404 também falha o job sem publicar, e o status anterior continua no commit até a próxima execução. O mesmo vale para uma execução antiga refeita depois que o PR passou para outro commit da base: o erro é da configuração antiga, e o log diz isso.
 
 Mudar o `.apontiq.json` num PR só vale depois do merge. E um PR que já estava aberto continua com a configuração antiga: o GitHub só atualiza o commit da base de um PR quando a branch dele recebe a base (o botão "Update branch", um merge ou um rebase) ou quando a base do PR é trocada. Depois de consertar ou mudar o arquivo na base, traga a base para a branch de cada PR aberto.
 

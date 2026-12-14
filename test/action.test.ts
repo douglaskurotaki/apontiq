@@ -10,7 +10,7 @@ const FORK_EVENT = { pull_request: { number: 7, head: { repo: { full_name: "some
 const CONFIG_PATH = "/tmp/runner/apontiq-config.json";
 
 /** What the pulls API answers for PR #7; its head moved on since the event. */
-const PULL = { state: "open", merged: false, html_url: "https://github.com/acme/api/pull/7", head: { sha: "c0ffee10000" }, base: { sha: "f3tch3d0000" } };
+const PULL = { state: "open", merged: false, html_url: "https://github.com/acme/api/pull/7", head: { sha: "c0ffee10000" }, base: { sha: "b45e5ha0000" } };
 
 /** `baseConfig`: text of .apontiq.json at the base commit; null answers 404 like the API does. */
 function harness(event: unknown = SAME_REPO_EVENT, baseConfig: string | null = null, pull: unknown = PULL) {
@@ -270,6 +270,22 @@ describe("runAction", () => {
       }
     });
 
+    it("publishes nothing when the PR already moved to another base commit, as in a re-run of an old event", async () => {
+      const { deps, logs, posts } = harness(SAME_REPO_EVENT, "{oops", { ...PULL, base: { sha: "f1x3d000000" } });
+      assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
+      assert.deepEqual(posts, []);
+      assert.equal(
+        logs.at(-1),
+        "PR #7 is now on base commit f1x3d00, and this run read b45e5ha: apontiq/fechamento was not published. A new run reads the current configuration.",
+      );
+    });
+
+    it("publishes on a manual call with no PR event, where the normal run publishes too", async () => {
+      const { deps, posts } = harness({}, "{oops");
+      assert.equal(await runAction({ ...BASE_ENV, GITHUB_EVENT_PATH: undefined }, deps), 1);
+      assert.equal(posts.length, 1);
+    });
+
     it("keeps the config error in the log and says the status did not go out when publishing it fails", async () => {
       for (const failing of ["GET /repos/acme/api/pulls/7", "POST /repos/acme/api/statuses/c0ffee10000"]) {
         const { deps, logs } = harness(SAME_REPO_EVENT, "{oops");
@@ -302,7 +318,7 @@ describe("runAction", () => {
     it("asks the API for the base sha when the event is not of this PR (manual call)", async () => {
       const { deps, requests } = harness({});
       await runAction({ ...BASE_ENV, GITHUB_EVENT_PATH: undefined }, deps);
-      assert.deepEqual(requests, ["/repos/acme/api/pulls/7", "/repos/acme/api/contents/.apontiq.json?ref=f3tch3d0000"]);
+      assert.deepEqual(requests, ["/repos/acme/api/pulls/7", "/repos/acme/api/contents/.apontiq.json?ref=b45e5ha0000"]);
     });
   });
 

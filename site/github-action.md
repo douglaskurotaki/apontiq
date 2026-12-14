@@ -219,7 +219,7 @@ apontiq: base branch configuration: Invalid .apontiq.json: unknown theme in "gra
 Status published on 7f3a1e0: apontiq/fechamento · failure · invalid configuration on the base branch
 ```
 
-On a PR from a fork, the job fails without posting, because the token is read-only. An API error other than 404 also fails the job without posting, and the earlier status stays on the commit until the next run.
+On a PR from a fork, the job fails without posting, because the token is read-only. An API error other than 404 also fails the job without posting, and the earlier status stays on the commit until the next run. The same goes for an old run that is re-run after the PR moved to another base commit: the error is about the old configuration, and the log says so.
 
 A change to `.apontiq.json` in a PR only takes effect after the merge. And a PR that was already open keeps the old configuration: GitHub only updates a PR's base commit when its branch takes in the base (the "Update branch" button, a merge or a rebase) or when the PR's base is changed. After fixing or changing the file on the base branch, bring the base into the branch of each open PR.
 

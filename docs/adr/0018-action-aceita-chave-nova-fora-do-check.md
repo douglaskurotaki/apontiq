@@ -8,7 +8,9 @@ A decisão vem da issue #250. A publicação de `failure` com a configuração i
 - **Uma subchave desconhecida de `check` é erro, na Action e na CLI.** O portão não sabe cumprir uma regra que não conhece, então falha fechado, como com um valor inválido.
 - **Uma configuração inválida publica `failure`.** Além de falhar o job, a Action publica `failure` no commit de cabeça atual do PR, com a causa na descrição. Sem publicar, um `success` anterior continuaria valendo no commit, porque o check obrigatório é o `apontiq/fechamento`, não o job.
   - **O que conta como inválido:** o arquivo que a API devolve e o Apontiq não aceita. Um erro de API ao ler o arquivo só falha o job: com a API fora, a publicação provavelmente falharia também.
-  - **PR de fork e PR que não está aberto:** nada é publicado, como no `status --post`.
+  - **PR de fork:** nada é publicado, como numa execução com a configuração válida, porque o token do evento é somente leitura. Numa chamada manual, sem evento de PR, a Action publica com a configuração válida ou inválida.
+  - **PR que não está aberto:** nada é publicado, como no `status --post`.
+  - **Reexecução de um evento antigo:** ela lê a base daquele evento. Se o PR já está noutro commit da base, nada é publicado, porque o erro não diz nada sobre a configuração atual.
   - **Outro PR aberto no mesmo commit:** recebe o mesmo `failure`, porque o status é do commit ([ADR-0014](0014-portao-falha-com-outro-pr-no-mesmo-commit.md)).
 - **Uma opção nova que muda o portão entra dentro de `check`, nunca no topo.** É o que faz a regra de cima valer para as versões que ainda vão sair. O `graveThemes`, que também muda o portão, já existia antes desta regra.
 - **A CLI local continua estrita no topo.** Ali, o erro de digitação aparece para quem está editando o arquivo.

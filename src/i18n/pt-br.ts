@@ -294,6 +294,8 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     configDefaults: (file, sha) => `Configuração: sem ${file} na branch base (${sha}); usando os padrões.`,
     configRead: (file, sha) => `Configuração: ${file} lido da branch base (${sha}) pela API do GitHub, não do código do PR.`,
     configFailed: (error) => `configuração da branch base: ${error}`,
+    baseMoved: (number, current, read, context) =>
+      `O PR #${number} agora está no commit ${current} da base, e esta execução leu o ${read}: o ${context} não foi publicado. Uma execução nova lê a configuração atual.`,
     invalidConfigNotPublished: (context, error) =>
       `não consegui publicar o ${context} como failure (${error}). Um status anterior no commit continua valendo.`,
     configUnknownKeys: (file, version, keys) =>
