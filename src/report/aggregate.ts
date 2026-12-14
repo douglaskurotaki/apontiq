@@ -1,4 +1,5 @@
 import { botNoise, type BotNoiseSection } from "../domain/bot-noise.ts";
+import { peopleOnly, type PeopleOnlySection } from "../domain/people-only.ts";
 import { closureOf, hasBotAndPersonReplies, hasPersonReplies, reviewerKind, withoutBotReplies } from "../domain/closure.ts";
 import { groupDuplicates, knownLine } from "../domain/finding.ts";
 import { measurePreflight, type MeasuredRun, type PreflightMeasure } from "../domain/preflight-measure.ts";
@@ -136,6 +137,8 @@ export interface ScanReport {
   preflight: PreflightMeasure;
   /** Where a bot is discarded almost always in one path and theme; empty without themes. */
   botNoise: BotNoiseSection;
+  /** By path, the peer findings that changed the code and that no bot pointed out; empty without themes. */
+  peopleOnly: PeopleOnlySection;
   /** Absent when the scan ran without reading the rules history. */
   teamRules?: TeamRulesSection;
 }
@@ -315,6 +318,10 @@ export function buildReport(input: {
     botNoise: botNoise(
       // Same closure as the scorecard's: a person's reply with no verdict over people's replies may hide a fix, so it is no discard.
       classified.filter((row) => row.kind === "bot" && !row.repliedWithoutPeopleVerdict).map((row) => ({ bot: botLogin(row.reviewer), path: row.path, theme: row.theme!, accepted: changedCode(row) })),
+      grave,
+    ),
+    peopleOnly: peopleOnly(
+      classified.map((row) => ({ pr: row.pr, path: row.path, line: row.line, theme: row.theme!, kind: row.kind, openedAt: row.openedAt, changedCode: changedCode(row) })),
       grave,
     ),
     graveIgnored: {

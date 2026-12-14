@@ -1,4 +1,5 @@
 import { BOT_NOISE_MAX_ACCEPTED, BOT_NOISE_MIN_FINDINGS, type BotNoise } from "../domain/bot-noise.ts";
+import { PEOPLE_ONLY_MIN } from "../domain/people-only.ts";
 import { THEMES } from "../domain/taxonomy.ts";
 import { CLOSURES } from "../domain/types.ts";
 import type { Messages } from "../i18n/en.ts";
@@ -150,6 +151,23 @@ function botNoiseLines(report: ScanReport, writer: Writer): string[] {
   return out;
 }
 
+function peopleOnlyLines(report: ScanReport, writer: Writer): string[] {
+  if (report.closureByKind.peer.total === 0) return [];
+  const t = writer.t.peopleOnly;
+  const out = [`## ${t.heading}`, ""];
+  if (report.classified === 0) return [...out, t.needsThemes, ""];
+  const { entries, omitted } = report.peopleOnly;
+  if (entries.length === 0) return [...out, t.none(PEOPLE_ONLY_MIN), ""];
+  out.push(t.intro(PEOPLE_ONLY_MIN), "", t.header, "|---|---|---|---|---|");
+  for (const entry of entries) {
+    const share = percent(entry.peopleOnly, entry.peerChangedCode, writer.language);
+    out.push(`| \`${entry.prefix}/\` | ${entry.peerChangedCode} | ${entry.peopleOnly} (${share}) | ${entry.peopleOnlyGrave} | ${entry.repeatedBot} |`);
+  }
+  out.push("");
+  if (omitted > 0) out.push(t.omitted(omitted), "");
+  return out;
+}
+
 function scanSections(report: ScanReport, writer: Writer): string[] {
   const { t, language } = writer;
   const { label } = t;
@@ -186,6 +204,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
 
   out.push(...scorecardLines(report, writer));
   out.push(...botNoiseLines(report, writer));
+  out.push(...peopleOnlyLines(report, writer));
 
   if (report.classified === 0) {
     out.push(`_${t.themes.noClassification}_`, "");

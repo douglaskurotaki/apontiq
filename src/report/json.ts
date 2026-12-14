@@ -39,6 +39,10 @@ export function renderScanJson(report: ScanReport): string {
         unique: roundedPercent(score.unique, score.classified),
       },
     })),
+    peopleOnly: {
+      ...report.peopleOnly,
+      entries: report.peopleOnly.entries.map((entry) => ({ ...entry, percent: roundedPercent(entry.peopleOnly, entry.peerChangedCode) })),
+    },
     graveIgnored: { ...graveIgnored, percent: roundedPercent(graveIgnored.threads, graveIgnored.graveThreads) },
     themes: report.themes.map((theme) => ({ ...theme, percent: roundedPercent(theme.share, 1) })),
     pathPriors: report.pathPriors.map((prior) => ({ ...prior, percent: roundedPercent(prior.share, 1) })),

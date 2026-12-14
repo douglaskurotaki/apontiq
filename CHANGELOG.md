@@ -6,6 +6,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Adicionado
 
+- `scan`: seção nova "Onde só as pessoas apontam", depois do ruído dos bots. Por caminho, conta os achados de colegas que mudaram o código e que nenhum bot apontou no mesmo ponto do PR, quantos deles são graves e quantos achados de colegas repetiram um bot. Só aparece com colegas, nunca com nomes. No `--json`, o campo novo é `peopleOnly`.
 - `scan`: seção nova "Ruído dos bots por caminho", logo depois do Placar dos revisores. Onde um bot aponta o mesmo tema no mesmo caminho pelo menos 5 vezes e no máximo 20% dos achados mudam o código, o relatório sugere uma instrução para a configuração do bot: um documento de `.coderabbit/instructions/` para o CodeRabbit, um arquivo de `.github/instructions/` para o Copilot, ou só o texto para outro bot. Temas graves nunca aparecem. O `scan` não grava nada, e a instrução leva só texto do Apontiq. No `--json`, o campo novo é `botNoise`.
 - Página HTML do `scan`: os blocos de código aparecem como código, sem formatação.
 - `init`: a skill e o bloco do AGENTS.md mandam o agente rodar `apontiq rules --write` depois de um `scan` e deixar o commit dos arquivos de `.claude/rules/apontiq/` para o dev. O `preflight` continua no fluxo. A skill do plugin muda junto.

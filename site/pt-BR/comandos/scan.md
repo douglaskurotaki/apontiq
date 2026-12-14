@@ -35,7 +35,7 @@ Estado de cada achado no merge. **Ignorado**: nenhuma resposta com decisão, thr
 …
 ```
 
-Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
+Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o ruído dos bots por caminho, onde só as pessoas apontam, os temas, o review previsto por caminho, as Regras do time e a medição do preflight (veja [O que o relatório mostra](#o-que-o-relatorio-mostra)). O relatório e as linhas de progresso seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*`, inglês nos outros. O `--json` é o mesmo nos dois idiomas.
 
 ## Opções
 
@@ -244,6 +244,28 @@ Em `app/models/**`, o time descartou 9 de 10 comentários sobre nome, estilo, le
 - **Precisa dos temas.** Sem o classificador, e sem tema no cache, a seção diz isso numa linha. Com temas e nada acima do corte, também diz. Ela só aparece quando algum bot abriu achado.
 
 No `--json`, `botNoise` traz `entries` (`bot`, `prefix`, `glob`, `name`, a base do nome do arquivo sugerido, `theme`, `findings`, `discarded` e `accepted`) e `omitted`. O texto da instrução não vai no `--json`, porque muda com o idioma da CLI.
+
+### Onde só as pessoas apontam {#so-pessoas}
+
+Por caminho, quanto do que os colegas pegam nenhum bot pegou. Ajuda a decidir onde o review de uma pessoa ainda compensa e onde os bots já cobrem.
+
+```markdown
+## Onde só as pessoas apontam
+
+…
+
+| Caminho | Achados de colegas que mudaram o código | Só pessoas | Graves | Repetiu um bot |
+|---|---|---|---|---|
+| `app/billing/` | 5 | 4 (80%) | 1 | 2 |
+```
+
+- **Achados de colegas que mudaram o código:** os achados de colegas no caminho (cortado em 3 diretórios, como no review previsto) que mudaram o código, contados como o `Mudou o código` do Placar.
+- **Só pessoas:** desses, os que não têm bot no mesmo grupo de duplicatas do PR (mesmo tema, mesmo arquivo, linhas a até 10 de distância, como no `status`). **Graves** conta os temas graves entre eles, com o `graveThemes`.
+- **Repetiu um bot:** os achados de colegas, com qualquer fechamento, que vieram depois do de um bot no mesmo ponto.
+- **O corte:** pelo menos 3 achados que só pessoas apontaram, os maiores primeiro, até 10. Ficam de fora o tema `outro` e os arquivos na raiz do repositório.
+- **Só colegas, nunca por nome.** O autor do PR comentando o próprio PR não conta. Sem o classificador, a seção diz que precisa dos temas. Sem colegas, ela não aparece.
+
+No `--json`, `peopleOnly` traz `entries` (`prefix`, `peerChangedCode`, `peopleOnly`, `peopleOnlyGrave`, `repeatedBot` e `percent`, a fatia de `peopleOnly` em `peerChangedCode`) e `omitted`.
 
 ### Temas
 
