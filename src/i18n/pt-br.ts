@@ -351,7 +351,8 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
 Lê os PRs mergeados e as threads de review pela API do GitHub, classifica
 cada thread por tema com o seu Claude Code (claude -p) ou Codex (codex exec), na sua assinatura,
 e imprime o relatório: fechamento dos achados, Placar dos revisores (o
-quanto cada bot, os colegas e o autor do PR são ouvidos), temas e review
+quanto cada bot, os colegas e o autor do PR são ouvidos), ruído dos bots
+por caminho, onde só as pessoas apontam, temas e review
 previsto por caminho. Dentro de um clone local do repositório, a seção
 Regras do time lê o histórico git do CLAUDE.md, do AGENTS.md, das skills
 e de \`.claude/rules/\` e mostra, por regra, a fatia do tema antes e depois
@@ -770,6 +771,17 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
         `Para o CodeRabbit com \`version: 3\`, em \`${file}\`. Com um \`.coderabbit.yaml\` mais antigo, o mesmo texto vai em \`reviews.path_instructions\`, com o glob em \`path\` e o texto em \`instructions\`:`,
       copilot: (file) => `Para o code review do Copilot, em \`${file}\`:`,
       otherBot: (glob) => `Ponha esta instrução na configuração do bot, para os arquivos em \`${glob}\`:`,
+      omitted: (count) => `… e mais ${count} acima do corte.`,
+    },
+    peopleOnly: {
+      heading: "Onde só as pessoas apontam",
+      intro: (min) =>
+        "Por caminho, os achados de colegas que mudaram o código (como o **Mudou o código** conta no Placar) e que nenhum bot apontou no mesmo ponto do PR, " +
+        `com pelo menos ${min} deles. Só as threads com tema entram na comparação: um achado de bot que o classificador deixou sem tema não conta como cobertura. **Repetiu um bot** conta os achados de colegas, com qualquer fechamento, que vieram depois do de um bot no mesmo ponto. ` +
+        "Só contam os colegas, não o autor do PR, e nunca por nome.",
+      none: (min) => `Nenhum caminho tem pelo menos ${min} achados de colegas que mudaram o código e que nenhum bot apontou.`,
+      needsThemes: "Precisa dos temas: rode o `apontiq scan` sem `--no-classify`.",
+      header: "| Caminho | Achados de colegas que mudaram o código | Só pessoas | Graves | Repetiu um bot |",
       omitted: (count) => `… e mais ${count} acima do corte.`,
     },
     scorecard: {

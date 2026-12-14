@@ -35,7 +35,7 @@ State of each finding at merge. **Ignored**: no reply with a decision, thread no
 …
 ```
 
-After the closure come the ignored severe findings, the reviewer scorecard, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report and the progress lines follow the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. The `--json` is the same in both languages.
+After the closure come the ignored severe findings, the reviewer scorecard, the bot noise by path, where only people point it out, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report and the progress lines follow the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. The `--json` is the same in both languages.
 
 ## Options
 
@@ -244,6 +244,28 @@ In `app/models/**`, the team discarded 9 of 10 comments about naming, style, rea
 - **Needs the themes.** Without the classifier, and with no theme in the cache, the section says so in one line. With themes and nothing above the cut, it says that too. It only shows up when some bot opened a finding.
 
 In the `--json`, `botNoise` has `entries` (`bot`, `prefix`, `glob`, `name`, the base of the suggested file name, `theme`, `findings`, `discarded` and `accepted`) and `omitted`. The instruction text is not in the `--json`, because it changes with the CLI's language.
+
+### Where only people point it out {#people-only}
+
+By path, how much of what peers catch no bot caught. It helps decide where a person's review still pays off and where the bots already cover it.
+
+```markdown
+## Where only people point it out
+
+…
+
+| Path | Peer findings that changed the code | Only people | Severe | Repeated a bot |
+|---|---|---|---|---|
+| `app/billing/` | 5 | 4 (80%) | 1 | 2 |
+```
+
+- **Peer findings that changed the code:** peer findings in the path (cut to 3 directories, as in the predicted review) that changed the code, counted as `Changed the code` in the scorecard.
+- **Only people:** of those, the ones with no bot in the same duplicate group of the PR (same theme, same file, lines at most 10 apart, as in `status`). Only threads with a theme are compared: a bot finding the classifier left without a theme does not count as coverage, so with threads still unclassified the column can count a finding a bot did point out. **Severe** counts the severe themes among them, `graveThemes` included.
+- **Repeated a bot:** peer findings, whatever their closure, that came after a bot's on the same spot.
+- **The cut:** at least 3 findings that only people pointed out, the most first, up to 10. The `outro` theme and files at the repository root are left out.
+- **Only peers, never by name.** The PR author commenting on their own PR does not count. Without the classifier, the section says it needs the themes. Without peers, it does not show.
+
+In the `--json`, `peopleOnly` has `entries` (`prefix`, `peerChangedCode`, `peopleOnly`, `peopleOnlyGrave`, `repeatedBot` and `percent`, the share of `peopleOnly` in `peerChangedCode`) and `omitted`.
 
 ### Themes
 

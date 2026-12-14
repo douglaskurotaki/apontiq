@@ -380,7 +380,8 @@ Reads the merged PRs and their review threads through the GitHub API,
 classifies each thread by theme with your Claude Code (claude -p) or Codex
 (codex exec), on your subscription, and prints the report: closure of the
 findings, reviewer scorecard (how much each bot, the peers and the PR
-author are listened to), themes and predicted review by path. Inside a
+author are listened to), bot noise by path, where only people point it
+out, themes and predicted review by path. Inside a
 local clone of the repository, the team rules section reads the git history
 of CLAUDE.md, AGENTS.md, the skills and \`.claude/rules/\` and shows, for
 each rule, the theme's share before and after the rule came in.
@@ -823,6 +824,17 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
         `For CodeRabbit with \`version: 3\`, in \`${file}\`. With an older \`.coderabbit.yaml\`, the same text goes in \`reviews.path_instructions\`, with the glob in \`path\` and the text in \`instructions\`:`,
       copilot: (file: string) => `For Copilot code review, in \`${file}\`:`,
       otherBot: (glob: string) => `Put this instruction in the bot's configuration, for the files under \`${glob}\`:`,
+      omitted: (count: number) => `… and ${count} more above the cut.`,
+    },
+    peopleOnly: {
+      heading: "Where only people point it out",
+      intro: (min: number) =>
+        "By path, the peer findings that changed the code (as **Changed the code** counts it in the scorecard) and that no bot pointed out on the same spot of the PR, " +
+        `with at least ${min} of them. Only threads with a theme are compared: a bot finding the classifier left without one does not count as coverage. **Repeated a bot** counts the peer findings, whatever their closure, that came after a bot's on the same spot. ` +
+        "Only peers count, not the PR author, and never by name.",
+      none: (min: number) => `No path has at least ${min} peer findings that changed the code and that no bot pointed out.`,
+      needsThemes: "Needs the themes: run `apontiq scan` without `--no-classify`.",
+      header: "| Path | Peer findings that changed the code | Only people | Severe | Repeated a bot |",
       omitted: (count: number) => `… and ${count} more above the cut.`,
     },
     scorecard: {
