@@ -107,6 +107,9 @@ describe("bot configuration changes in the git history", () => {
     assert.ok(BOT_CONFIG_LOG_ARGS.includes(":(glob).coderabbit/instructions/**/*.md"));
     assert.ok(BOT_CONFIG_LOG_ARGS.includes(":(glob).github/instructions/**/*.instructions.md"));
     assert.ok(BOT_CONFIG_LOG_ARGS.includes("--unified=100000"));
+    // Another branch's diff would otherwise stand in for the parent's state, and a merge would show no diff.
+    assert.ok(BOT_CONFIG_LOG_ARGS.includes("--first-parent"));
+    assert.ok(BOT_CONFIG_LOG_ARGS.includes("--diff-merges=first-parent"));
   });
 });
 

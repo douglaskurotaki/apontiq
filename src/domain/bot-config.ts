@@ -36,12 +36,18 @@ function splitCommas(text: string): string[] {
 
 export const BOT_CONFIG_PATHSPECS: readonly string[] = [":(glob).coderabbit/instructions/**/*.md", ":(glob).github/instructions/**/*.instructions.md"];
 
-/** `git log` arguments whose output `extractBotConfigChanges` parses, run at the repository root; the huge context shows each whole file. */
+/**
+ * `git log` arguments whose output `extractBotConfigChanges` parses, run at the repository root; the huge
+ * context shows each whole file. Along the first parents, each diff starts from the state its parent had,
+ * so the extractor's running state is that parent's, and a merge shows what it brought, dated when it landed.
+ */
 export const BOT_CONFIG_LOG_ARGS: readonly string[] = [
   "-c",
   "core.quotePath=false",
   "log",
   "-p",
+  "--first-parent",
+  "--diff-merges=first-parent",
   "--reverse",
   "--no-color",
   "--no-ext-diff",
