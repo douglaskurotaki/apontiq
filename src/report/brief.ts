@@ -60,7 +60,11 @@ function pathRulesBlock(brief: PreflightBrief, { language, t }: Writer): string[
     "",
     t.pathRulesIntro,
     "",
-    ...rules.map((rule: PathRule) => t.pathRule(rule.text, rule.file, formatDay(rule.since, language), code(rule.paths))),
+    ...rules.map((rule: PathRule) =>
+      rule.globs
+        ? t.globRule(rule.text, rule.file, formatDay(rule.since, language), code(rule.globs), code(rule.paths))
+        : t.pathRule(rule.text, rule.file, formatDay(rule.since, language), code(rule.paths)),
+    ),
   ];
   if (omitted > 0) out.push(t.pathRulesOmitted(omitted, rules.length));
   out.push("");

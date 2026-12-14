@@ -15,6 +15,11 @@ export interface TeamRule {
    * in the commit that added the rule; empty when the rule applies everywhere.
    */
   paths: string[];
+  /**
+   * Globs of the same front matter as the file is in the newest commit of the log: where
+   * Claude Code loads the rule today. The preflight goes by these; the scan measures with `paths`.
+   */
+  currentPaths: string[];
 }
 
 export interface ClassifiedTeamRule extends TeamRule {
@@ -395,6 +400,8 @@ export function extractRules(log: string): TeamRule[] {
   // Keyed by file and text: the same rule in AGENTS.md and CLAUDE.md is two rules.
   const active = new Map<string, { rule: TeamRule; lines: Set<string> }>();
   const keyOf = (file: string, text: string) => `${file}\0${text}`;
+  // A commit that only edits the front matter adds no rule, but moves where the file's rules apply.
+  const latestPaths = new Map<string, string[]>();
   const remove = (key: string, commit: CommitDiff, fileDeleted = false) => {
     const entry = active.get(key)!;
     entry.rule.removedAt = commit.date;
@@ -415,16 +422,18 @@ export function extractRules(log: string): TeamRule[] {
     }
     for (const file of commit.files) {
       const paths = file.file.startsWith(RULES_DIR) ? frontMatterPaths(file.lines) : [];
+      latestPaths.set(file.file, paths);
       for (const unit of unitsOf(file.lines)) {
         if (!unit.added || active.has(keyOf(file.file, unit.text))) continue;
         for (const [key, entry] of active) {
           if (entry.rule.file === file.file && unit.lines.some((line) => entry.lines.has(line))) remove(key, commit);
         }
-        const rule: TeamRule = { text: unit.text, file: file.file, sha: commit.sha, addedAt: commit.date, removedAt: null, removedSha: null, fileDeleted: false, paths };
+        const rule: TeamRule = { text: unit.text, file: file.file, sha: commit.sha, addedAt: commit.date, removedAt: null, removedSha: null, fileDeleted: false, paths, currentPaths: paths };
         rules.push(rule);
         active.set(keyOf(file.file, unit.text), { rule, lines: new Set(unit.lines) });
       }
     }
   }
+  for (const rule of rules) rule.currentPaths = latestPaths.get(rule.file) ?? rule.paths;
   return rules;
 }
