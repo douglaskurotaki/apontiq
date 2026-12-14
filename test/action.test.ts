@@ -4,15 +4,22 @@ import { describe, it } from "node:test";
 import { runAction, type ActionDeps } from "../src/action/run.ts";
 import { GitHubError } from "../src/github/graphql.ts";
 
-const SAME_REPO_EVENT = { pull_request: { number: 7, head: { repo: { full_name: "acme/api" } }, base: { sha: "b45e5ha0000" } } };
-const FORK_EVENT = { pull_request: { number: 7, head: { repo: { full_name: "someone/api" } }, base: { sha: "b45e5ha0000" } } };
+/** GitHub keeps the base commit from when the PR was opened: `57a1e000000` is behind the tip of the base branch. */
+const SAME_REPO_EVENT = { pull_request: { number: 7, head: { repo: { full_name: "acme/api" } }, base: { ref: "main", sha: "57a1e000000" } } };
+const FORK_EVENT = { pull_request: { number: 7, head: { repo: { full_name: "someone/api" } }, base: { ref: "main", sha: "57a1e000000" } } };
 
 const CONFIG_PATH = "/tmp/runner/apontiq-config.json";
 
 /** What the pulls API answers for PR #7; its head moved on since the event. */
-const PULL = { state: "open", merged: false, html_url: "https://github.com/acme/api/pull/7", head: { sha: "c0ffee10000" }, base: { sha: "b45e5ha0000" } };
+const PULL = { state: "open", merged: false, html_url: "https://github.com/acme/api/pull/7", head: { sha: "c0ffee10000" }, base: { ref: "main", sha: "57a1e000000" } };
 
-/** `baseConfig`: text of .apontiq.json at the base commit; null answers 404 like the API does. */
+/** Commit at the tip of the base branch. */
+const BASE_TIP = "b45e5ha0000";
+
+/** What the Action asks the API, in order, to read the config of a PR into `main`. */
+const CONFIG_REQUESTS = ["/repos/acme/api/pulls/7", "/repos/acme/api/git/ref/heads/main", `/repos/acme/api/contents/.apontiq.json?ref=${BASE_TIP}`];
+
+/** `baseConfig`: text of .apontiq.json at the tip of the base branch; null answers 404 like the API does. */
 function harness(event: unknown = SAME_REPO_EVENT, baseConfig: string | null = null, pull: unknown = PULL) {
   const calls: string[][] = [];
   const logs: string[] = [];
@@ -37,6 +44,7 @@ function harness(event: unknown = SAME_REPO_EVENT, baseConfig: string | null = n
       }
       requests.push(path);
       if (path.startsWith("/repos/acme/api/pulls/")) return pull;
+      if (path.startsWith("/repos/acme/api/git/ref/heads/")) return { object: { sha: BASE_TIP, type: "commit" } };
       if (baseConfig === null) throw new GitHubError("GitHub respondeu 404: Not Found", 404);
       return { type: "file", encoding: "base64", content: Buffer.from(baseConfig).toString("base64") };
     }) as ActionDeps["rest"],
@@ -175,11 +183,11 @@ describe("runAction", () => {
   });
 
   describe("team config from the base branch", () => {
-    it("reads .apontiq.json at the base sha of the event through the API and hands it to status as a file", async () => {
+    it("reads .apontiq.json at the tip of the base branch, not at the base commit GitHub keeps on the PR, and hands it to status as a file", async () => {
       const text = JSON.stringify({ graveThemes: ["n-mais-1"], check: { mode: "bloqueio" } });
       const { calls, logs, deps, written, requests } = harness(SAME_REPO_EVENT, text);
       assert.equal(await runAction({ ...BASE_ENV }, deps), 0);
-      assert.deepEqual(requests, ["/repos/acme/api/contents/.apontiq.json?ref=b45e5ha0000"]);
+      assert.deepEqual(requests, CONFIG_REQUESTS);
       assert.equal(written.get(CONFIG_PATH), text);
       assert.ok(calls[0]!.join(" ").includes(`--config-file ${CONFIG_PATH}`));
       assert.match(logs.join("\n"), /\.apontiq\.json lido da branch base \(b45e5ha\).*não do código do PR/);
@@ -270,14 +278,28 @@ describe("runAction", () => {
       }
     });
 
-    it("publishes nothing when the PR already moved to another base commit, as in a re-run of an old event", async () => {
-      const { deps, logs, posts } = harness(SAME_REPO_EVENT, "{oops", { ...PULL, base: { sha: "f1x3d000000" } });
-      assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
-      assert.deepEqual(posts, []);
-      assert.equal(
-        logs.at(-1),
-        "PR #7 is now on base commit f1x3d00, and this run read b45e5ha: apontiq/fechamento was not published. A new run reads the current configuration.",
-      );
+    it("reads the branch the PR targets now, not the event's, as in a re-run after the PR's base changed", async () => {
+      const { deps, requests } = harness(SAME_REPO_EVENT, "{}", { ...PULL, base: { ref: "release/2.x#1" } });
+      assert.equal(await runAction({ ...BASE_ENV }, deps), 0);
+      assert.equal(requests[1], "/repos/acme/api/git/ref/heads/release/2.x%231");
+    });
+
+    it("fails without publishing, instead of using the defaults, when the base branch is gone", async () => {
+      const messages = {
+        en: 'apontiq: base branch configuration: branch "main", the base of PR #7, was not found, so there is no configuration to read.',
+        "pt-BR": 'apontiq: configuração da branch base: a branch "main", base do PR #7, não foi encontrada, então não há configuração para ler.',
+      };
+      for (const [language, message] of Object.entries(messages)) {
+        const { calls, logs, deps, written, posts } = harness();
+        const rest = deps.rest;
+        deps.rest = (async (method: "GET" | "POST", path: string, body?: unknown) => {
+          if (path.includes("/git/ref/")) throw new GitHubError("GitHub answered 404: Not Found", 404);
+          return rest(method, path, body);
+        }) as ActionDeps["rest"];
+        assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: language }, deps), 1);
+        assert.equal(logs.at(-1), message);
+        assert.deepEqual([calls, posts, [...written]], [[], [], []]);
+      }
     });
 
     it("publishes on a manual call with no PR event, where the normal run publishes too", async () => {
@@ -287,38 +309,38 @@ describe("runAction", () => {
     });
 
     it("keeps the config error in the log and says the status did not go out when publishing it fails", async () => {
-      for (const failing of ["GET /repos/acme/api/pulls/7", "POST /repos/acme/api/statuses/c0ffee10000"]) {
-        const { deps, logs } = harness(SAME_REPO_EVENT, "{oops");
+      const { deps, logs } = harness(SAME_REPO_EVENT, "{oops");
+      const rest = deps.rest;
+      deps.rest = (async (method: "GET" | "POST", path: string, body?: unknown) => {
+        if (method === "POST") throw new GitHubError("GitHub answered 403: no", 403);
+        return rest(method, path, body);
+      }) as ActionDeps["rest"];
+      assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
+      assert.deepEqual(logs.slice(-2), [
+        "apontiq: base branch configuration: .apontiq.json is not valid JSON.",
+        "apontiq: could not publish apontiq/fechamento as failure (GitHub answered 403: no). An earlier status on the commit still stands.",
+      ]);
+    });
+
+    it("fails without publishing on an API error, at any of the three reads", async () => {
+      for (const failing of CONFIG_REQUESTS) {
+        const { calls, logs, deps, posts } = harness();
         const rest = deps.rest;
         deps.rest = (async (method: "GET" | "POST", path: string, body?: unknown) => {
-          if (`${method} ${path}` === failing) throw new GitHubError("GitHub answered 403: no", 403);
+          if (path === failing) throw new GitHubError("GitHub respondeu 403: rate limit", 403);
           return rest(method, path, body);
         }) as ActionDeps["rest"];
-        assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
-        assert.deepEqual(logs.slice(-2), [
-          "apontiq: base branch configuration: .apontiq.json is not valid JSON.",
-          "apontiq: could not publish apontiq/fechamento as failure (GitHub answered 403: no). An earlier status on the commit still stands.",
-        ]);
+        assert.equal(await runAction({ ...BASE_ENV }, deps), 1, failing);
+        assert.equal(calls.length, 0);
+        assert.deepEqual(posts, []);
+        assert.match(logs.at(-1)!, /403/);
       }
     });
 
-    it("fails without publishing on API errors other than 404", async () => {
-      const { calls, logs, deps, posts } = harness();
-      const rest = deps.rest;
-      deps.rest = (async (method: "GET" | "POST", path: string, body?: unknown) => {
-        if (path.includes("/contents/")) throw new GitHubError("GitHub respondeu 403: rate limit", 403);
-        return rest(method, path, body);
-      }) as ActionDeps["rest"];
-      assert.equal(await runAction({ ...BASE_ENV }, deps), 1);
-      assert.equal(calls.length, 0);
-      assert.deepEqual(posts, []);
-      assert.match(logs.join("\n"), /403/);
-    });
-
-    it("asks the API for the base sha when the event is not of this PR (manual call)", async () => {
+    it("reads the same commit on a manual call, with no PR event", async () => {
       const { deps, requests } = harness({});
       await runAction({ ...BASE_ENV, GITHUB_EVENT_PATH: undefined }, deps);
-      assert.deepEqual(requests, ["/repos/acme/api/pulls/7", "/repos/acme/api/contents/.apontiq.json?ref=b45e5ha0000"]);
+      assert.deepEqual(requests, CONFIG_REQUESTS);
     });
   });
 
@@ -400,7 +422,7 @@ describe("runAction", () => {
       const noBase = harness({});
       noBase.deps.rest = (async () => ({})) as ActionDeps["rest"];
       assert.equal(await runAction({ ...ENGLISH_ENV, GITHUB_EVENT_PATH: undefined }, noBase.deps), 1);
-      assert.equal(noBase.logs.at(-1), "apontiq: base branch configuration: could not find the commit of the base branch of PR #7.");
+      assert.equal(noBase.logs.at(-1), "apontiq: base branch configuration: could not find the base branch of PR #7.");
     });
   });
 });
