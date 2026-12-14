@@ -108,6 +108,7 @@ With the skill from `init`, Claude Code runs `preflight`, `resolve` and `reply` 
 | [`scan`](#scan) | Review diagnosis from merged PRs |
 | [`init`](#init) | Prepares the repository for Claude Code and Codex |
 | [`preflight`](#preflight) | Predicted review for the local diff, before you open the PR |
+| [`rules`](#rules) | Path rules for Claude Code, written from the predicted review by path |
 | [`status`](#status) | A PR's findings and closure; publishes the `apontiq/fechamento` (closure) commit status |
 | [`resolve`](#resolve) | A brief with every pending finding, for the dev's agent |
 | [`reply`](#reply) | Records the decision (SHA or refusal) in a finding's thread |
@@ -150,6 +151,17 @@ apontiq preflight --run              # hands the brief to the agent, which only 
 ```
 
 [`preflight` reference](https://apontiq.com/commands/preflight)
+
+### `rules`
+
+Writes the predicted review by path as rules that Claude Code loads only when it works on those files, in `.claude/rules/apontiq/`. The files carry only Apontiq's own text (the theme, what to check and the counts), never review comment text. Without `--write`, it only shows them. It calls neither the network nor the model, and the next `scan` measures each rule's effect.
+
+```bash
+apontiq rules                        # shows the files it would write
+apontiq rules --write                # writes them; review the diff and commit
+```
+
+[`rules` reference](https://apontiq.com/commands/rules)
 
 ### `status`
 

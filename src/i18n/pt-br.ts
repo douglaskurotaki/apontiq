@@ -411,6 +411,29 @@ apareceram no review.
                        (padrão do agente: run.agent do .apontiq.json, ou claude)
 `,
     },
+    rules: {
+      summary: "regras por caminho para o agente, a partir do histórico de review",
+      help: `apontiq rules: regras por caminho para o agente, a partir do histórico de review
+
+Transforma o review previsto por caminho em regras que o Claude Code só
+carrega quando mexe naqueles arquivos: um arquivo por caminho em
+.claude/rules/apontiq/, com o caminho no front matter e, para cada tema que o
+review aponta ali com frequência, o que conferir. Lê só o cache do apontiq
+scan, com a janela e o corte do apontiq preflight: sem rede e sem modelo.
+Nenhum texto de comentário de review entra nos arquivos.
+
+Sem --write, mostra os arquivos que gravaria. Com --write, grava os novos e
+reescreve os que ainda têm a linha de marcador do Apontiq; um arquivo sem o
+marcador é seu e nunca é tocado. Nada é apagado, commitado ou enviado: revise
+o diff e faça o commit. O próximo apontiq scan mede o efeito de cada regra na
+seção Regras do time.
+
+  --repo <dono/nome>   repositório (padrão: remote origin do diretório atual)
+  --window <janela>    janela do histórico: 90d, 6w, 6m, 1y ou AAAA-MM-DD
+                       (padrão: preflight.window do .apontiq.json, ou 90d)
+  --write              grava os arquivos em vez de mostrá-los
+`,
+    },
     status: {
       summary: "achados e fechamento de um PR, em geral aberto",
       help: `apontiq status: achados e fechamento de um PR
@@ -596,6 +619,41 @@ Se o \`preflight\` disser que não há cache do scan, avise o dev que falta roda
 
 Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq status\`, que também mostra o que ainda está pendente.
 `,
+  },
+  rules: {
+    notInClone: (repo) => `O apontiq rules grava no repositório: rode-o dentro de um clone de ${repo}.`,
+    noScanCache: (repo) => `Não há cache do scan para ${repo}. Rode \`apontiq scan --repo ${repo}\` primeiro.`,
+    title: (repo) => `# Regras por caminho de ${repo}`,
+    summary: (files, minLift, minSupport, since, until) =>
+      `${plural(files, "caminho", "caminhos")} com tema acima do corte (lift ≥ ${minLift}× e pelo menos ${minSupport} threads do tema) no histórico de review de ${since} a ${until}.`,
+    none: (minLift, minSupport, since, until) =>
+      `Nenhum caminho tem tema acima do corte (lift ≥ ${minLift}× e pelo menos ${minSupport} threads do tema) no histórico de review de ${since} a ${until}. ` +
+      "Rode o `apontiq scan` com o classificador (sem `--no-classify`) ou alargue a janela com `--window`.",
+    skipped: (count) =>
+      count === 1
+        ? "1 caminho ficou de fora: o nome dele tem um caractere que não cabe num glob."
+        : `${count} caminhos ficaram de fora: o nome deles tem um caractere que não cabe num glob.`,
+    dryRun: "Nada foi gravado: rode `apontiq rules --write` para gravar estes arquivos, depois revise o diff e faça o commit.",
+    written: "Revise o diff (`git status`, `git diff`) e faça o commit dos arquivos que quiser manter.",
+    state: {
+      new: "arquivo novo",
+      updated: "atualizado",
+      unchanged: "sem mudança",
+      kept: "mantido como está: não tem o marcador do Apontiq, então é seu",
+    },
+    wouldBe: {
+      new: "arquivo novo",
+      updated: "seria atualizado",
+      unchanged: "sem mudança",
+      kept: "mantido como está: não tem o marcador do Apontiq, então é seu",
+    },
+    file: {
+      marker: (repo) => `Gerado pelo \`apontiq rules --write\` a partir do histórico de review de ${repo}. Apague esta linha para ficar com o arquivo: o Apontiq deixa de mexer nele.`,
+      heading: (prefix) => `# Histórico de review: ${prefix}`,
+      rule: (theme, grave, prefix, description) =>
+        `- \`${theme}\`${grave ? " (grave)" : ""}: o review aponta isto com frequência em \`${prefix}/\`. Antes de terminar uma mudança aqui, confira: ${description}.`,
+      stats: (threads, prefixThreads, prefix, share, lift) => `${threads} de ${prefixThreads} threads de review em ${prefix}/ (${share}, ${lift}× o repositório)`,
+    },
   },
   scan: {
     fetching: (repo, since) => `Buscando PRs mergeados de ${repo} criados desde ${since}…`,

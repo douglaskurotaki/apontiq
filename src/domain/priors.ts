@@ -25,10 +25,13 @@ export interface PriorOptions {
 
 export const DEFAULT_PRIOR_OPTIONS: PriorOptions = { depth: 3, minPrefixThreads: 10, minThemeThreads: 3, minLift: 2 };
 
+/** The prefix of a file at the repository root, which has no directory. */
+export const ROOT_PREFIX = "(raiz)";
+
 /** Directory of a file, cut to `depth` segments: `app/graphql/types/user.rb` → `app/graphql/types`. */
 export function pathPrefix(path: string, depth: number): string {
   const dirs = path.split("/").slice(0, -1);
-  return dirs.length > 0 ? dirs.slice(0, depth).join("/") : "(raiz)";
+  return dirs.length > 0 ? dirs.slice(0, depth).join("/") : ROOT_PREFIX;
 }
 
 function countBy<T>(items: readonly T[], key: (item: T) => string): Map<string, number> {

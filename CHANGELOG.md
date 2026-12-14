@@ -6,6 +6,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Adicionado
 
+- `apontiq rules`: transforma o review previsto por caminho em regras do Claude Code. Para cada caminho com tema acima do corte do `preflight`, grava `.claude/rules/apontiq/<caminho>.md` com o caminho no `paths` do front matter e, para cada tema, o que conferir. Sem `--write`, só mostra os arquivos. O comando lê só o cache do `scan`, sem rede e sem modelo, e nenhum texto de comentário de review entra nos arquivos (ADR-0016). O `--write` só reescreve um arquivo que ainda tem a linha de marcador do Apontiq e nunca apaga, faz commit ou push. O `scan` tira o tema de uma regra gerada do próprio texto, sem chamar o classificador, e mede o efeito dela nas Regras do time.
 - `scan --out relatorio.html`: com um arquivo terminado em `.html` ou `.htm`, o `scan` grava o relatório como uma página web, para mandar a quem não usa terminal. A página tem as mesmas seções do markdown, no idioma da execução, num arquivo só: o estilo vai dentro dela, e ela não carrega nada da rede. Ela segue o tema claro ou escuro do sistema e termina com um link para apontiq.com. O `--json` com um `--out` `.html` é erro.
 
 ## [0.4.0] - 2026-12-11

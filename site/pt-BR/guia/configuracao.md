@@ -19,8 +19,8 @@ Um `.apontiq.json` opcional na raiz do repositório muda os padrões. As flags t
 | `classifier.auth` | `subscription` | `subscription` (o login do Claude Code ou do Codex) ou `api-key`: o classificador usa a chave de API ou a conta de nuvem do ambiente, cobrado nela (veja [Dados e privacidade](/pt-BR/guia/privacidade#modo-api-key)) |
 | `graveThemes` | `[]` | Temas que este time também trata como graves, além dos da taxonomia |
 | `check.mode` | `aviso` | `aviso` ou `bloqueio`, para o check de fechamento |
-| `preflight.window` | `90d` | Janela do histórico do `preflight` (a flag `--window` tem precedência) |
-| `preflight.minLift` | `2` | Lift mínimo para um tema entrar no review previsto |
+| `preflight.window` | `90d` | Janela do histórico do `preflight` e do `rules` (a flag `--window` tem precedência) |
+| `preflight.minLift` | `2` | Lift mínimo para um tema entrar no review previsto e nas regras por caminho do `rules` |
 | `preflight.minSupport` | `3` | Mínimo de threads do tema no caminho |
 | `run.agent` | `claude` | `claude` ou `codex`: o agente de um `--run` sem valor no `preflight` e no `resolve` |
 

@@ -69,6 +69,7 @@ Na prosa (issues, PRs, docs e mensagens), use os termos de `GLOSSARY.md`. No có
 Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou ganha um ADR novo.
 
 - O `preflight` não chama LLM nem a rede, a não ser com `--run`. As Regras do time vêm só do cache do `scan`.
+- O `rules` não chama LLM nem a rede, e não leva texto de comentário para o arquivo de regras (ADR-0016). Ele só grava com `--write`, só reescreve arquivo que tem o marcador do Apontiq e nunca apaga, faz commit ou push.
 - O `reply` responde na thread e nunca a resolve. Ele só pede `--force` quando a thread já tem decisão registrada.
 - O `init`:
   - nunca sobrescreve o `.apontiq.json`;

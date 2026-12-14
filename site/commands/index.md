@@ -15,6 +15,7 @@ The CLI speaks English, or Brazilian Portuguese with a `pt*` locale (see [Langua
 | [`scan`](/commands/scan) | Once, then from time to time | Review diagnosis from merged PRs: closure, reviewer scorecard, themes, predicted review by path, team rules and preflight measurement | GitHub (read) and the classifier |
 | [`init`](/commands/init) | Once per repository | Creates `.apontiq.json`, the Claude Code skill and a block in AGENTS.md | Local files only |
 | [`preflight`](/commands/preflight) | Before you open the PR | Predicted review for the local diff, with the historical probability and examples | Local git and the cache only |
+| [`rules`](/commands/rules) | After a scan, from time to time | Path rules for Claude Code in `.claude/rules/apontiq/`, from the predicted review by path | The cache only; writes in the clone with `--write` |
 | [`status`](/commands/status) | While the PR is open | The PR's findings and closure; `--post` publishes the `apontiq/fechamento` (closure) commit status | GitHub and the classifier |
 | [`resolve`](/commands/resolve) | After the review | A brief with every pending finding, for your agent | GitHub and the classifier |
 | [`reply`](/commands/reply) | After each fix or refusal | Records the decision (`--sha` or `--refuse`) in the finding's thread | GitHub (write) |
