@@ -39,9 +39,11 @@
     "dev": "node --disable-warning=ExperimentalWarning src/cli.ts",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "smoke": "bash scripts/smoke.sh",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepare": "node --disable-warning=ExperimentalWarning scripts/install-hooks.ts",
+    "prepublishOnly": "npm run check && npm run build"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
