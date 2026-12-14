@@ -27,7 +27,8 @@ export function installPreCommitHook(root: string, git: Git): string | null {
   const toplevel = git(["rev-parse", "--show-toplevel"]);
   if (toplevel === null || realpathSync(toplevel) !== realpathSync(root)) return null;
 
-  if (git(["config", "--get", "core.hooksPath"])) {
+  // Vazio também conta: com ele, o git resolve o hook para `/pre-commit`.
+  if (git(["config", "--get", "core.hooksPath"]) !== null) {
     return "o core.hooksPath está configurado, então o pre-commit não foi instalado. Rode `npm run check` antes de cada commit.";
   }
   const file = git(["rev-parse", "--path-format=absolute", "--git-path", "hooks/pre-commit"]);

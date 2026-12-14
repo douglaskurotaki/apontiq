@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -48,6 +58,11 @@ describe("installPreCommitHook", () => {
 
   it("writes nothing when core.hooksPath is set, since the folder may be shared with other repositories", () => {
     assert.match(installPreCommitHook(root, fakeGit({ hooksPath: "/home/dev/hooks" })) ?? "", /core\.hooksPath/);
+    assert.equal(existsSync(hook), false);
+  });
+
+  it("treats an empty core.hooksPath as set, since git then resolves the hook to /pre-commit", () => {
+    assert.match(installPreCommitHook(root, fakeGit({ hooksPath: "" })) ?? "", /core\.hooksPath/);
     assert.equal(existsSync(hook), false);
   });
 
