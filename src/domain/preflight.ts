@@ -146,11 +146,11 @@ function truncate(text: string, max: number): string {
  * A rule without them is linked by the paths its text cites.
  */
 function linkToDiff(rule: ClassifiedTeamRule, touchedFiles: readonly string[]): { paths: string[]; globs?: string[] } | null {
-  if (rule.paths.length === 0) {
+  if (rule.currentPaths.length === 0) {
     const paths = pathsCitedBy(rule.text, touchedFiles);
     return paths.length > 0 ? { paths } : null;
   }
-  const globs = rule.paths.filter((glob) => touchedFiles.some((file) => globMatches(file, glob)));
+  const globs = rule.currentPaths.filter((glob) => touchedFiles.some((file) => globMatches(file, glob)));
   if (globs.length === 0) return null;
   return { paths: touchedFiles.filter((file) => matchesAnyGlob(file, globs)).sort(), globs };
 }

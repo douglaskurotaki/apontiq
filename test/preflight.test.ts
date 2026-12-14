@@ -48,7 +48,7 @@ describe("predictReview", () => {
   });
 
   it("truncates long rules at a word boundary", () => {
-    const rule = { text: "palavra ".repeat(100), file: "CLAUDE.md", sha: "1111111", addedAt: "2026-03-02T10:00:00.000Z", removedAt: null, removedSha: null, fileDeleted: false, paths: [], theme: "migration-schema", newLabel: null, classified: true };
+    const rule = { text: "palavra ".repeat(100), file: "CLAUDE.md", sha: "1111111", addedAt: "2026-03-02T10:00:00.000Z", removedAt: null, removedSha: null, fileDeleted: false, paths: [], currentPaths: [], theme: "migration-schema", newLabel: null, classified: true };
     const [migration] = predictReview(history, ["db/migrate/x.rb"], DEFAULT_PRIOR_OPTIONS, [], [rule]);
     assert.ok(migration!.rules[0]!.text.length <= 301);
     assert.ok(migration!.rules[0]!.text.endsWith("palavra…"));
@@ -201,7 +201,7 @@ function ruleEntry(theme: string | null) {
 
 describe("rulesByPath", () => {
   const rule = (text: string, theme: string | null, over: Partial<ClassifiedTeamRule> = {}): ClassifiedTeamRule => ({
-    text, file: "CLAUDE.md", sha: "abc1234", addedAt: "2026-03-01T00:00:00.000Z", removedAt: null, removedSha: null, fileDeleted: false, paths: [], theme, newLabel: null, classified: theme !== null, ...over,
+    text, file: "CLAUDE.md", sha: "abc1234", addedAt: "2026-03-01T00:00:00.000Z", removedAt: null, removedSha: null, fileDeleted: false, paths: [], currentPaths: [], theme, newLabel: null, classified: theme !== null, ...over,
   });
 
   it("caps the block, keeps the most specific citation first and reports how many were left out", () => {
@@ -228,7 +228,7 @@ describe("rulesByPath", () => {
   });
 
   it("links a rule with paths to the diff files its globs match, even when the text cites no path", () => {
-    const scoped = rule("Scope every query by the current tenant.", null, { file: ".claude/rules/api.md", paths: ["app/graphql/**", "app/policies/**"] });
+    const scoped = rule("Scope every query by the current tenant.", null, { file: ".claude/rules/api.md", paths: ["app/graphql/**", "app/policies/**"], currentPaths: ["app/graphql/**", "app/policies/**"] });
     const touched = rulesByPath([scoped], ["app/graphql/types/user.rb", "lib/x.rb"], []);
     assert.deepEqual(touched.pathRules.rules, [
       { text: "Scope every query by the current tenant.", file: ".claude/rules/api.md", since: "2026-03-01T00:00:00.000Z", paths: ["app/graphql/types/user.rb"], globs: ["app/graphql/**"] },
@@ -241,10 +241,16 @@ describe("rulesByPath", () => {
   });
 
   it("lets the globs of a rule with paths decide, not the paths its text cites", () => {
-    const scoped = rule("Keep lib/x.rb in sync with the API.", null, { file: ".claude/rules/api.md", paths: ["app/**"] });
+    const scoped = rule("Keep lib/x.rb in sync with the API.", null, { file: ".claude/rules/api.md", paths: ["app/**"], currentPaths: ["app/**"] });
     const { pathRules, otherRules } = rulesByPath([scoped], ["lib/x.rb"], []);
     assert.deepEqual(pathRules.rules, []);
     assert.equal(otherRules, 1);
+  });
+
+  it("goes by the paths the rules file has now, not the ones the rule came in with", () => {
+    const moved = rule("Scope every query by the current tenant.", null, { file: ".claude/rules/api.md", paths: ["app/graphql/**"], currentPaths: ["app/api/**"] });
+    assert.deepEqual(rulesByPath([moved], ["app/api/users.rb"], []).pathRules.rules.map((r) => r.globs), [["app/api/**"]]);
+    assert.deepEqual(rulesByPath([moved], ["app/graphql/types/user.rb"], []).pathRules.rules, []);
   });
 });
 
