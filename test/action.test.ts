@@ -278,6 +278,26 @@ describe("runAction", () => {
       }
     });
 
+    it("reads the PR again before publishing the failure, since it can get a push or close while the config is read", async () => {
+      const closed = "PR #7 is closed without merge: there is nothing to protect, so the apontiq/fechamento status was not published.";
+      const cases = [
+        { later: { ...PULL, head: { sha: "dead1230000" } }, paths: ["/repos/acme/api/statuses/dead1230000"], last: "Status published on dead123: apontiq/fechamento · failure · invalid configuration on the base branch" },
+        { later: { ...PULL, state: "closed" }, paths: [], last: closed },
+      ];
+      for (const { later, paths, last } of cases) {
+        const { deps, logs, posts } = harness(SAME_REPO_EVENT, "{oops");
+        const rest = deps.rest;
+        let configRead = false;
+        deps.rest = (async (method: "GET" | "POST", path: string, body?: unknown) => {
+          if (path.includes("/contents/")) configRead = true;
+          return configRead && path === "/repos/acme/api/pulls/7" ? later : rest(method, path, body);
+        }) as ActionDeps["rest"];
+        assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
+        assert.deepEqual(posts.map((post) => post.path), paths);
+        assert.equal(logs.at(-1), last);
+      }
+    });
+
     it("reads the branch the PR targets now, not the event's, as in a re-run after the PR's base changed", async () => {
       const { deps, requests } = harness(SAME_REPO_EVENT, "{}", { ...PULL, base: { ref: "release/2.x#1" } });
       assert.equal(await runAction({ ...BASE_ENV }, deps), 0);
@@ -309,17 +329,21 @@ describe("runAction", () => {
     });
 
     it("keeps the config error in the log and says the status did not go out when publishing it fails", async () => {
-      const { deps, logs } = harness(SAME_REPO_EVENT, "{oops");
-      const rest = deps.rest;
-      deps.rest = (async (method: "GET" | "POST", path: string, body?: unknown) => {
-        if (method === "POST") throw new GitHubError("GitHub answered 403: no", 403);
-        return rest(method, path, body);
-      }) as ActionDeps["rest"];
-      assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
-      assert.deepEqual(logs.slice(-2), [
-        "apontiq: base branch configuration: .apontiq.json is not valid JSON.",
-        "apontiq: could not publish apontiq/fechamento as failure (GitHub answered 403: no). An earlier status on the commit still stands.",
-      ]);
+      for (const failing of ["GET /repos/acme/api/pulls/7", "POST /repos/acme/api/statuses/c0ffee10000"]) {
+        const { deps, logs } = harness(SAME_REPO_EVENT, "{oops");
+        const rest = deps.rest;
+        let configRead = false;
+        deps.rest = (async (method: "GET" | "POST", path: string, body?: unknown) => {
+          if (path.includes("/contents/")) configRead = true;
+          if (configRead && `${method} ${path}` === failing) throw new GitHubError("GitHub answered 403: no", 403);
+          return rest(method, path, body);
+        }) as ActionDeps["rest"];
+        assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
+        assert.deepEqual(logs.slice(-2), [
+          "apontiq: base branch configuration: .apontiq.json is not valid JSON.",
+          "apontiq: could not publish apontiq/fechamento as failure (GitHub answered 403: no). An earlier status on the commit still stands.",
+        ]);
+      }
     });
 
     it("fails without publishing on an API error, at any of the three reads", async () => {

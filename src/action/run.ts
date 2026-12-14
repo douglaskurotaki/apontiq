@@ -61,7 +61,8 @@ interface RefResponse {
  * The branch is resolved to a commit first because a 404 on the file means "no file, use the defaults",
  * and a deleted branch must not loosen the gate.
  */
-async function resolveBaseTip(rest: Rest, repo: string, pullRequest: string, pull: PullResponse, t: Messages["action"]): Promise<string> {
+async function resolveBaseTip(rest: Rest, repo: string, pullRequest: string, t: Messages["action"]): Promise<string> {
+  const pull = await rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
   const branch = pull.base?.ref;
   if (!branch) throw new Error(t.noBaseBranch(pullRequest));
   let tip: RefResponse;
@@ -95,13 +96,15 @@ async function readBaseConfig(rest: Rest, repo: string, sha: string): Promise<st
 /**
  * Publishes `failure` when the base config is invalid: the job's own failure blocks no merge unless the
  * team requires it, so an earlier `success` on the commit would still count (ADR-0018). Like
- * `status --post`, it goes on the PR's current head, not the event's, and only while the PR is open.
+ * `status --post`, it goes on the PR's current head, not the event's, and only while the PR is open:
+ * the PR is read again, since it can get a push or close while the config is read.
  * Returns the line for the log.
  */
-async function publishInvalidConfig(rest: Rest, repo: string, pullRequest: string, pull: PullResponse, language: Language): Promise<string> {
+async function publishInvalidConfig(rest: Rest, repo: string, pullRequest: string, language: Language): Promise<string> {
   const { action, status } = messagesFor(language);
-  if (pull.state !== "open") return status.nothingToProtect(Number(pullRequest), pull.merged ? "MERGED" : "CLOSED", STATUS_CONTEXT);
   try {
+    const pull = await rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
+    if (pull.state !== "open") return status.nothingToProtect(Number(pullRequest), pull.merged ? "MERGED" : "CLOSED", STATUS_CONTEXT);
     const sha = pull.head?.sha;
     if (!sha) throw new Error(action.noHeadSha(pullRequest));
     const payload: CommitStatusPayload = { state: "failure", description: status.commitStatus.invalidConfig };
@@ -166,10 +169,8 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
   const fromFork = event.pull_request !== undefined && headRepo?.full_name !== repo;
 
   const configPath = `${env.RUNNER_TEMP || tmpdir()}/apontiq-config.json`;
-  let pull: PullResponse = {};
   try {
-    pull = await deps.rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
-    const sha = await resolveBaseTip(deps.rest, repo, pullRequest, pull, t);
+    const sha = await resolveBaseTip(deps.rest, repo, pullRequest, t);
     const text = await readBaseConfig(deps.rest, repo, sha);
     if (text === null) {
       deps.log(t.configDefaults(CONFIG_FILE, sha.slice(0, 7)));
@@ -185,7 +186,7 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
     }
   } catch (error) {
     deps.log(`apontiq: ${t.configFailed(errorText(error, language))}`);
-    if (error instanceof ConfigError && !fromFork) deps.log(await publishInvalidConfig(deps.rest, repo, pullRequest, pull, language));
+    if (error instanceof ConfigError && !fromFork) deps.log(await publishInvalidConfig(deps.rest, repo, pullRequest, language));
     return 1;
   }
 
