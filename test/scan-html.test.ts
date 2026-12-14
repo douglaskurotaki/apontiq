@@ -97,6 +97,12 @@ describe("scan report as HTML", () => {
     assert.match(html, /<h1>Review of <code>&lt;x&gt;<\/code> &amp; <strong><a href="https:\/\/e\.test\/">y<\/a><\/strong><\/h1>/);
   });
 
+  it("renders a fenced block as escaped, unformatted code, front matter and all", () => {
+    const markdown = ["Put it in `x.md`:", "", "```markdown", "---", 'paths:', '  - "app/**"', "---", "In `app/**`, do **not** <b>point</b> & [x](https://e.test/).", "```", "", "After."].join("\n");
+    const html = markdownToHtml(markdown, { language: "en" });
+    assert.match(html, /<p>Put it in <code>x\.md<\/code>:<\/p>\n<pre><code>---\npaths:\n  - &quot;app\/\*\*&quot;\n---\nIn `app\/\*\*`, do \*\*not\*\* &lt;b&gt;point&lt;\/b&gt; &amp; \[x\]\(https:\/\/e\.test\/\)\.<\/code><\/pre>\n<p>After\.<\/p>/);
+  });
+
   it("keeps an escaped pipe inside its cell, as GitHub does", () => {
     const html = markdownToHtml(["| Path | Threads |", "|---|---|", "| `a\\|b` and c\\|d | 2 |"].join("\n"), { language: "en" });
     assert.match(html, /<tr><td><code>a\|b<\/code> and c\|d<\/td><td class="num">2<\/td><\/tr>/);
