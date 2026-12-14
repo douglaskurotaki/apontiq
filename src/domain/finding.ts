@@ -41,16 +41,18 @@ export function findingStateOf(
  * before the merge, by a login outside `graveResolvers`: under
  * `check.silentGraveResolve: "pendente"` it still needs a decision (ADR-0017).
  * A missing resolver (a deleted user, an old cache) counts as outside the list.
+ * GitHub logins ignore case, so the list does too.
  */
 export function resolvedSilently(
   thread: Pick<ReviewThread, "isOutdated" | "resolvedBy">,
   state: FindingState,
   grave: boolean,
   pr: Pick<PullRequest, "state">,
-  graveResolvers: ReadonlySet<string>,
+  graveResolvers: readonly string[],
 ): boolean {
   if (!grave || state !== "resolvido_sem_registro" || thread.isOutdated || pr.state === "MERGED") return false;
-  return !graveResolvers.has(thread.resolvedBy ?? "");
+  const resolver = thread.resolvedBy?.toLowerCase();
+  return resolver === undefined || !graveResolvers.some((login) => login.toLowerCase() === resolver);
 }
 
 /** Prefix of the short id: the hyphen keeps it from reading as a commit SHA next to `--sha <sha>`. */

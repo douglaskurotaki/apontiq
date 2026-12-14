@@ -131,6 +131,12 @@ describe("a severe finding resolved without a record (check.silentGraveResolve)"
     assert.equal(report.summary.pending, 2);
   });
 
+  it("matches the logins of graveResolvers whatever their case, as GitHub does", async () => {
+    const { out } = await run({ silentGraveResolve: "pendente", graveResolvers: ["LEAD"] }, ["status", "7", "--json"]);
+    const trusted = JSON.parse(out).findings.find((finding: { threadId: string }) => finding.threadId === "T_TRUSTED");
+    assert.deepEqual([trusted.state, trusted.resolvedSilently], ["resolvido_sem_registro", false]);
+  });
+
   it("fails the closure status, counting both as pending severe findings", async () => {
     const { calls } = await run(RULE, ["status", "7", "--post"]);
     assert.deepEqual(calls[0]!.body, {

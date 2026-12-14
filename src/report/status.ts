@@ -91,7 +91,6 @@ function toFindings(
   grave: (theme: string) => boolean,
   silentGrave: SilentGraveRule | undefined,
 ): Finding[] {
-  const resolvers = new Set(silentGrave?.graveResolvers ?? []);
   const findings: Finding[] = [];
   for (const thread of pr.threads) {
     const opening = thread.comments[0];
@@ -100,7 +99,7 @@ function toFindings(
     const severity = openingSeverity(opening, pr.author);
     const isGraveFinding = (classification ? grave(classification.theme) : false) || isTopSeverity(severity);
     const closure = findingStateOf(thread, pr, classification?.verdict);
-    const silent = silentGrave !== undefined && resolvedSilently(thread, closure, isGraveFinding, pr, resolvers);
+    const silent = silentGrave !== undefined && resolvedSilently(thread, closure, isGraveFinding, pr, silentGrave.graveResolvers);
     findings.push({
       id: findingShortId(thread.id),
       threadId: thread.id,
