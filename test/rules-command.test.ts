@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -186,6 +186,42 @@ describe("apontiq rules", () => {
       assert.match(written, /# Histórico de review: db\/migrate/);
       assert.match(written, /- `migration-schema`: o review aponta isto com frequência em `db\/migrate\/`\. Antes de terminar uma mudança aqui, confira: /);
       assert.match(written, /<!-- 6 de 10 threads de review em db\/migrate\/ \(60%, 5× o repositório\) -->/);
+    });
+  });
+
+  it("never reads or writes through a symbolic link that leads outside the clone", async () => {
+    await withRepo(async (root, cache) => {
+      await seed(cache);
+      const outside = join(root, "..", "outside");
+      await mkdir(outside);
+      await mkdir(join(root, ".claude", "rules"), { recursive: true });
+      await symlink(outside, join(root, FILE));
+      const linked = await rules(root, cache, ["--write"]);
+      assert.equal(linked.code, 1);
+      assert.match(linked.error, /^apontiq: `\.claude\/rules\/apontiq\/app-graphql-types\.md` leads outside the clone through a symbolic link, so apontiq rules does not read or write it\./);
+      assert.deepEqual(await readdir(outside), []);
+
+      await rm(join(root, FILE));
+      await mkdir(join(root, FILE));
+      const target = join(outside, "target.md");
+      await writeFile(target, "<!-- apontiq:rules · theirs -->\n");
+      await symlink(target, join(root, FILE, "db-migrate.md"));
+      const pt = await rules(root, cache, ["--write"], "pt-BR");
+      assert.equal(pt.code, 1);
+      assert.match(pt.error, /^apontiq: `\.claude\/rules\/apontiq\/db-migrate\.md` leva para fora do clone por um link simbólico, e o apontiq rules não o lê nem grava\./);
+      assert.equal(await readFile(target, "utf8"), "<!-- apontiq:rules · theirs -->\n");
+      await assert.rejects(read(root, "app-graphql-types.md"), { code: "ENOENT" });
+    });
+  });
+
+  it("follows a symbolic link that stays inside the clone, and leaves no temporary file", async () => {
+    await withRepo(async (root, cache) => {
+      await seed(cache);
+      await mkdir(join(root, "shared", "rules"), { recursive: true });
+      await symlink(join(root, "shared"), join(root, ".claude"));
+      const { code } = await rules(root, cache, ["--write"]);
+      assert.equal(code, 0);
+      assert.deepEqual((await readdir(join(root, "shared", "rules", "apontiq"))).sort(), ["app-graphql-types.md", "db-migrate.md"]);
     });
   });
 

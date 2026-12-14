@@ -656,6 +656,8 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
   rules: {
     notInClone: (repo: string) => `apontiq rules writes into the repository: run it inside a clone of ${repo}.`,
     noScanCache: (repo: string) => `There is no scan cache for ${repo}. Run \`apontiq scan --repo ${repo}\` first.`,
+    outsideClone: (file: string) =>
+      `\`${file}\` leads outside the clone through a symbolic link, so apontiq rules does not read or write it. Replace the link with a directory or file inside the clone and run it again.`,
     title: (repo: string) => `# Path rules for ${repo}`,
     /** `since` and `until` are formatted days. */
     summary: (files: number, minLift: number, minSupport: number, since: string, until: string) =>

@@ -623,6 +623,8 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
   rules: {
     notInClone: (repo) => `O apontiq rules grava no repositório: rode-o dentro de um clone de ${repo}.`,
     noScanCache: (repo) => `Não há cache do scan para ${repo}. Rode \`apontiq scan --repo ${repo}\` primeiro.`,
+    outsideClone: (file) =>
+      `\`${file}\` leva para fora do clone por um link simbólico, e o apontiq rules não o lê nem grava. Troque o link por um diretório ou arquivo dentro do clone e rode de novo.`,
     title: (repo) => `# Regras por caminho de ${repo}`,
     summary: (files, minLift, minSupport, since, until) =>
       `${plural(files, "caminho", "caminhos")} com tema acima do corte (lift ≥ ${minLift}× e pelo menos ${minSupport} threads do tema) no histórico de review de ${since} a ${until}.`,

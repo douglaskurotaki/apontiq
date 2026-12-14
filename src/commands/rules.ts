@@ -1,5 +1,5 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { dirname, join, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { isGeneratedRulesFile, planPathRules } from "../domain/path-rules.ts";
 import { DEFAULT_PRIOR_OPTIONS, pathPriors } from "../domain/priors.ts";
@@ -19,6 +19,37 @@ async function readIfExists(path: string): Promise<string | null> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
+}
+
+/**
+ * Whether `file`, relative to `root`, stays in the clone once its symbolic links are followed. A checkout
+ * can bring `.claude` or a generated file as a link to anywhere, and the command writes with the user's
+ * permissions. A missing part is fine: `mkdir` creates it as a plain directory.
+ */
+async function staysInClone(root: string, file: string): Promise<boolean> {
+  const realRoot = await realpath(root);
+  const parts = file.split("/");
+  let current = root;
+  for (const [index, part] of parts.entries()) {
+    current = join(current, part);
+    let isLink: boolean;
+    try {
+      isLink = (await lstat(current)).isSymbolicLink();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return true;
+      throw error;
+    }
+    if (!isLink) continue;
+    if (index === parts.length - 1) return false;
+    let real: string;
+    try {
+      real = await realpath(current);
+    } catch {
+      return false;
+    }
+    if (real !== realRoot && !real.startsWith(`${realRoot}${sep}`)) return false;
+  }
+  return true;
 }
 
 function stateOf(existing: string | null, content: string): PathRuleState {
@@ -57,16 +88,20 @@ export const rulesCommand: Command = {
     const prior = { ...DEFAULT_PRIOR_OPTIONS, minLift: config.preflight.minLift, minThemeThreads: config.preflight.minSupport };
     const plan = planPathRules(pathPriors(threads, prior), config.graveThemes);
 
+    // Every file is checked before the first write, so a refused one leaves the others as they were.
     const files = [];
     for (const file of plan.files) {
+      if (!(await staysInClone(root, file.file))) throw new Error(t.outsideClone(file.file));
       const content = renderPathRuleFile(file, slug, context.language);
-      const path = join(root, file.file);
-      const state = stateOf(await readIfExists(path), content);
-      if (values.write && (state === "new" || state === "updated")) {
+      files.push({ file, content, state: stateOf(await readIfExists(join(root, file.file)), content) });
+    }
+    if (values.write) {
+      for (const { file, content, state } of files) {
+        if (state !== "new" && state !== "updated") continue;
+        const path = join(root, file.file);
         await mkdir(dirname(path), { recursive: true });
         await writeFile(path, content, "utf8");
       }
-      files.push({ file, content, state });
     }
 
     context.stdout(
