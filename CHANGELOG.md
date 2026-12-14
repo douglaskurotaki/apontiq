@@ -6,6 +6,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Adicionado
 
+- `status` e Action: a opção `check.silentGraveResolve: "pendente"` mantém pendente um achado grave que alguém marcou como resolvido no GitHub sem registro e com a linha intacta, então o `apontiq/fechamento` continua `failure` até alguém registrar a decisão com `apontiq reply`. O `check.graveResolvers` lista os logins cujo clique ainda vale. O padrão (`"passa"`) não muda o portão. O `status` diz o próximo passo no achado, o `resolve` o lista, e o `--json` dos dois ganha `resolvedSilently` (ADR-0017).
 - `scan`: seção nova "Ruído dos bots por caminho", logo depois do Placar dos revisores. Onde um bot aponta o mesmo tema no mesmo caminho pelo menos 5 vezes e no máximo 20% dos achados mudam o código, o relatório sugere uma instrução para a configuração do bot: um documento de `.coderabbit/instructions/` para o CodeRabbit, um arquivo de `.github/instructions/` para o Copilot, ou só o texto para outro bot. Temas graves nunca aparecem. O `scan` não grava nada, e a instrução leva só texto do Apontiq. No `--json`, o campo novo é `botNoise`.
 - Página HTML do `scan`: os blocos de código aparecem como código, sem formatação.
 - `init`: a skill e o bloco do AGENTS.md mandam o agente rodar `apontiq rules --write` depois de um `scan` e deixar o commit dos arquivos de `.claude/rules/apontiq/` para o dev. O `preflight` continua no fluxo. A skill do plugin muda junto.

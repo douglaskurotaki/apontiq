@@ -54,6 +54,7 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     mustBeOneOf: (key, values) => `"${key}" precisa ser ${values.map((value) => `"${value}"`).join(" ou ")}`,
     mustBeString: (key) => `"${key}" precisa ser um texto`,
     mustBeThemeList: (key) => `"${key}" precisa ser uma lista de temas`,
+    mustBeLoginList: (key) => `"${key}" precisa ser uma lista de logins do GitHub`,
     unknownTheme: (key, theme) => `tema desconhecido em "${key}": ${theme}`,
     invalidWindow: (key) => `"${key}" inválido: use 90d, 6w, 6m ou AAAA-MM-DD`,
     mustBePositiveNumber: (key) => `"${key}" precisa ser um número positivo`,
@@ -205,6 +206,7 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
       outdated: " (desatualizada)",
       noText: "_sem texto_",
       duplicateOf: (id) => ` · duplicata de ${id}`,
+      resolvedSilently: "Alguém marcou esta thread como resolvida no GitHub sem registrar a decisão, e a linha não mudou.",
     },
   },
   status: {
@@ -273,6 +275,8 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
       severity: (severity) => `severidade ${severity.label}`,
       outdated: "(desatualizada)",
       duplicate: "duplicata",
+      resolvedSilently: (id) =>
+        `Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com \`apontiq reply ${id} --sha <sha>\` ou \`apontiq reply ${id} --refuse "<motivo>"\` (a recusa conta quando o \`status\` roda com o classificador).`,
       kind: { bot: "bot", peer: "colega", self: "autor do PR" },
     },
   },
@@ -461,7 +465,9 @@ scan: só threads novas chamam o classificador.
   --post               publica o commit status apontiq/fechamento no head do PR
                        (failure com algum grave pendente, thread que o classificador
                        deixou sem tema ou outro PR aberto com o mesmo commit de cabeça,
-                       senão success); só PR aberto
+                       senão success); só PR aberto. Com check.silentGraveResolve
+                       "pendente" no .apontiq.json, um grave marcado como resolvido
+                       sem registro, com a linha intacta, continua pendente
   --dry-run            com --post, mostra o que seria publicado sem publicar
 `,
     },

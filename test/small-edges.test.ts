@@ -67,7 +67,7 @@ describe("resolve brief quoting", () => {
           ids: ["a-1"], theme: null, grave: false, severity: null, path: "app/a.rb", line: 3,
           threads: [{
             id: "a-1", threadId: "T1", url: "https://github.com/acme/api/pull/7#discussion_r1", reviewer: "bot", reviewerKind: "bot", line: 3, originalLine: 3,
-            comment: "primeira\rsegunda\u2028terceira\r\nquarta\u2029quinta\u0085sexta", replies: 0, severity: null, duplicateOf: null,
+            comment: "primeira\rsegunda\u2028terceira\r\nquarta\u2029quinta\u0085sexta", replies: 0, severity: null, resolvedSilently: false, duplicateOf: null,
           }],
         },
       ],

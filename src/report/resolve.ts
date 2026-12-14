@@ -19,6 +19,8 @@ export interface ResolveThread {
   replies: number;
   /** Severity the bot wrote in this thread's opening comment, if any. */
   severity: BotSeverity | null;
+  /** Marked resolved with no record and the line unchanged, kept pending by `check.silentGraveResolve`. */
+  resolvedSilently: boolean;
   /** Id of the thread leading the duplicate group in `status`; null for a leader or a thread on its own. */
   duplicateOf: string | null;
 }
@@ -95,6 +97,7 @@ export function buildResolveBrief(report: StatusReport, pr: Pick<PullRequest, "t
         comment: cleanCommentText(bodies.get(member.threadId) ?? "", COMMENT_LIMIT, { keepSuggestions: true }),
         replies: member.replies,
         severity: member.severity,
+        resolvedSilently: member.resolvedSilently,
         duplicateOf: member.duplicateOf,
       })),
     };
