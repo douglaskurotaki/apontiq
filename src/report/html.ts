@@ -47,6 +47,11 @@ function inline(text: string): string {
     .replace(/\0(\d+)\0/g, (_match, index: string) => codes[Number(index)]!);
 }
 
+/** A heading as `<title>` text: the markdown marks go, the words stay. */
+function plainText(text: string): string {
+  return escapeHtml(text.replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").replace(/\*\*|`/g, ""));
+}
+
 /** The report writes notes as a whole line in italics, `_like this_`. */
 function block(text: string): string {
   const note = /^_([^]+)_$/.exec(text);
@@ -107,9 +112,8 @@ export function markdownToHtml(markdown: string, options: { language: Language; 
       index += 1;
     } else if (heading) {
       const level = heading[1]!.length;
-      const text = inline(heading[2]!);
-      if (level === 1 && title === "") title = text.replace(/<[^>]*>/g, "");
-      body.push(`<h${level}>${text}</h${level}>`);
+      if (level === 1 && title === "") title = plainText(heading[2]!);
+      body.push(`<h${level}>${inline(heading[2]!)}</h${level}>`);
       index += 1;
     } else if (line.startsWith("|")) {
       body.push(table(take((next) => next.startsWith("|"))));

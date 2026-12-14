@@ -91,6 +91,12 @@ describe("scan report as HTML", () => {
     assert.doesNotMatch(html, /<script|href="javascript/);
   });
 
+  it("titles the page with the first heading as plain text", () => {
+    const html = markdownToHtml("# Review of `<x>` & **[y](https://e.test/)**\n\n# Second", { language: "en" });
+    assert.match(html, /<title>Review of &lt;x&gt; &amp; y<\/title>/);
+    assert.match(html, /<h1>Review of <code>&lt;x&gt;<\/code> &amp; <strong><a href="https:\/\/e\.test\/">y<\/a><\/strong><\/h1>/);
+  });
+
   it("keeps an escaped pipe inside its cell, as GitHub does", () => {
     const html = markdownToHtml(["| Path | Threads |", "|---|---|", "| `a\\|b` and c\\|d | 2 |"].join("\n"), { language: "en" });
     assert.match(html, /<tr><td><code>a\|b<\/code> and c\|d<\/td><td class="num">2<\/td><\/tr>/);
