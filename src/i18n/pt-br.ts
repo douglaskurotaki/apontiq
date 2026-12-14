@@ -59,6 +59,8 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     invalidWindow: (key) => `"${key}" inválido: use 90d, 6w, 6m ou AAAA-MM-DD`,
     mustBePositiveNumber: (key) => `"${key}" precisa ser um número positivo`,
     mustBePositiveInteger: (key) => `"${key}" precisa ser um inteiro positivo`,
+    invalidCost: (key) => `"${key}" precisa ser { "perPullRequest": <número> } ou { "perMonth": <número> }, com um número positivo`,
+    invalidCostLogin: (key) => `"costs" tem uma chave que não é login do GitHub: ${key}`,
   },
   flags: {
     positiveInteger: (flag) => `${flag} precisa ser um inteiro positivo.`,
@@ -351,8 +353,10 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
 Lê os PRs mergeados e as threads de review pela API do GitHub, classifica
 cada thread por tema com o seu Claude Code (claude -p) ou Codex (codex exec), na sua assinatura,
 e imprime o relatório: fechamento dos achados, Placar dos revisores (o
-quanto cada bot, os colegas e o autor do PR são ouvidos), ruído dos bots
-por caminho, onde só as pessoas apontam, temas e review
+quanto cada bot, os colegas e o autor do PR são ouvidos), custo por
+achado que mudou o código, por bot (com os preços de \`costs\` no
+.apontiq.json), ruído dos bots por caminho, onde só as pessoas apontam,
+temas e review
 previsto por caminho. Dentro de um clone local do repositório, a seção
 Regras do time lê o histórico git do CLAUDE.md, do AGENTS.md, das skills
 e de \`.claude/rules/\` e mostra, por regra, a fatia do tema antes e depois
@@ -753,6 +757,18 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
     graveIgnored: {
       summary: (ignored, grave, share) => `**Achados graves ignorados:** ${ignored} de ${grave} (${share})`,
       inPrs: (prs, links) => `, em ${plural(prs, "PR", "PRs")}: ${links}.`,
+    },
+    botCosts: {
+      heading: "Custo por achado que mudou o código",
+      intro:
+        "Para cada bot do Placar: os PRs em que ele abriu pelo menos um achado, o que aqui conta como uma revisão, os achados por PR e quantos mudaram o código, como o **Mudou o código** do Placar conta. " +
+        "Com o preço do bot em `costs` no `.apontiq.json`, o custo na janela e por achado que mudou o código, na unidade em que o preço foi escrito. Um preço mensal conta do primeiro achado do bot na janela até o fim dela.",
+      header: "| Bot | PRs revisados | Achados por PR | Mudou o código | Preço | Custo na janela | Custo por achado que mudou o código |",
+      perPullRequest: (amount) => `${amount} por PR`,
+      perMonth: (amount) => `${amount} por mês`,
+      monthlyCost: (cost, months) => `${cost} (${months} ${months === "1" ? "mês" : "meses"})`,
+      noPrice: (bot) => `Sem preço no \`.apontiq.json\`: acrescente \`"costs": { "${bot}": { "perPullRequest": 1.18 } }\`, ou \`{ "perMonth": 30 }\`, para ver o custo.`,
+      unmatched: (logins) => `Nenhum bot da janela tem estes logins de \`costs\`: ${logins}.`,
     },
     botNoise: {
       heading: "Ruído dos bots por caminho",

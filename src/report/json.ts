@@ -39,6 +39,10 @@ export function renderScanJson(report: ScanReport): string {
         unique: roundedPercent(score.unique, score.classified),
       },
     })),
+    botCosts: {
+      ...report.botCosts,
+      entries: report.botCosts.entries.map((entry) => ({ ...entry, changedCodePercent: roundedPercent(entry.changedCode, entry.findings) })),
+    },
     peopleOnly: {
       ...report.peopleOnly,
       entries: report.peopleOnly.entries.map((entry) => ({ ...entry, percent: roundedPercent(entry.peopleOnly, entry.peerChangedCode) })),

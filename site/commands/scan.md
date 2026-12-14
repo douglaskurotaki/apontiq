@@ -35,7 +35,7 @@ State of each finding at merge. **Ignored**: no reply with a decision, thread no
 …
 ```
 
-After the closure come the ignored severe findings, the reviewer scorecard, the bot noise by path, where only people point it out, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report and the progress lines follow the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. The `--json` is the same in both languages.
+After the closure come the ignored severe findings, the reviewer scorecard, the cost per finding that changed the code, the bot noise by path, where only people point it out, the themes, the predicted review by path, the team rules and the preflight measurement (see [What the report shows](#what-the-report-shows)). The report and the progress lines follow the CLI [language](/commands/#language): English, or Brazilian Portuguese with a `pt*` locale. The `--json` is the same in both languages.
 
 ## Options
 
@@ -212,6 +212,30 @@ How much each reviewer is listened to. Each bot gets a row, by login; people are
 - **Who counts as another reviewer.** Each bot, by login, and each person, by login, even though people show up only in the `Peers` and `PR author` groups. A bot pointing twice at the same spot does not repeat anyone. A peer repeating another peer does count in the `Peers` row: two people saying the same thing is the repetition the column measures, and the row still names no one.
 
 In the `--json`, the `reviewerScorecard` field has one entry per row, with counts instead of shares: `reviewer` (the bot's login, or `null` for the people groups), `kind` (`bot`, `peer` or `self`), `findings`, `prs`, `closure` (the count per state, without bot replies, `total` and `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave`, `graveIgnored`, `repeats` and `unique`. The last two count classified findings, so, like `grave`, they are 0 only when no finding is classified, not even in the cache: with `--no-classify`, the themes an earlier run left in the cache count.
+
+### Cost per finding that changed the code {#bot-costs}
+
+Every bot vendor shows its own acceptance rate, and AI review is now billed by use. This section puts the bots of the scorecard side by side by what a finding the team used costs, with the price your team pays, which Apontiq has no way to know.
+
+```markdown
+## Cost per finding that changed the code
+
+…
+
+| Bot | PRs reviewed | Findings per PR | Changed the code | Price | Cost in the window | Cost per finding that changed the code |
+|---|---|---|---|---|---|---|
+| `coderabbitai[bot]` | 48 | 2.5 | 64 (53%) | 30 per month | 177.41 (5.9 months) | 2.77 |
+| `copilot-pull-request-reviewer[bot]` | 31 | 1.6 | 14 (28%) | 1.18 per PR | 36.58 | 2.61 |
+```
+
+- **A review is a PR.** `PRs reviewed` counts the merged PRs where the bot opened at least one finding, the same `PRs` of the scorecard. Vendors count reviews in different ways (one per push, one per request), and reading them would cost the `scan` more of GitHub's rate limit.
+- **What changed the code.** The same `Changed the code` of the scorecard: fixed, resolved with the line changed and changed without a record, without bot replies.
+- **The price comes from you.** `costs` in [`.apontiq.json`](/guide/configuration) takes, for each bot login, `{ "perPullRequest": <number> }` or `{ "perMonth": <number> }`. There is no built-in price list: prices change too often and depend on the contract. The numbers come out in the unit you wrote, with no currency.
+- **Monthly price.** It counts from the bot's first finding in the window to the end of the window, so a bot turned on halfway through is not charged for the months before it.
+- **Without a price.** The bot's row keeps the counts and shows `—` in the price columns. With no `costs` at all, a line says how to add one. A login in `costs` that matches no bot of the window is named in the section, to catch a typo, even when no bot opened a finding.
+- **No finding changed the code.** The cost shows, and the cost per finding is `—`.
+
+In the `--json`, `botCosts` has `configured`, `unmatched` (the logins of `costs` that match no bot) and `entries`: `bot`, `prs`, `findings`, `findingsPerPr`, `changedCode`, `changedCodePercent`, `price` (as in `costs`, or `null`), `months` (only with a monthly price), `cost` and `costPerChangedCode` (`null` without a price or with no finding that changed the code).
 
 ### Bot noise by path {#bot-noise}
 

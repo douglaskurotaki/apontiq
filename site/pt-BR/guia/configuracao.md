@@ -8,7 +8,8 @@ Um `.apontiq.json` opcional na raiz do repositório muda os padrões. As flags t
   "graveThemes": ["n-mais-1"],
   "check": { "mode": "aviso", "silentGraveResolve": "passa", "graveResolvers": [] },
   "preflight": { "window": "90d", "minLift": 2, "minSupport": 3 },
-  "run": { "agent": "claude" }
+  "run": { "agent": "claude" },
+  "costs": { "coderabbitai[bot]": { "perMonth": 30 }, "copilot-pull-request-reviewer[bot]": { "perPullRequest": 1.18 } }
 }
 ```
 
@@ -25,6 +26,7 @@ Um `.apontiq.json` opcional na raiz do repositório muda os padrões. As flags t
 | `preflight.minLift` | `2` | Lift mínimo para um tema entrar no review previsto e nas regras por caminho do `rules` |
 | `preflight.minSupport` | `3` | Mínimo de threads do tema no caminho |
 | `run.agent` | `claude` | `claude` ou `codex`: o agente de um `--run` sem valor no `preflight` e no `resolve` |
+| `costs` | nenhum | Preço de cada bot, pelo login (com ou sem `[bot]`): `{ "perPullRequest": <número> }` ou `{ "perMonth": <número> }`, na unidade que o time usa. O `scan` o divide pelos achados que mudaram o código (veja [Custo por achado que mudou o código](/pt-BR/comandos/scan#custo-dos-bots)) |
 
 O [`apontiq init`](/pt-BR/comandos/init) cria o arquivo com os padrões. Chave desconhecida, tema que não existe na [taxonomia](/pt-BR/guia/como-funciona#temas-e-graves) ou valor de tipo errado param o comando com a lista de erros. O `check.mode` não muda o que o `status --post` publica: o bloqueio vem de marcar o status como obrigatório na proteção de branch (veja [Aviso ou bloqueio](/pt-BR/comandos/status#aviso-ou-bloqueio)). A [GitHub Action](/pt-BR/github-action) lê o `.apontiq.json` da branch base do PR, nunca do código do PR.
 
