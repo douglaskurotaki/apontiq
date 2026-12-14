@@ -6,6 +6,7 @@ Mede o review de um repositório a partir dos PRs mergeados: quanto fecha, sobre
 cd ~/codigo/meu-repo
 apontiq scan                          # últimos 6 meses do remote origin
 apontiq scan --since 90d --out diagnostico.md
+apontiq scan --out diagnostico.html        # uma página para mandar a quem não usa terminal
 apontiq scan --repo dono/nome --max-prs 100 --model haiku
 apontiq scan --classifier codex       # classifica pelo Codex em vez do Claude
 apontiq scan --classifier-auth api-key   # cobra na chave de API do ambiente, não na assinatura
@@ -52,7 +53,7 @@ Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o
 | `--reclassify` | — | Classifica de novo o que já está no cache |
 | `--no-classify` | — | Não chama o classificador; usa só os temas que já estão no cache |
 | `--json` | — | Relatório em JSON |
-| `--out <arquivo>` | stdout | Grava o relatório num arquivo |
+| `--out <arquivo>` | stdout | Grava o relatório num arquivo; um arquivo terminado em `.html` ou `.htm` recebe uma página web (veja [Página HTML](#pagina-html)) |
 
 A linha de progresso `N PRs lidos (mais antigo: <data>)` traz a data do PR mais antigo lido **dentro da janela**: a página que chega ao início da janela também traz PRs anteriores, e a data deles fica de fora. No `apontiq scan --json`, toda contagem que o relatório mostra em porcentagem vem com essa porcentagem, arredondada como no markdown: `closurePercentages`, `closureByKindPercentages` e um campo `percent` ou `percentages` ao lado das contagens do Placar, dos temas, dos caminhos, das Regras do time e da medição do preflight. 10 de 16 dá `63` no JSON e `63%` no markdown; uma amostra vazia dá `null`. As duas colunas em que o markdown divide Ignorado quando alguma thread fica sem veredito saem sempre no JSON, como `noReply` e `repliedWithoutVerdict`, ao lado de `ignorado`. As contagens e os valores exatos de `share` não mudam.
 
@@ -108,6 +109,22 @@ Buscando PRs mergeados de dono/nome criados desde 2026-10-11…
 ```
 
 Se um `scan --refresh` parar no limite, a mensagem diz como retomar. Depois de salvar uma página da nova leitura, rode de novo sem o `--refresh`: com ele, o scan recomeçaria do PR mais novo. Se parou antes de salvar qualquer página, rode de novo com o `--refresh`: sem ele, o scan retomaria do cache antigo e pularia a releitura.
+
+## Página HTML {#pagina-html}
+
+Com um arquivo do `--out` terminado em `.html` ou `.htm`, em maiúsculas ou minúsculas, o `scan` grava o relatório como uma página web, para mandar a quem não usa terminal: um colega, a gestão, quem escolhe os bots de review.
+
+```bash
+apontiq scan --since 90d --out diagnostico.html
+```
+
+```
+Relatório gravado em diagnostico.html
+```
+
+A página tem as mesmas seções, tabelas, notas e links de PR do markdown, no mesmo [idioma](/pt-BR/comandos/#idioma). É um arquivo só, que não precisa de mais nada: o estilo vai dentro dele, e ele não carrega script, imagem, fonte nem nada da rede, então abrir a página não manda nada a lugar nenhum. Ela segue o tema claro ou escuro do sistema, e uma linha no fim diz que foi gerada pelo Apontiq, com um link para apontiq.com.
+
+A página leva o review do repositório: links de PR, logins de bots, caminhos de arquivo e o texto das Regras do time. Antes de mandar, confira se a pessoa pode ver isso. O `--json` não combina com um arquivo `.html`: tire o `--json` para ter a página, ou dê outra extensão ao `--out` para ter o JSON.
 
 ## O que o relatório mostra
 
