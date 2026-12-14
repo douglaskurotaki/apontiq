@@ -28,7 +28,7 @@ An optional `.apontiq.json` at the repository root changes the defaults. Flags t
 | `run.agent` | `claude` | `claude` or `codex`: the agent for a `--run` with no value in `preflight` and `resolve` |
 | `costs` | none | Price of each bot, by login (with or without `[bot]`): `{ "perPullRequest": <number> }` or `{ "perMonth": <number> }`, in the unit your team uses. The `scan` divides it by the findings that changed the code (see [Cost per finding that changed the code](/commands/scan#bot-costs)) |
 
-[`apontiq init`](/commands/init) creates the file with the defaults. An unknown key, a theme that does not exist in the [taxonomy](/guide/how-it-works#themes-and-severe-findings) or a value of the wrong type stops the command with the list of errors. `check.mode` does not change what `status --post` publishes: blocking comes from marking the status as required in branch protection (see [Warning or blocking](/commands/status#warning-or-blocking)). The [GitHub Action](/github-action) reads `.apontiq.json` from the PR's base branch, never from the PR's code.
+[`apontiq init`](/commands/init) creates the file with the defaults. An unknown key, a theme that does not exist in the [taxonomy](/guide/how-it-works#themes-and-severe-findings) or a value of the wrong type stops the command with the list of errors. `check.mode` does not change what `status --post` publishes: blocking comes from marking the status as required in branch protection (see [Warning or blocking](/commands/status#warning-or-blocking)). The [GitHub Action](/github-action) reads `.apontiq.json` from the PR's base branch, never from the PR's code. An older Action leaves out, with a warning, a top-level key it does not read, but fails on an unknown key inside `check`.
 
 ## Environment variables
 

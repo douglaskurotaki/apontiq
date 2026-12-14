@@ -199,6 +199,33 @@ describe("runAction", () => {
       assert.match(logs.join("\n"), /tema desconhecido/);
     });
 
+    it("leaves out a top-level key this version does not read, with a warning, and still publishes", async () => {
+      const text = JSON.stringify({ check: { mode: "bloqueio" }, algoNovo: { x: 1 }, "50%\n::stop-commands::x": 1 });
+      const { calls, logs, deps, written } = harness(SAME_REPO_EVENT, text);
+      assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 0);
+      assert.equal(calls.length, 1);
+      assert.deepEqual(JSON.parse(written.get(CONFIG_PATH)!), { check: { mode: "bloqueio" } });
+      const warning = logs.find((line) => line.startsWith("::warning::"));
+      assert.equal(
+        warning,
+        '::warning::.apontiq.json on the base branch has keys this version of the Action (9.9.9) does not read, left out: "algoNovo", "50%25\\n::stop-commands::x". Update the Action to use them.',
+      );
+      assert.ok(!logs.some((line) => line.includes("\n")));
+    });
+
+    it("warns in pt-BR too", async () => {
+      const { logs, deps } = harness(SAME_REPO_EVENT, JSON.stringify({ algoNovo: {} }));
+      assert.equal(await runAction({ ...BASE_ENV }, deps), 0);
+      assert.ok(logs.includes('::warning::O .apontiq.json da branch base tem chaves que esta versão da Action (9.9.9) não lê, deixadas de fora: "algoNovo". Atualize a Action para usá-las.'));
+    });
+
+    it("fails on a check key this version does not read, since the gate cannot honor it", async () => {
+      const { calls, logs, deps } = harness(SAME_REPO_EVENT, JSON.stringify({ check: { mode: "bloqueio", algoNovo: "pendente" } }));
+      assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
+      assert.equal(calls.length, 0);
+      assert.equal(logs.at(-1), 'apontiq: base branch configuration: Invalid .apontiq.json: unknown key "check.algoNovo".');
+    });
+
     it("fails closed on API errors other than 404", async () => {
       const { calls, logs, deps } = harness();
       deps.rest = (async () => {

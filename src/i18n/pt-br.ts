@@ -292,6 +292,8 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     configDefaults: (file, sha) => `Configuração: sem ${file} na branch base (${sha}); usando os padrões.`,
     configRead: (file, sha) => `Configuração: ${file} lido da branch base (${sha}) pela API do GitHub, não do código do PR.`,
     configFailed: (error) => `configuração da branch base: ${error}`,
+    configUnknownKeys: (file, version, keys) =>
+      `O ${file} da branch base tem chaves que esta versão da Action (${version}) não lê, deixadas de fora: ${keys.join(", ")}. Atualize a Action para usá-las.`,
     fork: (context) => `PR vindo de um fork: sem secrets e com token somente leitura, o ${context} não é publicado. O fechamento aparece só neste log.`,
     cloudAccount: (cloud, tokenUnused) =>
       `Classificação pela conta de nuvem do ${cloud}, que o Claude Code põe na frente da anthropic-api-key${tokenUnused ? TOKEN_UNUSED : ""}.`,

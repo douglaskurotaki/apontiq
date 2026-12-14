@@ -4,6 +4,10 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ## [Não lançado]
 
+### Mudado
+
+- Action: uma chave de topo do `.apontiq.json` que a versão da Action não lê, como uma que uma versão mais nova criou, fica de fora com uma anotação de aviso, e o `apontiq/fechamento` é publicado. Antes, a Action parava sem publicar. Uma chave desconhecida dentro de `check` agora é erro, na Action e na CLI, porque o portão não sabe cumprir uma regra que não conhece. Antes, ela era ignorada sem aviso (ADR-0018).
+
 ## [0.5.0] - 2026-12-14
 
 ### Adicionado
