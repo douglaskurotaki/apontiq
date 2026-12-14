@@ -555,8 +555,8 @@ Na raiz do repositório git (funciona de qualquer subpasta):
   .apontiq.json                     configuração com os padrões; nunca sobrescreve
                                     um arquivo existente
   .claude/skills/apontiq/SKILL.md   skill do Claude Code: quando rodar preflight,
-                                    resolve e reply; uma skill existente com outro
-                                    conteúdo só é sobrescrita com --force
+                                    rules, resolve e reply; uma skill existente com
+                                    outro conteúdo só é sobrescrita com --force
   AGENTS.md                         o mesmo fluxo para o Codex e outros agentes,
                                     num bloco entre <!-- apontiq:start --> e
                                     <!-- apontiq:end -->; o resto do arquivo fica
@@ -590,7 +590,7 @@ do AGENTS.md e pula a skill, a não ser com --force.
       `os marcadores do apontiq estão malformados (${starts} ${start}, ${ends} ${end}). ` +
       `Corrija à mão: deixe um ${start} seguido de um ${end}, ou apague os dois, e rode de novo.`,
     skillDescription:
-      "Fluxo de review do Apontiq neste repositório. Use antes de abrir um PR (apontiq preflight), ao tratar, aplicar ou responder o review de um PR (apontiq resolve), e depois de corrigir ou recusar cada achado (apontiq reply).",
+      "Fluxo de review do Apontiq neste repositório. Use antes de abrir um PR (apontiq preflight), ao tratar, aplicar ou responder o review de um PR (apontiq resolve), depois de corrigir ou recusar cada achado (apontiq reply) e depois de um scan, para atualizar as regras por caminho (apontiq rules).",
     blockComment: "Gerado por `apontiq init`: rodar de novo reescreve este bloco.",
     workflow: `## Apontiq: review previsto e decisões registradas
 
@@ -603,6 +603,13 @@ Este repositório usa o Apontiq, uma CLI que prevê o review antes do PR e regis
 3. Abra o PR quando todos os temas do brief tiverem sido conferidos.
 
 Se o \`preflight\` disser que não há cache do scan, avise o dev que falta rodar \`apontiq scan\` (ele chama o classificador e leva minutos) e abra o PR sem o preflight.
+
+### Regras por caminho
+
+O \`apontiq rules\` transforma o review previsto por caminho em arquivos em \`.claude/rules/apontiq/\`, que o Claude Code só carrega quando mexe naqueles caminhos: os temas chegam a você enquanto escreve o código, antes do preflight. Depois de um \`apontiq scan\`, ou quando o dev pedir para atualizar as regras por caminho:
+
+1. Rode \`apontiq rules --write\`. Ele só lê o cache do scan e só reescreve os arquivos que ainda têm a linha de marcador do Apontiq: um arquivo sem ela é do time.
+2. Não faça o commit desses arquivos. Diga ao dev quais arquivos mudaram (\`git status\`), para ele revisar o diff e fazer o commit dos que quiser manter.
 
 ### Ao tratar o review de um PR
 

@@ -75,7 +75,7 @@ O cache fica fora do repositório analisado, por repositório:
 
 Apagar a pasta do repositório no cache apaga tudo o que o Apontiq guardou sobre ele; a próxima execução busca e classifica de novo. Na [GitHub Action](/pt-BR/github-action), o cache fica no `actions/cache` do próprio repositório.
 
-Nada é gravado no repositório analisado, a não ser pelo [`init`](/pt-BR/comandos/init), que grava `.apontiq.json`, `.claude/skills/apontiq/SKILL.md` e o bloco do `AGENTS.md`, e pelo agente de um `--run`, que edita a árvore de trabalho sem commitar. O `--out` do [`scan`](/pt-BR/comandos/scan) grava o relatório no caminho que você passar, e o relatório traz caminhos, links de PRs e Regras do time: se o caminho ficar dentro do clone, deixe o arquivo fora do commit.
+Nada é gravado no repositório analisado, a não ser pelo [`init`](/pt-BR/comandos/init), que grava `.apontiq.json`, `.claude/skills/apontiq/SKILL.md` e o bloco do `AGENTS.md`, pelo [`rules --write`](/pt-BR/comandos/rules), que grava `.claude/rules/apontiq/` só com o caminho, o tema, a descrição dele e contagens, nunca texto de comentário, e pelo agente de um `--run`, que edita a árvore de trabalho sem commitar. O `--out` do [`scan`](/pt-BR/comandos/scan) grava o relatório no caminho que você passar, e o relatório traz caminhos, links de PRs e Regras do time: se o caminho ficar dentro do clone, deixe o arquivo fora do commit.
 
 ## Em nome de quem a CLI publica no GitHub
 

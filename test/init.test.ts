@@ -67,6 +67,25 @@ describe("runInit", () => {
     }
   });
 
+  it("suggests apontiq rules --write after a scan and leaves the commit to the developer, in both languages", async () => {
+    const expected = {
+      "pt-BR": { description: /depois de um scan, para atualizar as regras por caminho \(apontiq rules\)/, commit: /Não faça o commit desses arquivos/ },
+      en: { description: /after a scan, to update the path rules \(apontiq rules\)/, commit: /Do not commit these files/ },
+    };
+    for (const language of ["pt-BR", "en"] as const) {
+      const fs = memoryFs();
+      await run(fs, { language });
+      const skill = fs.files.get(SKILL)!;
+      assert.match(skill.split("\n")[2]!, expected[language].description, language);
+      for (const text of [skill, fs.files.get(AGENTS)!]) {
+        assert.ok(text.includes("apontiq rules --write"), language);
+        assert.ok(text.includes(".claude/rules/apontiq/"), language);
+        assert.match(text, expected[language].commit, language);
+        assert.ok(text.indexOf("apontiq preflight") < text.indexOf("apontiq rules --write"), `${language}: preflight stays first`);
+      }
+    }
+  });
+
   it("is idempotent: a second run changes nothing and writes nothing", async () => {
     const fs = memoryFs();
     await run(fs);
