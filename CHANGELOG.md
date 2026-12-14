@@ -11,12 +11,12 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 ### Mudado
 
 - Action: uma chave de topo do `.apontiq.json` que a versão da Action não lê, como uma que uma versão mais nova criou, fica de fora com uma anotação de aviso, e o `apontiq/fechamento` é publicado. Antes, a Action parava sem publicar. Uma chave desconhecida dentro de `check` agora é erro, na Action e na CLI, porque o portão não sabe cumprir uma regra que não conhece. Antes, ela era ignorada sem aviso (ADR-0018).
+- Action: o `.apontiq.json` é lido na ponta atual da branch base do PR. Uma configuração mudada ou consertada na base vale na próxima execução de qualquer PR aberto, e também ao refazer uma execução antiga, sem trazer a base para a branch. Antes, a Action lia o commit da base que o GitHub guarda no PR, que um push comum ou um review não atualiza. Com a branch base apagada, o job falha, em vez de usar os padrões (ADR-0019).
 - README e site: o GIF de demonstração mostra a CLI em inglês nas páginas em inglês e em pt-BR nas páginas em pt-BR. Antes, as duas mostravam a saída em pt-BR.
 
 ### Corrigido
 
 - Action: um `.apontiq.json` inválido na branch base publica `failure` no commit de cabeça do PR, com a descrição "configuração inválida na branch base", e o job continua falhando com a causa no log. Antes, nada era publicado, e um `success` anterior no mesmo commit continuava valendo. Num PR de fork e num erro da API do GitHub, o job falha sem publicar, como antes (ADR-0018).
-- Site: a página da Action diz como um PR já aberto passa a usar um `.apontiq.json` que mudou na branch base. É preciso trazer a base para a branch do PR; um push comum, um review ou um comentário não bastam, como a página dizia.
 
 ## [0.5.0] - 2026-12-14
 
