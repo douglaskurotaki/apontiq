@@ -137,9 +137,11 @@ function botNoiseSnippet(entry: BotNoise, instruction: string, t: Messages["repo
 
 function botCostLines(report: ScanReport, { t: { botCosts: t }, language }: Writer): string[] {
   const { entries, configured, unmatched } = report.botCosts;
-  if (entries.length === 0) return [];
+  if (entries.length === 0 && unmatched.length === 0) return [];
+  const out = [`## ${t.heading}`, ""];
+  if (entries.length === 0) return [...out, t.unmatched(unmatched.map((login) => `\`${login}\``).join(", ")), ""];
   const money = (value: number) => formatNumber(value, language, 2);
-  const out = [`## ${t.heading}`, "", t.intro, "", t.header, "|---|---|---|---|---|---|---|"];
+  out.push(t.intro, "", t.header, "|---|---|---|---|---|---|---|");
   for (const entry of entries) {
     const price = entry.price === null ? "—" : "perMonth" in entry.price ? t.perMonth(money(entry.price.perMonth)) : t.perPullRequest(money(entry.price.perPullRequest));
     const cost = entry.cost === null ? "—" : entry.months === null ? money(entry.cost) : t.monthlyCost(money(entry.cost), formatNumber(entry.months, language, 1));

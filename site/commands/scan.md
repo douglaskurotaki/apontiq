@@ -232,7 +232,7 @@ Every bot vendor shows its own acceptance rate, and AI review is now billed by u
 - **What changed the code.** The same `Changed the code` of the scorecard: fixed, resolved with the line changed and changed without a record, without bot replies.
 - **The price comes from you.** `costs` in [`.apontiq.json`](/guide/configuration) takes, for each bot login, `{ "perPullRequest": <number> }` or `{ "perMonth": <number> }`. There is no built-in price list: prices change too often and depend on the contract. The numbers come out in the unit you wrote, with no currency.
 - **Monthly price.** It counts from the bot's first finding in the window to the end of the window, so a bot turned on halfway through is not charged for the months before it.
-- **Without a price.** The bot's row keeps the counts and shows `—` in the price columns. With no `costs` at all, a line says how to add one. A login in `costs` that matches no bot of the window is named under the table, to catch a typo.
+- **Without a price.** The bot's row keeps the counts and shows `—` in the price columns. With no `costs` at all, a line says how to add one. A login in `costs` that matches no bot of the window is named in the section, to catch a typo, even when no bot opened a finding.
 - **No finding changed the code.** The cost shows, and the cost per finding is `—`.
 
 In the `--json`, `botCosts` has `configured`, `unmatched` (the logins of `costs` that match no bot) and `entries`: `bot`, `prs`, `findings`, `findingsPerPr`, `changedCode`, `changedCodePercent`, `price` (as in `costs`, or `null`), `months` (only with a monthly price), `cost` and `costPerChangedCode` (`null` without a price or with no finding that changed the code).

@@ -143,6 +143,15 @@ describe("cost per finding that changed the code, by bot", () => {
     assert.match(renderScanHtml(report, "en"), /Cost per finding that changed the code/);
   });
 
+  it("names the prices in costs even when no bot opened a finding in the window", () => {
+    const prs = [pullRequest(5, [thread([comment("bruno", "x")])])];
+    const report = buildReport({ repo: "acme/api", since: SINCE, until: UNTIL, prs, rows: toRows(prs, new Map()), classifiers: [], costs: { coderabit: { perMonth: 30 } } });
+    const en = section(renderMarkdown(report, "en"), "Cost per finding that changed the code");
+    assert.match(en, /No bot of the window matches these logins of `costs`: `coderabit`\./);
+    assert.doesNotMatch(en, /\| Bot \|/);
+    assert.match(section(renderMarkdown(report, "pt-BR"), "Custo por achado que mudou o código"), /Nenhum bot da janela tem estes logins de `costs`: `coderabit`\./);
+  });
+
   it("leaves the section out when no bot opened a finding", () => {
     const prs = [pullRequest(5, [thread([comment("bruno", "x")])])];
     const report = buildReport({ repo: "acme/api", since: SINCE, until: UNTIL, prs, rows: toRows(prs, new Map()), classifiers: [] });
