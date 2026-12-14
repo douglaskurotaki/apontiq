@@ -226,6 +226,26 @@ describe("rulesByPath", () => {
     assert.deepEqual(pathRules.rules.map((r) => r.text), ["Veja db/migrate também."]);
     assert.equal(otherRules, 0);
   });
+
+  it("links a rule with paths to the diff files its globs match, even when the text cites no path", () => {
+    const scoped = rule("Scope every query by the current tenant.", null, { file: ".claude/rules/api.md", paths: ["app/graphql/**", "app/policies/**"] });
+    const touched = rulesByPath([scoped], ["app/graphql/types/user.rb", "lib/x.rb"], []);
+    assert.deepEqual(touched.pathRules.rules, [
+      { text: "Scope every query by the current tenant.", file: ".claude/rules/api.md", since: "2026-03-01T00:00:00.000Z", paths: ["app/graphql/types/user.rb"], globs: ["app/graphql/**"] },
+    ]);
+    assert.equal(touched.otherRules, 0);
+
+    const elsewhere = rulesByPath([scoped], ["lib/x.rb"], []);
+    assert.deepEqual(elsewhere.pathRules.rules, []);
+    assert.equal(elsewhere.otherRules, 1);
+  });
+
+  it("lets the globs of a rule with paths decide, not the paths its text cites", () => {
+    const scoped = rule("Keep lib/x.rb in sync with the API.", null, { file: ".claude/rules/api.md", paths: ["app/**"] });
+    const { pathRules, otherRules } = rulesByPath([scoped], ["lib/x.rb"], []);
+    assert.deepEqual(pathRules.rules, []);
+    assert.equal(otherRules, 1);
+  });
 });
 
 describe("runPreflight", () => {
@@ -634,6 +654,27 @@ describe("preflight in English", () => {
     assert.match(markdown, /- … and 1 more rule citing the diff, beyond this block's limit of 1\./);
     assert.match(markdown, /\n1 team rule in force is not linked to this diff\./);
     assert.match(markdown, /History used: 1 merged PR since Jun 1, 2026, 1 classified thread\./);
+  });
+
+  it("says which globs of its paths link a rule to the diff, in both languages", () => {
+    const brief = {
+      repo: "acme/api", branch: "feat-x", headSha: "f00d", base: "origin/main", mergeBase: "base", since: "2026-06-01T00:00:00Z", until: "2026-12-01T00:00:00Z",
+      history: { pullRequests: 1, threads: 1, classified: 1 }, cut: { minLift: 2, minSupport: 3, minPrefixThreads: 10 },
+      files: ["app/graphql/types/user.rb"], teamRules: { total: 1, classified: 0 }, predictions: [],
+      pathRules: {
+        rules: [{ text: "Scope every query by the current tenant.", file: ".claude/rules/api.md", since: "2026-03-01T00:00:00.000Z", paths: ["app/graphql/types/user.rb"], globs: ["app/graphql/**"] }],
+        omitted: 0,
+      },
+      otherRules: 0,
+    };
+    assert.match(
+      renderBrief(brief, "en"),
+      /\n- Scope every query by the current tenant\. \(`\.claude\/rules\/api\.md`, since Mar 1, 2026; its paths `app\/graphql\/\*\*` match `app\/graphql\/types\/user\.rb`\)\n/,
+    );
+    assert.match(
+      renderBrief(brief, "pt-BR"),
+      /\n- Scope every query by the current tenant\. \(`\.claude\/rules\/api\.md`, desde 01\/03\/2026; o paths dela, `app\/graphql\/\*\*`, cobre `app\/graphql\/types\/user\.rb`\)\n/,
+    );
   });
 
   it("has an English description for every theme of the taxonomy, and none for a theme it does not have", () => {

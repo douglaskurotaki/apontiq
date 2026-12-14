@@ -163,6 +163,7 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
       pathRulesHeading: "## Regras do time que citam este diff",
       pathRulesIntro: "Estas regras em vigor citam um caminho que o diff toca, mesmo sem um tema previsto; confira antes de abrir o PR.",
       pathRule: (text, file, since, paths) => `- ${text} (\`${file}\`, desde ${since}; cita ${paths})`,
+      globRule: (text, file, since, globs, files) => `- ${text} (\`${file}\`, desde ${since}; o paths dela, ${globs}, cobre ${files})`,
       pathRulesOmitted: (omitted, shown) => `- … e mais ${omitted} ${omitted === 1 ? "regra" : "regras"} que citam o diff, fora do limite de ${shown} deste bloco.`,
       otherRules: (count) =>
         `${count} ${count === 1 ? "regra do time em vigor não ligada" : "regras do time em vigor não ligadas"} a este diff. Veja a seção "Regras do time" do relatório do \`apontiq scan\`.`,
