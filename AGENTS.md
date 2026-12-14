@@ -116,6 +116,7 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
   - Specs levam o rótulo `spec` e têm Problema, Solução, Decisões e Fora de escopo.
   - Tickets são sub-issues, com Parent, What to build, Acceptance criteria e Blocked by.
   - `ready-for-agent` marca um ticket especificado o bastante para um agente fazer sozinho. `ready-for-human` depende do dono: token, npm, sandbox. Ver `docs/agents/triage-labels.md`.
+  - `good first issue` e `help wanted` reservam a issue para quem contribui de fora, mesmo que ela também tenha `ready-for-agent`. O `CONTRIBUTING.md` manda para elas quem faz a primeira contribuição, e cada uma que um agente do dono pega é uma porta de entrada a menos. Se você trabalha para o dono, escolha outra issue, a não ser que ele peça aquela pelo número. Quem contribui de fora pode usar o agente que quiser nelas.
 - **Branch e worktree:** um ticket, uma sessão, um worktree. O checkout principal fica na `main`, sem trabalho em andamento.
   - A branch sai da `origin/main` no formato `tipo/N-slug`, onde N é a issue (`feat/66-run-sem-permissoes`, `fix/77-reply-guard`). Os tipos são `feat`, `fix`, `docs`, `chore` e `refactor`.
   - Para criar: `git worktree add ../review-hub-<N> -b <tipo>/<N>-<slug> origin/main` e `npm ci` dentro dele (também em `site/`, se o ticket mexe no site). O `npm ci` também instala o `pre-commit`. Sem as dependências, o typecheck dele falha e bloqueia o commit.
