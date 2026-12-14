@@ -13,6 +13,8 @@ interface Spec {
   path: string;
   theme: string;
   closure: Closure;
+  /** A fix the PR author proved with a SHA, on a thread whose cached verdict went stale. */
+  shaWithoutVerdict?: boolean;
 }
 
 /** One thread per spec, each reaching `closure` without the classifier deciding anything else. */
@@ -21,7 +23,7 @@ function build(specs: readonly Spec[], options: { graveThemes?: string[]; classi
   const classifications = new Map<string, Classification>();
   for (const [index, spec] of specs.entries()) {
     const opening = spec.author.endsWith("[bot]") ? bot(spec.author.replace(/\[bot\]$/, ""), `SECRET-COMMENT-TEXT ${index}`) : comment(spec.author, `SECRET-COMMENT-TEXT ${index}`);
-    const reply = comment("dev", spec.closure === "corrigido" ? "feito" : "não vou mudar");
+    const reply = comment("dev", spec.shaWithoutVerdict ? "corrigido em a1b2c3d" : spec.closure === "corrigido" ? "feito" : "não vou mudar");
     const comments = spec.closure === "corrigido" || spec.closure === "recusado" ? [opening, reply] : [opening];
     const t = thread(comments, {
       path: spec.path,
@@ -30,7 +32,7 @@ function build(specs: readonly Spec[], options: { graveThemes?: string[]; classi
     });
     threads.push(t);
     const verdict = spec.closure === "corrigido" ? "aceite" : spec.closure === "recusado" ? "recusa" : "sem_resposta";
-    classifications.set(t.id, { theme: spec.theme, newLabel: null, verdict });
+    classifications.set(t.id, { theme: spec.theme, newLabel: null, verdict, ...(spec.shaWithoutVerdict && { staleVerdict: true }) });
   }
   const prs: PullRequest[] = [pullRequest(7, threads, { author: "dev" })];
   return buildReport({
@@ -119,6 +121,15 @@ describe("bot noise by path", () => {
     ]);
     assert.deepEqual(report.botNoise.entries, []);
     assert.match(section(renderMarkdown(report, "en"), "Bot noise by path"), /No bot is discarded above the cut \(at least 5 findings in the same path and theme, at most 20% of them changing the code\)\./);
+  });
+
+  it("counts a fix proven by a SHA even when the thread has no current verdict, as the scorecard does", () => {
+    const report = build([
+      ...many(5, { author: "coderabbitai[bot]", path: "app/models/x.rb", theme: "nomeacao-estilo", closure: "ignorado" }),
+      ...many(5, { author: "coderabbitai[bot]", path: "app/models/x.rb", theme: "nomeacao-estilo", closure: "corrigido", shaWithoutVerdict: true }),
+    ]);
+    assert.equal(report.reviewerScorecard.find((score) => score.reviewer === "coderabbitai[bot]")!.closure.corrigido, 5);
+    assert.deepEqual(report.botNoise.entries, []);
   });
 
   it("keeps the review comment text out of the section and of the --json", () => {

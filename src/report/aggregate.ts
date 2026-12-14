@@ -313,7 +313,8 @@ export function buildReport(input: {
     },
     reviewerScorecard: reviewerScorecard(rows, grave),
     botNoise: botNoise(
-      classified.filter((row) => row.kind === "bot" && row.hasVerdict).map((row) => ({ bot: botLogin(row.reviewer), path: row.path, theme: row.theme!, accepted: changedCode(row) })),
+      // Without a current verdict, a discarded-looking closure may hide a fix nobody proved; a change proven mechanically still counts.
+      classified.filter((row) => row.kind === "bot" && (row.hasVerdict || changedCode(row))).map((row) => ({ bot: botLogin(row.reviewer), path: row.path, theme: row.theme!, accepted: changedCode(row) })),
       grave,
     ),
     graveIgnored: {
