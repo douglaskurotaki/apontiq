@@ -15,6 +15,7 @@ mantenha a soma abaixo de 200 linhas. Arquitetura e listas de pastas ficam de fo
 - `npm test`: roda todos os testes com `node:test`, direto nos `.ts`.
 - `node --disable-warning=ExperimentalWarning --test test/closure.test.ts`: roda um arquivo de teste só.
 - `npm run typecheck`: roda o `tsc --noEmit` em `src/` e `test/`.
+- `npm run check`: roda o typecheck e os testes. É o que o hook `pre-commit` do git chama.
 - `npm run dev -- <comando> [opções]`: roda a CLI a partir de `src/`, sem build.
 - `npm run build`: gera `dist/`. Só é preciso para publicar, para o `npm link` e para o smoke.
 - `npm run smoke`: empacota, instala o tarball num projeto temporário e roda o `apontiq` instalado.
@@ -31,6 +32,16 @@ mantenha a soma abaixo de 200 linhas. Arquitetura e listas de pastas ficam de fo
 - `src/domain/` só tem funções puras. Os efeitos de processo (cwd, env, relógio, stdout, log, git, GraphQL, REST, agente) chegam pelo `CommandContext` (`src/commands/command.ts`).
 - Estilo, sem formatador que o garanta: 2 espaços, aspas duplas, ponto e vírgula, nomes de arquivo em kebab-case.
 - Comentário só registra uma restrição que o código não mostra.
+
+### Regras por área
+
+Antes de mexer numa destas áreas, leia o arquivo dela. O Claude Code o carrega sozinho quando abre um arquivo da área; nos outros agentes, abra você.
+
+| Área | Regras |
+| --- | --- |
+| `test/` | `.claude/rules/testes.md` |
+| `src/main.ts`, `src/commands/`, `src/report/`, `src/action/`, `src/i18n/`, `src/config.ts`, `src/git.ts`, `src/github/`, `src/classify/` | `.claude/rules/saida-da-cli.md` |
+| `src/classify/`, `src/agent/`, `src/child-env.ts`, `src/domain/comment-text.ts`, `src/report/resolve.ts` | `.claude/rules/modelo-e-agente.md` |
 
 ## Idioma
 
@@ -107,17 +118,19 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
   - `ready-for-agent` marca um ticket especificado o bastante para um agente fazer sozinho. `ready-for-human` depende do dono: token, npm, sandbox. Ver `docs/agents/triage-labels.md`.
 - **Branch e worktree:** um ticket, uma sessão, um worktree. O checkout principal fica na `main`, sem trabalho em andamento.
   - A branch sai da `origin/main` no formato `tipo/N-slug`, onde N é a issue (`feat/66-run-sem-permissoes`, `fix/77-reply-guard`). Os tipos são `feat`, `fix`, `docs`, `chore` e `refactor`.
-  - Para criar: `git worktree add ../review-hub-<N> -b <tipo>/<N>-<slug> origin/main` e `npm ci` dentro dele (também em `site/`, se o ticket mexe no site). Sem as dependências, o typecheck do hook de commit falha e bloqueia o commit.
+  - Para criar: `git worktree add ../review-hub-<N> -b <tipo>/<N>-<slug> origin/main` e `npm ci` dentro dele (também em `site/`, se o ticket mexe no site). O `npm ci` também instala o `pre-commit`. Sem as dependências, o typecheck dele falha e bloqueia o commit.
+  - Abra o agente dentro do worktree do ticket, não no checkout principal: o sandbox do Codex só escreve na pasta em que ele abriu.
   - Trabalho pela metade vai num commit na própria branch, porque a pilha do `git stash` é a mesma para todos os worktrees.
   - Quando a `main` anda e o PR fica em conflito, a sessão que escreveu a mudança atualiza e traz a `origin/main` para a branch (`git fetch origin && git merge origin/main`) e resolve. O `[Não lançado]` do CHANGELOG e `src/i18n/` são os arquivos em que dois tickets mais se chocam.
   - Depois do merge, a partir do checkout principal (o worktree some no primeiro comando): `git worktree remove ../review-hub-<N>` e `git branch -D <tipo>/<N>-<slug>`.
-- **Skills:** o `.claude/settings.json` habilita o plugin `mattpocock-skills` (AI Hero). Fora do fluxo abaixo, use `diagnosing-bugs` num bug, `domain-modeling` no glossário e nos ADRs, e `mattpocock-skills:code-review` num review. A versão nova sai pela `release` deste repositório.
+- **Skills:** o fluxo usa o plugin `mattpocock-skills` (AI Hero), que cada pessoa instala uma vez no agente que usa: Claude Code, Codex ou Antigravity (`CONTRIBUTING.md`, seção Agents). Fora do fluxo abaixo, use `diagnosing-bugs` num bug, `domain-modeling` no glossário e nos ADRs, e `mattpocock-skills:code-review` num review.
+- **Release:** publica no npm e não se desfaz. Quando pedirem uma versão nova, peça ao dono para rodar `/release` no Claude Code.
 - **Da ideia ao PR**, pelas skills do AI Hero. O dono digita as skills; um agente que trabalha sozinho segue os mesmos passos à mão.
   1. `/triage <N>` leva a issue até `ready-for-agent` ou `ready-for-human`. Uma ideia grande passa antes por `/grilling`, `/to-spec` e `/to-tickets`.
   2. Antes do código, confira que o ticket tem `ready-for-agent` e que todo `Blocked by` está fechado, leia o spec pai e os ADRs da área, e crie o worktree e a branch (acima). A skill roda de dentro do worktree, porque o `/implement` commita na branch atual.
   3. `/implement <N>` faz um ticket, com `tdd` e `code-review`. `/implement-spec <N>` faz um spec inteiro: uma branch de integração `tipo/N-slug` do spec, um worktree por ticket e um PR só, que fecha o spec e os tickets. Ali, um `Blocked by` que é outro ticket do mesmo spec dá a ordem do trabalho: o ticket começa quando o bloqueador já entrou na branch de integração. Um bloqueador de fora do spec precisa estar fechado, como no passo 2.
   4. Depois do código, o resto desta seção cobre o que as skills deixam de fora: docs e CHANGELOG, PR, review do CodeRabbit, merge e limpeza do worktree.
-- **Commit:** frase curta em inglês, no imperativo (`Let reply record a decision on resolved threads`). Rode `npm run typecheck` e `npm test` antes de cada commit.
+- **Commit:** frase curta em inglês, no imperativo (`Let reply record a decision on resolved threads`). O `pre-commit` roda o typecheck e os testes e barra o commit se algo falhar: corrija a causa, sem `--no-verify`. Commit e PR saem sem linha de atribuição a um agente (`Co-Authored-By`, "Generated with"), como o resto do histórico.
 - **Título do PR:** `[#N] tipo: frase em inglês` (`[#77] fix: let reply record a decision on threads resolved without one`).
 - **Corpo do PR:** em pt-BR. Começa com `Closes #N` quando todos os critérios de aceite estão cumpridos, ou com `Refs #N` quando algum ficou pendente, para o merge não fechar a issue antes da hora. Segue com `## Por que`, `## O que muda`, `## Como revisar` e `## Verificação`. O merge é por squash.
   - Cada critério está cumprido ou listado na Verificação como pendente, com o motivo. Um critério que pede o dono (E2E no sandbox, `--run` real) fica pendente.
