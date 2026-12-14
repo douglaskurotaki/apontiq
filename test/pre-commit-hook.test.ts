@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  closeSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -12,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { installPreCommitHook, PRE_COMMIT_HOOK } from "../scripts/pre-commit-hook.ts";
 
@@ -47,6 +50,20 @@ describe("installPreCommitHook", () => {
     writeFileSync(hook, `${PRE_COMMIT_HOOK}# old line\n`);
     assert.equal(installPreCommitHook(root, fakeGit()), null);
     assert.equal(readFileSync(hook, "utf8"), PRE_COMMIT_HOOK);
+  });
+
+  it("replaces the file instead of rewriting it, so a commit running the old hook in another worktree is not cut short", () => {
+    installPreCommitHook(root, fakeGit());
+    const old = `${PRE_COMMIT_HOOK}# old line\n`;
+    writeFileSync(hook, old);
+    const running = openSync(hook, "r");
+    try {
+      installPreCommitHook(root, fakeGit());
+      assert.equal(readFileSync(running, "utf8"), old);
+    } finally {
+      closeSync(running);
+    }
+    assert.deepEqual(readdirSync(dirname(hook)), ["pre-commit"], "no temporary file left behind");
   });
 
   it("keeps a pre-commit hook from somewhere else and says so", () => {

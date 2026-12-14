@@ -1,7 +1,7 @@
 // O `pre-commit` do git que roda o typecheck e os testes, e a instalação dele em `.git/hooks`.
 // Não use um `core.hooksPath` apontado para uma pasta versionada: o checkout do PR de um fork rodaria qualquer hook
 // que ele trouxesse.
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 const MARKER = "# apontiq:pre-commit";
@@ -37,7 +37,11 @@ export function installPreCommitHook(root: string, git: Git): string | null {
     return `${file} já existe e não é do Apontiq, então ficou como estava. Rode \`npm run check\` antes de cada commit.`;
   }
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, PRE_COMMIT_HOOK);
-  chmodSync(file, 0o755);
+  // Todos os worktrees dividem este arquivo. O `rename` troca o hook inteiro de uma vez: um commit em andamento
+  // termina com a versão que abriu, e uma instalação interrompida não deixa um hook pela metade.
+  const complete = `${file}.${process.pid}.tmp`;
+  writeFileSync(complete, PRE_COMMIT_HOOK);
+  chmodSync(complete, 0o755);
+  renameSync(complete, file);
   return null;
 }
