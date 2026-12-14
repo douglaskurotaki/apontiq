@@ -376,7 +376,7 @@ The [bot noise](#bot-noise) section suggests an instruction for a bot that the t
 - **Effect.** The bot's findings in the files the globs cover, in the 60 days before and the 60 days after the commit, and the share the team discarded: the code did not change, as `Changed the code` counts it in the scorecard. The two windows shrink together to fit the scan period, as in the team rules. The effect shows with **at least 5 findings in the window before**, the bot noise cut. There is no minimum after: a bot that stopped pointing out there is exactly the sign that the change worked.
 - **Not proof.** The difference does not prove the change caused it: the code under the globs may have changed too.
 
-Outside a clone, the section says how to read it, as the team rules do. In the `--json`, `botConfig` has `windowDays`, `minFindings` and `changes`: `file`, `bot`, `sha`, `at`, `change` (`criado`, `alterado` or `apagado`), `globs` and `effect` (`windowDays`, `enoughData`, and `before` and `after`, each with `findings`, `discarded` and `percent`, the discarded share).
+Outside a clone, the section says how to read it, as the team rules do. In a shallow clone, such as the one `actions/checkout` makes by default, the oldest commit shows every instruction as created, so the section asks for `git fetch --unshallow` instead of measuring. In the `--json`, `botConfig` has `windowDays`, `minFindings` and `changes`: `file`, `bot`, `sha`, `at`, `change` (`criado`, `alterado` or `apagado`), `globs` and `effect` (`windowDays`, `enoughData`, and `before` and `after`, each with `findings`, `discarded` and `percent`, the discarded share).
 
 ## Preflight measurement {#preflight-measurement}
 

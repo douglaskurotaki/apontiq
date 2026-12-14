@@ -913,6 +913,8 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
       noLocalClone: (repo: string) =>
         `The changes come from the git history of \`.coderabbit/instructions/\` and \`.github/instructions/\`: run the scan inside a local clone of ${repo}.`,
       historyUnreadable: (root: string, error: string) => `Could not read the git history of the bot configuration in ${root}: ${error}`,
+      shallowClone: (root: string) =>
+        `The clone in ${root} has a shallow history, where the oldest commit shows every instruction as created: run \`git fetch --unshallow\` there and scan again.`,
       none: "No change in the window to CodeRabbit's review instructions (`.coderabbit/instructions/`) or Copilot's (`.github/instructions/`).",
       method: (windowDays: number, minFindings: number) =>
         "For each change to CodeRabbit's review instructions (`.coderabbit/instructions/`) or Copilot's (`.github/instructions/`), the bot's findings in the files the instruction's globs cover, " +

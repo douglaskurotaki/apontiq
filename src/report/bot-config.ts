@@ -1,8 +1,7 @@
 import { botConfigEffect, type BotConfigChange, type BotConfigEffect } from "../domain/bot-config.ts";
 import { BOT_NOISE_MIN_FINDINGS } from "../domain/bot-noise.ts";
 import { EFFECT_WINDOW_DAYS } from "../domain/team-rules.ts";
-import type { LoadedBotConfig } from "../rules/load-bot-config.ts";
-import type { TeamRulesUnavailable } from "../rules/load-team-rules.ts";
+import type { BotConfigUnavailable, LoadedBotConfig } from "../rules/load-bot-config.ts";
 import { botLogin, changedCode, type FindingRow } from "./aggregate.ts";
 
 export interface BotConfigChangeReport extends BotConfigChange {
@@ -10,7 +9,7 @@ export interface BotConfigChangeReport extends BotConfigChange {
 }
 
 export type BotConfigSection =
-  | TeamRulesUnavailable
+  | BotConfigUnavailable
   | {
       available: true;
       windowDays: number;

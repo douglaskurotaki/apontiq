@@ -376,7 +376,7 @@ A seção de [ruído dos bots](#ruido-dos-bots) sugere uma instrução para um b
 - **Efeito.** Os achados do bot nos arquivos que os globs cobrem, nos 60 dias antes e nos 60 dias depois do commit, e a parcela que o time descartou: o código não mudou, como o *Mudou o código* do Placar conta. As duas janelas encolhem juntas para caber no período do scan, como nas Regras do time. O efeito aparece com **pelo menos 5 achados na janela de antes**, o corte do ruído dos bots. Depois não há mínimo: um bot que parou de apontar ali é justamente o sinal de que a mudança funcionou.
 - **Não é prova.** A diferença não prova que a mudança a causou: o código dos globs também pode ter mudado.
 
-Fora de um clone, a seção diz como lê-la, como nas Regras do time. No `--json`, o `botConfig` traz `windowDays`, `minFindings` e `changes`: `file`, `bot`, `sha`, `at`, `change` (`criado`, `alterado` ou `apagado`), `globs` e `effect` (`windowDays`, `enoughData`, e `before` e `after`, cada um com `findings`, `discarded` e `percent`, a parcela descartada).
+Fora de um clone, a seção diz como lê-la, como nas Regras do time. Num clone raso, como o que o `actions/checkout` faz por padrão, o commit mais antigo mostra toda instrução como criada, então a seção pede `git fetch --unshallow` em vez de medir. No `--json`, o `botConfig` traz `windowDays`, `minFindings` e `changes`: `file`, `bot`, `sha`, `at`, `change` (`criado`, `alterado` ou `apagado`), `globs` e `effect` (`windowDays`, `enoughData`, e `before` e `after`, cada um com `findings`, `discarded` e `percent`, a parcela descartada).
 
 ## Medição do preflight
 

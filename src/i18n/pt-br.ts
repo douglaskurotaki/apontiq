@@ -857,6 +857,8 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
       noLocalClone: (repo) =>
         `As mudanças vêm do histórico git de \`.coderabbit/instructions/\` e \`.github/instructions/\`: rode o scan dentro de um clone local de ${repo}.`,
       historyUnreadable: (root, error) => `Não consegui ler o histórico git da configuração dos bots em ${root}: ${error}`,
+      shallowClone: (root) =>
+        `O clone em ${root} tem histórico raso, em que o commit mais antigo mostra toda instrução como criada: rode \`git fetch --unshallow\` nele e o scan de novo.`,
       none: "Nenhuma mudança na janela nas instruções de review do CodeRabbit (`.coderabbit/instructions/`) ou do Copilot (`.github/instructions/`).",
       method: (windowDays, minFindings) =>
         "Para cada mudança nas instruções de review do CodeRabbit (`.coderabbit/instructions/`) ou do Copilot (`.github/instructions/`), os achados do bot nos arquivos que os globs da instrução cobrem, " +

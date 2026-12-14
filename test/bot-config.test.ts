@@ -229,10 +229,11 @@ describe("bot configuration section of the scan", () => {
 });
 
 describe("the scan reads the bot configuration history inside a clone", () => {
-  function fakeGit(): Git & { calls: string[][] } {
+  function fakeGit(shallow = false): Git & { calls: string[][] } {
     const calls: string[][] = [];
     const run = (async (args: string[]): Promise<string> => {
       calls.push(args);
+      if (args.includes("--is-shallow-repository")) return shallow ? "true\n" : "false\n";
       if (args[0] === "rev-parse") return "/work/api";
       if (args[0] === "remote") return "git@github.com:acme/api.git";
       if (args.includes(":(glob).coderabbit/instructions/**/*.md")) return LOG;
@@ -256,6 +257,24 @@ describe("the scan reads the bot configuration history inside a clone", () => {
       assert.equal(report.botConfig?.available, true);
       if (!report.botConfig?.available) return;
       assert.equal(report.botConfig.changes.length, 4);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("does not measure in a shallow clone, whose oldest commit shows every instruction as created", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "apontiq-bot-config-"));
+    try {
+      const graphql = (async () => ({ repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [prNode(1, "2026-11-01T00:00:00Z")] } } })) as unknown as GraphQL;
+      const git = fakeGit(true);
+      const report = await runScan(
+        { repo: { owner: "acme", name: "api" }, since: new Date(SINCE), until: new Date(UNTIL), batchSize: 50, concurrency: 1, reclassify: false },
+        { graphql, classifier: null, cache: createCache(dir), log: () => {}, language: "en", rules: { git, cwd: "/work/api", classifier: null } },
+      );
+      assert.deepEqual(report.botConfig, { available: false, reason: "shallow-clone", root: "/work/api" });
+      assert.ok(!git.calls.some((args) => args.join(" ") === BOT_CONFIG_LOG_ARGS.join(" ")));
+      assert.match(section(renderMarkdown(report, "en"), "Bot configuration changes"), /The clone in \/work\/api has a shallow history.*`git fetch --unshallow`/);
+      assert.match(section(renderMarkdown(report, "pt-BR"), "Mudanças na configuração dos bots"), /O clone em \/work\/api tem histórico raso.*`git fetch --unshallow`/);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

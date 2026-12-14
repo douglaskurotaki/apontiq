@@ -364,7 +364,12 @@ function inlineCode(text: string): string {
 function botConfigLines(section: BotConfigSection, { t: { botConfig: t }, language }: Writer): string[] {
   const out = [`## ${t.heading}`, ""];
   if (!section.available) {
-    const reason = section.reason === "no-local-clone" ? t.noLocalClone(section.repo) : t.historyUnreadable(section.root, section.error);
+    const reason =
+      section.reason === "no-local-clone"
+        ? t.noLocalClone(section.repo)
+        : section.reason === "shallow-clone"
+          ? t.shallowClone(section.root)
+          : t.historyUnreadable(section.root, section.error);
     return [...out, `_${reason}_`, ""];
   }
   if (section.changes.length === 0) return [...out, `_${t.none}_`, ""];
