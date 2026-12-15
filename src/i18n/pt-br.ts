@@ -288,14 +288,13 @@ Idioma: pt-BR com locale pt*, senão inglês (APONTIQ_LANG, LC_ALL, LC_MESSAGES,
     noRepository: "GITHUB_REPOSITORY ausente: a Action precisa rodar dentro de um workflow do GitHub.",
     noPullRequest:
       "não achei o número do PR. Use os gatilhos pull_request, pull_request_review ou pull_request_review_comment, ou passe `pull-request`.",
-    noBaseSha: (number) => `não consegui descobrir o commit da branch base do PR #${number}.`,
+    noBaseBranch: (number) => `não consegui descobrir a branch base do PR #${number}.`,
+    baseBranchNotFound: (number, branch) => `a branch "${branch}", base do PR #${number}, não foi encontrada, então não há configuração para ler.`,
     noHeadSha: (number) => `não consegui descobrir o commit de cabeça do PR #${number}`,
     configUnreadable: (file) => `${file} na branch base não é um arquivo legível pela API (grande demais ou não é um arquivo).`,
     configDefaults: (file, sha) => `Configuração: sem ${file} na branch base (${sha}); usando os padrões.`,
     configRead: (file, sha) => `Configuração: ${file} lido da branch base (${sha}) pela API do GitHub, não do código do PR.`,
     configFailed: (error) => `configuração da branch base: ${error}`,
-    baseMoved: (number, current, read, context) =>
-      `O PR #${number} agora está no commit ${current} da base, e esta execução leu o ${read}: o ${context} não foi publicado. Uma execução nova lê a configuração atual.`,
     invalidConfigNotPublished: (context, error) =>
       `não consegui publicar o ${context} como failure (${error}). Um status anterior no commit continua valendo.`,
     configUnknownKeys: (file, version, keys) =>

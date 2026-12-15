@@ -316,14 +316,14 @@ Language: English, or pt-BR with a pt* locale (APONTIQ_LANG, LC_ALL, LC_MESSAGES
     noRepository: "GITHUB_REPOSITORY is missing: the Action has to run inside a GitHub workflow.",
     noPullRequest:
       "Could not find the PR number. Use the pull_request, pull_request_review or pull_request_review_comment triggers, or pass `pull-request`.",
-    noBaseSha: (number: string) => `could not find the commit of the base branch of PR #${number}.`,
+    noBaseBranch: (number: string) => `could not find the base branch of PR #${number}.`,
+    baseBranchNotFound: (number: string, branch: string) =>
+      `branch "${branch}", the base of PR #${number}, was not found, so there is no configuration to read.`,
     noHeadSha: (number: string) => `could not find the head commit of PR #${number}`,
     configUnreadable: (file: string) => `${file} on the base branch is not a file the API can read (too large or not a file).`,
     configDefaults: (file: string, sha: string) => `Configuration: no ${file} on the base branch (${sha}); using the defaults.`,
     configRead: (file: string, sha: string) => `Configuration: ${file} read from the base branch (${sha}) through the GitHub API, not from the PR's code.`,
     configFailed: (error: string) => `base branch configuration: ${error}`,
-    baseMoved: (number: string, current: string, read: string, context: string) =>
-      `PR #${number} is now on base commit ${current}, and this run read ${read}: ${context} was not published. A new run reads the current configuration.`,
     invalidConfigNotPublished: (context: string, error: string) =>
       `could not publish ${context} as failure (${error}). An earlier status on the commit still stands.`,
     configUnknownKeys: (file: string, version: string, keys: string[]) =>

@@ -23,7 +23,7 @@ export interface ActionDeps {
 }
 
 interface PullRequestEvent {
-  pull_request?: { number?: unknown; head?: { repo?: { full_name?: unknown } | null }; base?: { sha?: unknown } };
+  pull_request?: { number?: unknown; head?: { repo?: { full_name?: unknown } | null } };
 }
 
 async function loadEvent(env: NodeJS.ProcessEnv, deps: ActionDeps): Promise<PullRequestEvent> {
@@ -48,22 +48,37 @@ interface PullResponse {
   merged?: boolean;
   html_url?: string;
   head?: { sha?: string };
-  base?: { sha?: string };
+  base?: { ref?: string };
 }
 
-/** The PR's base commit: the event's when it is of this PR, else the API's. */
-async function resolveBaseSha(rest: Rest, repo: string, pullRequest: string, event: PullRequestEvent, t: Messages["action"]): Promise<string> {
-  const eventSha = event.pull_request?.base?.sha;
-  const eventNumber = String(event.pull_request?.number ?? "");
-  if (typeof eventSha === "string" && eventSha && eventNumber === pullRequest) return eventSha;
-  const pull = await rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
-  if (!pull.base?.sha) throw new Error(t.noBaseSha(pullRequest));
-  return pull.base.sha;
+interface RefResponse {
+  object?: { sha?: string };
 }
 
 /**
- * The `.apontiq.json` at the PR's base commit, read through the API: the Action has no checkout, and
- * a checkout would hand the PR author control of the gate. Null when the base has no such file.
+ * The commit at the tip of the PR's base branch. Not `base.sha`, in the event or in the API: GitHub keeps
+ * that one until the PR's branch takes the base in, so an open PR would run on an old config (ADR-0019).
+ * The branch is resolved to a commit first because a 404 on the file means "no file, use the defaults",
+ * and a deleted branch must not loosen the gate.
+ */
+async function resolveBaseTip(rest: Rest, repo: string, pullRequest: string, t: Messages["action"]): Promise<string> {
+  const pull = await rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
+  const branch = pull.base?.ref;
+  if (!branch) throw new Error(t.noBaseBranch(pullRequest));
+  let tip: RefResponse;
+  try {
+    tip = await rest<RefResponse>("GET", `/repos/${repo}/git/ref/heads/${branch.split("/").map(encodeURIComponent).join("/")}`);
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) throw new Error(t.baseBranchNotFound(pullRequest, branch));
+    throw error;
+  }
+  if (!tip.object?.sha) throw new Error(t.baseBranchNotFound(pullRequest, branch));
+  return tip.object.sha;
+}
+
+/**
+ * The `.apontiq.json` at this commit of the base branch, read through the API: the Action has no checkout, and
+ * a checkout would hand the PR author control of the gate. Null when the commit has no such file.
  */
 async function readBaseConfig(rest: Rest, repo: string, sha: string): Promise<string | null> {
   try {
@@ -81,17 +96,15 @@ async function readBaseConfig(rest: Rest, repo: string, sha: string): Promise<st
 /**
  * Publishes `failure` when the base config is invalid: the job's own failure blocks no merge unless the
  * team requires it, so an earlier `success` on the commit would still count (ADR-0018). Like
- * `status --post`, it goes on the PR's current head, not the event's, and only while the PR is open.
- * A re-run of an old event reads the config at that event's base commit (`baseSha`): when the PR has
- * moved to another one, the error says nothing about it. Returns the line for the log.
+ * `status --post`, it goes on the PR's current head, not the event's, and only while the PR is open:
+ * the PR is read again, since it can get a push or close while the config is read.
+ * Returns the line for the log.
  */
-async function publishInvalidConfig(rest: Rest, repo: string, pullRequest: string, baseSha: string, language: Language): Promise<string> {
+async function publishInvalidConfig(rest: Rest, repo: string, pullRequest: string, language: Language): Promise<string> {
   const { action, status } = messagesFor(language);
   try {
     const pull = await rest<PullResponse>("GET", `/repos/${repo}/pulls/${pullRequest}`);
     if (pull.state !== "open") return status.nothingToProtect(Number(pullRequest), pull.merged ? "MERGED" : "CLOSED", STATUS_CONTEXT);
-    const currentBase = pull.base?.sha;
-    if (currentBase && currentBase !== baseSha) return action.baseMoved(pullRequest, currentBase.slice(0, 7), baseSha.slice(0, 7), STATUS_CONTEXT);
     const sha = pull.head?.sha;
     if (!sha) throw new Error(action.noHeadSha(pullRequest));
     const payload: CommitStatusPayload = { state: "failure", description: status.commitStatus.invalidConfig };
@@ -115,11 +128,13 @@ function workflowCommandData(text: string): string {
  * (no secrets, read-only token), it runs `--no-classify`. Fork PRs also skip
  * `--post`, which would fail with 403.
  *
- * The team config comes from the base branch through the API, never from the
- * PR's code, and is handed to `status` as a file (`--config-file`), so a
+ * The team config comes through the API from the tip of the PR's current base
+ * branch, never from the PR's code, so a re-run applies the rule of now
+ * (ADR-0019). It is handed to `status` as a file (`--config-file`), so a
  * checkout in the workflow cannot swap it. No file on the base means the
  * defaults (an empty config). An invalid one publishes `failure` and fails the
- * run; an API error while reading it fails the run and publishes nothing.
+ * run; an API error while reading it, or a base branch that is gone, fails the
+ * run and publishes nothing.
  *
  * The language comes from `APONTIQ_LANG`, which the `language` input sets
  * (English by default): the runner's locale is not the team's (ADR-0011).
@@ -154,9 +169,8 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
   const fromFork = event.pull_request !== undefined && headRepo?.full_name !== repo;
 
   const configPath = `${env.RUNNER_TEMP || tmpdir()}/apontiq-config.json`;
-  let sha = "";
   try {
-    sha = await resolveBaseSha(deps.rest, repo, pullRequest, event, t);
+    const sha = await resolveBaseTip(deps.rest, repo, pullRequest, t);
     const text = await readBaseConfig(deps.rest, repo, sha);
     if (text === null) {
       deps.log(t.configDefaults(CONFIG_FILE, sha.slice(0, 7)));
@@ -172,7 +186,7 @@ export async function runAction(env: NodeJS.ProcessEnv, deps: ActionDeps): Promi
     }
   } catch (error) {
     deps.log(`apontiq: ${t.configFailed(errorText(error, language))}`);
-    if (error instanceof ConfigError && !fromFork) deps.log(await publishInvalidConfig(deps.rest, repo, pullRequest, sha, language));
+    if (error instanceof ConfigError && !fromFork) deps.log(await publishInvalidConfig(deps.rest, repo, pullRequest, language));
     return 1;
   }
 
