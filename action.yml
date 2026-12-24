@@ -1,5 +1,5 @@
-name: Apontiq fechamento
-description: Publica o commit status apontiq/fechamento (achados de review sem decisão) num pull request.
+name: Apontiq closure
+description: Publica o commit status apontiq/closure (achados de review sem decisão) num pull request.
 author: douglaskurotaki
 
 inputs:
@@ -28,7 +28,7 @@ inputs:
   language:
     description: >-
       Idioma da descrição do commit status e do log da Action, en (padrão) ou pt-BR. O padrão não segue o locale do
-      runner, que não é o do time. O contexto apontiq/fechamento é o mesmo nos dois idiomas.
+      runner, que não é o do time. O contexto apontiq/closure é o mesmo nos dois idiomas.
     required: false
     default: en
   github-token:
@@ -66,7 +66,7 @@ runs:
           apontiq-${{ github.repository }}-pr${{ inputs.pull-request }}-
           apontiq-${{ github.repository }}-
 
-    - name: Publicar apontiq/fechamento
+    - name: Publicar apontiq/closure
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}

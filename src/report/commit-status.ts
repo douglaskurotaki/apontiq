@@ -2,7 +2,7 @@ import type { FindingCounts } from "../domain/finding.ts";
 import { messagesFor, type Language } from "../i18n/language.ts";
 
 /** The same in every language: branch protection names it as a required check (ADR-0011). */
-export const STATUS_CONTEXT = "apontiq/fechamento";
+export const STATUS_CONTEXT = "apontiq/closure";
 const MAX_DESCRIPTION = 140;
 const SEPARATOR = " · ";
 
@@ -17,12 +17,12 @@ export interface CommitStatusPayload {
  * so the 140-char cut never drops them: the other PRs on the head commit could
  * not be read (`sameHeadUnchecked`); another open PR has that commit
  * (`sameHead`), and its run would publish over this one; `unthemed` threads
- * (the classifier ran but left them without a theme), whose graves are unknown.
+ * (the classifier ran but left them without a theme), whose severe findings are unknown.
  * The other PRs' numbers come after both causes and take only the room the
  * counts leave: whole numbers, then how many did not fit.
  */
 export function commitStatusPayload(
-  counts: Pick<FindingCounts, "gravePending" | "pending" | "decided">,
+  counts: Pick<FindingCounts, "severePending" | "pending" | "decided">,
   language: Language,
   options: { unthemed?: number; sameHead?: readonly number[]; sameHeadUnchecked?: boolean } = {},
 ): CommitStatusPayload {
@@ -34,13 +34,13 @@ export function commitStatusPayload(
   if (sameHead.length > 0) causes.push(t.sameHead(sameHead.length));
   if (unthemed > 0) causes.push(t.unthemed(unthemed));
   const tally: string[] = [];
-  if (counts.gravePending > 0) tally.push(t.gravePending(counts.gravePending));
+  if (counts.severePending > 0) tally.push(t.severePending(counts.severePending));
   tally.push(t.pending(counts.pending));
   tally.push(t.decided(counts.decided));
   const room = MAX_DESCRIPTION - [...causes, ...tally].join(SEPARATOR).length - SEPARATOR.length;
   const list = fitPullRequests(sameHead, room, t.sameHeadList);
   return {
-    state: counts.gravePending > 0 || unthemed > 0 || sameHead.length > 0 || options.sameHeadUnchecked ? "failure" : "success",
+    state: counts.severePending > 0 || unthemed > 0 || sameHead.length > 0 || options.sameHeadUnchecked ? "failure" : "success",
     description: [...causes, ...(list === null ? [] : [list]), ...tally].join(SEPARATOR).slice(0, MAX_DESCRIPTION),
   };
 }

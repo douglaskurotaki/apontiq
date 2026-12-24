@@ -4,7 +4,7 @@ import type { ClassifiedTeamRule } from "./team-rules.ts";
 import { rulesForTheme } from "./team-rules.ts";
 import { pathPrefix, pathPriors, type PriorOptions, type ThemedPath } from "./priors.ts";
 import { pathsCitedBy } from "./rule-paths.ts";
-import { isGrave, THEMES } from "./taxonomy.ts";
+import { isSevere, THEMES } from "./taxonomy.ts";
 
 /** The opening comment of a past thread, with the theme the scan gave it. */
 export interface PreflightThread extends ThemedPath {
@@ -17,7 +17,7 @@ export interface PredictedTheme {
   theme: string;
   /** What to check, straight from the taxonomy. */
   description: string;
-  grave: boolean;
+  severe: boolean;
   prefix: string;
   /** Files of the diff under `prefix`. */
   files: string[];
@@ -92,7 +92,7 @@ export function predictReview(
   threads: readonly PreflightThread[],
   touchedFiles: readonly string[],
   options: PriorOptions,
-  extraGraveThemes: readonly string[] = [],
+  extraSevereThemes: readonly string[] = [],
   teamRules: readonly ClassifiedTeamRule[] = [],
 ): PredictedTheme[] {
   const filesByPrefix = new Map<string, string[]>();
@@ -100,14 +100,14 @@ export function predictReview(
     const prefix = pathPrefix(file, options.depth);
     filesByPrefix.set(prefix, [...(filesByPrefix.get(prefix) ?? []), file]);
   }
-  const extraGrave = new Set(extraGraveThemes);
+  const extraSevere = new Set(extraSevereThemes);
 
   return pathPriors(threads, options)
     .filter((prior) => filesByPrefix.has(prior.prefix))
     .map((prior) => ({
       theme: prior.theme,
       description: DESCRIPTIONS.get(prior.theme) ?? "",
-      grave: isGrave(prior.theme) || extraGrave.has(prior.theme),
+      severe: isSevere(prior.theme) || extraSevere.has(prior.theme),
       prefix: prior.prefix,
       files: filesByPrefix.get(prior.prefix)!,
       share: prior.share,

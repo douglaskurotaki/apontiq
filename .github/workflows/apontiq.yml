@@ -1,7 +1,7 @@
 name: Apontiq
 
 # O Apontiq nos PRs do próprio Apontiq: roda a Action com o código do PR (`uses: ./`) e publica o
-# apontiq/fechamento em modo aviso. Sem o secret CLAUDE_CODE_OAUTH_TOKEN, roda com --no-classify.
+# apontiq/closure em modo aviso. Sem o secret CLAUDE_CODE_OAUTH_TOKEN, roda com --no-classify.
 # Fica no `pull_request`, nunca no `pull_request_target`: o evento de um PR de fork não recebe secrets.
 on:
   pull_request:

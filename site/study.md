@@ -8,7 +8,7 @@ For each merged PR created in the window, `apontiq scan --no-classify` reads the
 
 | State | Signal |
 |---|---|
-| Fixed (`corrigido`) | The PR author or the commit author replied in the thread citing a commit of the PR |
+| Fixed | The PR author or the commit author replied in the thread citing a commit of the PR |
 | Resolved, line changed | Marked resolved, and the line changed after the comment (outdated thread) |
 | Resolved, unchanged | Marked resolved, with the line left as it was |
 | Changed without a record | The line changed, the thread was not resolved and nobody cited a fix |
@@ -107,7 +107,7 @@ The scans ran on 2026-12-10, from the `main` branch between commits `2c48e08` an
 
 ### By kind of reviewer
 
-All repositories pooled. The first five shares add up to 100% in each row. `recusado` (refused) needs the classifier and is left out.
+All repositories pooled. The first five shares add up to 100% in each row. Refused needs the classifier and is left out.
 
 | Reviewer | Threads | Fixed | Resolved, line changed | Resolved, unchanged | Changed without a record | Ignored | Changed the code | No human reply |
 |---|---|---|---|---|---|---|---|---|
@@ -157,7 +157,7 @@ Another 15 bot accounts opened 2,740 threads in fewer than 3 repositories. They 
 
 - **Mechanical signals only.** A thread counts as fixed only when the PR author or the commit author cites a commit in it. A fix nobody wrote down shows up as resolved or changed, so the fixed share is a floor, not an estimate of real fixes.
 - **Resolved is a signal, not proof.** The line of a resolved thread may have changed for another reason, and a resolved thread with the line unchanged may have been fixed elsewhere in the file.
-- **No classifier.** A refusal with a reason (`recusado`), the severe themes and the repetition of the same finding by two reviewers need the classifier, and are out of this study. A refusal shows up here as resolved or ignored.
+- **No classifier.** A refusal with a reason, the severe themes and the repetition of the same finding by two reviewers need the classifier, and are out of this study. A refusal shows up here as resolved or ignored.
 - **What the scan reads.** The first 100 threads, the first 20 comments of each thread and the last 100 commits of each PR. Only merged PRs: a PR closed without merge is out.
 - **24 repositories that use review bots.** The pool came from PRs that bots reviewed in the two weeks before the study, so the numbers describe repositories that use review bots, not open source in general.
 - **90 days, read once.** The state is the one GitHub showed when the scan ran: a reply or a resolution made after the merge counts, and one made after the scan does not.
@@ -228,6 +228,8 @@ STUDY="$(mktemp -d)"
 export APONTIQ_CACHE_DIR="$STUDY/cache"
 npx apontiq@0.2.0 scan --repo owner/name --since 2026-09-11 --no-classify --json --out "$STUDY/owner__name.json"
 ```
+
+The `--json` of 0.2.0 has the states in Portuguese (`corrigido`, `ignorado`); from 0.7.0 on, they are in English (see [Upgrading from 0.6](/guide/configuration#from-0-6)).
 
 The report goes to a temporary folder, outside any repository, so that the raw output never lands in a repository ([ADR-0004](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0004-dados-de-review-fora-do-repositorio.md)). The cache starts empty, as it did in the study: with an old cache, `--no-classify` still reads the verdicts that an earlier run with the classifier left there, and the numbers stop being mechanical only. Keep the same `APONTIQ_CACHE_DIR` when a scan resumes after the rate limit and when you read the cached PRs below.
 

@@ -17,7 +17,7 @@ export function renderPathRuleFile(file: PathRuleFile, repo: string, language: L
   const t = messagesFor(language).rules.file;
   const out = ["---", "paths:", `  - "${file.prefix}/**"`, "---", `${GENERATED_RULES_MARKER} · ${t.marker(repo)} -->`, "", t.heading(file.prefix), ""];
   for (const theme of file.themes) {
-    out.push(t.rule(theme.theme, theme.grave, file.prefix, DESCRIPTIONS.get(theme.theme) ?? ""));
+    out.push(t.rule(theme.theme, theme.severe, file.prefix, DESCRIPTIONS.get(theme.theme) ?? ""));
     // The counts change on every run, so they stay out of the bullet, in a line the scan does not read as a rule.
     const stats = t.stats(theme.threads, theme.prefixThreads, file.prefix, percent(theme.share, 1, language), formatNumber(theme.lift, language, 1));
     out.push(`  <!-- ${stats} -->`);

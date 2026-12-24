@@ -20,12 +20,11 @@ describe("parseConfig / loadConfig", () => {
   it("reads overrides", async () => {
     const config = await loadConfig("/repo", async (file) => {
       assert.equal(file, "/repo/.apontiq.json");
-      return JSON.stringify({ classifier: { provider: "codex", model: "gpt-5" }, graveThemes: ["n-mais-1"], check: { mode: "bloqueio" } });
+      return JSON.stringify({ classifier: { provider: "codex", model: "gpt-5" }, check: { severeThemes: ["n-plus-1"] } });
     });
     assert.deepEqual(config, {
       classifier: { provider: "codex", model: "gpt-5" },
-      graveThemes: ["n-mais-1"],
-      check: { mode: "bloqueio", silentGraveResolve: "passa", graveResolvers: [] },
+      check: { severeThemes: ["n-plus-1"], silentSevereResolve: "pass", severeResolvers: [] },
       preflight: { window: "90d", minLift: 2, minSupport: 3 },
       run: { agent: "claude" },
     });
@@ -50,8 +49,7 @@ describe("parseConfig / loadConfig", () => {
       () =>
         parseConfig({
           classifier: { provider: "gemini", model: 3 },
-          graveThemes: ["inventado"],
-          check: { mode: "talvez" },
+          check: { severeThemes: ["inventado"], silentSevereResolve: "talvez" },
           preflight: { window: "ontem", minLift: 0, minSupport: 1.5 },
           run: { agent: "gemini" },
           extra: true,
@@ -60,8 +58,8 @@ describe("parseConfig / loadConfig", () => {
         /chave desconhecida "extra"/.test(error.message) &&
         /"classifier.provider" precisa ser "claude" ou "codex"/.test(error.message) &&
         /"classifier.model" precisa ser um texto/.test(error.message) &&
-        /tema desconhecido em "graveThemes": "inventado"/.test(error.message) &&
-        /"check.mode" precisa ser "aviso" ou "bloqueio"/.test(error.message) &&
+        /tema desconhecido em "check.severeThemes": "inventado"/.test(error.message) &&
+        /"check.silentSevereResolve" precisa ser "pass" ou "pending"/.test(error.message) &&
         /"preflight.window" inválido/.test(error.message) &&
         /"preflight.minLift" precisa ser um número positivo/.test(error.message) &&
         /"preflight.minSupport" precisa ser um inteiro positivo/.test(error.message) &&

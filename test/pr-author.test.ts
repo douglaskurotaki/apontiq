@@ -18,17 +18,17 @@ const botAuthor = (author: string) => ({ author, authorIsBot: true, commitAttrib
 
 describe("who wrote the PR", () => {
   it("tells a person's PR from an agent's by the author bot or a commit's attribution", () => {
-    assert.deepEqual(prAuthor(human("ana")), { kind: "pessoa", products: [] });
-    assert.deepEqual(prAuthor(human("ana", [CLAUDE_TRAILER])), { kind: "agente", products: ["claude"] });
-    assert.deepEqual(prAuthor(human("ana", [CLAUDE_FOOTER])), { kind: "agente", products: ["claude"] });
-    assert.deepEqual(prAuthor(human("ana", [COPILOT_TRAILER])), { kind: "agente", products: ["copilot"] });
-    assert.deepEqual(prAuthor(botAuthor("copilot-swe-agent")), { kind: "agente", products: ["copilot"] });
-    assert.deepEqual(prAuthor(botAuthor("claude")), { kind: "agente", products: ["claude"] });
+    assert.deepEqual(prAuthor(human("ana")), { kind: "person", products: [] });
+    assert.deepEqual(prAuthor(human("ana", [CLAUDE_TRAILER])), { kind: "agent", products: ["claude"] });
+    assert.deepEqual(prAuthor(human("ana", [CLAUDE_FOOTER])), { kind: "agent", products: ["claude"] });
+    assert.deepEqual(prAuthor(human("ana", [COPILOT_TRAILER])), { kind: "agent", products: ["copilot"] });
+    assert.deepEqual(prAuthor(botAuthor("copilot-swe-agent")), { kind: "agent", products: ["copilot"] });
+    assert.deepEqual(prAuthor(botAuthor("claude")), { kind: "agent", products: ["claude"] });
   });
 
   it("keeps every agent product a PR shows, the author's first", () => {
-    assert.deepEqual(prAuthor({ author: "copilot-swe-agent", authorIsBot: true, commitAttributions: [CLAUDE_TRAILER] }), { kind: "agente", products: ["copilot", "claude"] });
-    assert.deepEqual(prAuthor(human("ana", [CLAUDE_TRAILER, COPILOT_TRAILER, CLAUDE_FOOTER])), { kind: "agente", products: ["claude", "copilot"] });
+    assert.deepEqual(prAuthor({ author: "copilot-swe-agent", authorIsBot: true, commitAttributions: [CLAUDE_TRAILER] }), { kind: "agent", products: ["copilot", "claude"] });
+    assert.deepEqual(prAuthor(human("ana", [CLAUDE_TRAILER, COPILOT_TRAILER, CLAUDE_FOOTER])), { kind: "agent", products: ["claude", "copilot"] });
   });
 
   it("counts a PR with two agents in each product and in each same-product slice", () => {
@@ -39,10 +39,10 @@ describe("who wrote the PR", () => {
   });
 
   it("counts the other bots as automation and a co-author person as nothing", () => {
-    assert.deepEqual(prAuthor(botAuthor("dependabot")), { kind: "automacao", products: [] });
-    assert.deepEqual(prAuthor(botAuthor("renovate")), { kind: "automacao", products: [] });
-    assert.deepEqual(prAuthor(human("ana", ["Co-authored-by: Bruno <bruno@acme.dev>"])), { kind: "pessoa", products: [] });
-    assert.deepEqual(prAuthor(human("claude")), { kind: "pessoa", products: [] }, "a user named claude is not the bot");
+    assert.deepEqual(prAuthor(botAuthor("dependabot")), { kind: "automation", products: [] });
+    assert.deepEqual(prAuthor(botAuthor("renovate")), { kind: "automation", products: [] });
+    assert.deepEqual(prAuthor(human("ana", ["Co-authored-by: Bruno <bruno@acme.dev>"])), { kind: "person", products: [] });
+    assert.deepEqual(prAuthor(human("claude")), { kind: "person", products: [] }, "a user named claude is not the bot");
   });
 
   it("knows nothing of a PR read before the author's type was kept", () => {
@@ -130,7 +130,7 @@ function section(markdown: string, heading: string): string {
 describe("scorecard by PR author", () => {
   it("counts the PRs by author type and each reviewer's findings on people's and agents' PRs", () => {
     const { byPrAuthor } = build();
-    assert.deepEqual(byPrAuthor.pullRequests, { pessoa: 2, agente: 2, automacao: 1 });
+    assert.deepEqual(byPrAuthor.pullRequests, { person: 2, agent: 2, automation: 1 });
     assert.equal(byPrAuthor.withoutAuthorKind, 1);
     assert.deepEqual(byPrAuthor.agentProducts, [{ product: "claude", pullRequests: 1 }, { product: "copilot", pullRequests: 1 }]);
     const rows = new Map(byPrAuthor.rows.map((row) => [row.reviewer ?? row.kind, row]));
@@ -138,24 +138,24 @@ describe("scorecard by PR author", () => {
       reviewer: "coderabbitai[bot]",
       kind: "bot",
       product: null,
-      pessoa: { findings: 2, prs: 1, changedCode: 1 },
-      agente: { findings: 1, prs: 1, changedCode: 1 },
+      person: { findings: 2, prs: 1, changedCode: 1 },
+      agent: { findings: 1, prs: 1, changedCode: 1 },
       sameProduct: null,
     });
     assert.deepEqual(rows.get("claude[bot]"), {
       reviewer: "claude[bot]",
       kind: "bot",
       product: "claude",
-      pessoa: { findings: 0, prs: 0, changedCode: 0 },
-      agente: { findings: 3, prs: 2, changedCode: 1 },
+      person: { findings: 0, prs: 0, changedCode: 0 },
+      agent: { findings: 3, prs: 2, changedCode: 1 },
       sameProduct: { findings: 2, prs: 1, changedCode: 0 },
     });
     assert.deepEqual(rows.get("peer"), {
       reviewer: null,
       kind: "peer",
       product: null,
-      pessoa: { findings: 1, prs: 1, changedCode: 1 },
-      agente: { findings: 1, prs: 1, changedCode: 0 },
+      person: { findings: 1, prs: 1, changedCode: 1 },
+      agent: { findings: 1, prs: 1, changedCode: 0 },
       sameProduct: null,
     });
   });
@@ -196,7 +196,7 @@ describe("scorecard by PR author", () => {
   it("goes into the JSON and the HTML report", () => {
     const report = build();
     const json = JSON.parse(renderScanJson(report));
-    assert.deepEqual(json.byPrAuthor.pullRequests, { pessoa: 2, agente: 2, automacao: 1 });
+    assert.deepEqual(json.byPrAuthor.pullRequests, { person: 2, agent: 2, automation: 1 });
     assert.equal(json.byPrAuthor.rows.find((row: { reviewer: string | null }) => row.reviewer === "claude[bot]").sameProduct.percent, 0);
     assert.match(renderScanHtml(report, "en"), /Scorecard by PR author/);
   });

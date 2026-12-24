@@ -55,11 +55,11 @@ Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o
 | `--json` | — | Relatório em JSON |
 | `--out <arquivo>` | stdout | Grava o relatório num arquivo; um arquivo terminado em `.html` ou `.htm` recebe uma página web (veja [Página HTML](#pagina-html)) |
 
-A linha de progresso `N PRs lidos (mais antigo: <data>)` traz a data do PR mais antigo lido **dentro da janela**: a página que chega ao início da janela também traz PRs anteriores, e a data deles fica de fora. No `apontiq scan --json`, toda contagem que o relatório mostra em porcentagem vem com essa porcentagem, arredondada como no markdown: `closurePercentages`, `closureByKindPercentages` e um campo `percent` ou `percentages` ao lado das contagens do Placar, dos temas, dos caminhos, das Regras do time e da medição do preflight. 10 de 16 dá `63` no JSON e `63%` no markdown; uma amostra vazia dá `null`. As duas colunas em que o markdown divide Ignorado quando alguma thread fica sem veredito saem sempre no JSON, como `noReply` e `repliedWithoutVerdict`, ao lado de `ignorado`. As contagens e os valores exatos de `share` não mudam.
+A linha de progresso `N PRs lidos (mais antigo: <data>)` traz a data do PR mais antigo lido **dentro da janela**: a página que chega ao início da janela também traz PRs anteriores, e a data deles fica de fora. No `apontiq scan --json`, toda contagem que o relatório mostra em porcentagem vem com essa porcentagem, arredondada como no markdown: `closurePercentages`, `closureByKindPercentages` e um campo `percent` ou `percentages` ao lado das contagens do Placar, dos temas, dos caminhos, das Regras do time e da medição do preflight. 10 de 16 dá `63` no JSON e `63%` no markdown; uma amostra vazia dá `null`. As duas colunas em que o markdown divide Ignorado quando alguma thread fica sem veredito saem sempre no JSON, como `noReply` e `repliedWithoutVerdict`, ao lado de `ignored`. As contagens e os valores exatos de `share` não mudam.
 
 ```json
-"closure": { "total": 16, "corrigido": 6, "recusado": 0, "resolvido_sem_registro": 0, "alterado_sem_registro": 0, "ignorado": 10, "repliedWithoutVerdict": 0 },
-"closurePercentages": { "corrigido": 38, "recusado": 0, "resolvido_sem_registro": 0, "alterado_sem_registro": 0, "ignorado": 63, "noReply": 63, "repliedWithoutVerdict": 0 }
+"closure": { "total": 16, "fixed": 6, "refused": 0, "resolved_without_record": 0, "changed_without_record": 0, "ignored": 10, "repliedWithoutVerdict": 0 },
+"closurePercentages": { "fixed": 38, "refused": 0, "resolved_without_record": 0, "changed_without_record": 0, "ignored": 63, "noReply": 63, "repliedWithoutVerdict": 0 }
 ```
 
 Para referência de tempo: 80 PRs de um repositório público grande deram 289 threads, classificadas em cerca de 1 minuto. Dentro de um clone, a primeira execução também liga as Regras do time a temas (veja [Regras do time](#regras-do-time)), e essa parte é a mais lenta: algumas centenas de regras levam alguns minutos, com o progresso no log (`Regras: 40/180`). O resultado fica no cache, então as execuções seguintes pulam essa etapa.
@@ -170,7 +170,7 @@ PRs mergeados criados de 07/06/2026 a 07/12/2026.
 
 ## Fechamento
 
-Estado de cada achado no merge. **Sem resposta**: nenhuma resposta de pessoa com decisão, thread não resolvida e código intocado. **Com resposta, sem veredito**: uma pessoa respondeu sem citar SHA, a thread não foi resolvida e o código ficou intocado, mas falta o veredito do classificador para dizer se foi correção ou recusa. As duas colunas somam o estado `ignorado`.
+Estado de cada achado no merge. **Sem resposta**: nenhuma resposta de pessoa com decisão, thread não resolvida e código intocado. **Com resposta, sem veredito**: uma pessoa respondeu sem citar SHA, a thread não foi resolvida e o código ficou intocado, mas falta o veredito do classificador para dizer se foi correção ou recusa. As duas colunas somam o estado `ignored`.
 
 | Revisor | Threads | Corrigido | Recusado | Resolvido sem registro | Alterado sem registro | Sem resposta | Com resposta, sem veredito |
 |---|---|---|---|---|---|---|---|
@@ -178,7 +178,7 @@ Estado de cada achado no merge. **Sem resposta**: nenhuma resposta de pessoa com
 …
 ```
 
-O estado no `--json` não muda: as duas colunas continuam sendo `ignorado`. Cada contagem de fechamento (`closure`, `closureByKind` e o `closure` de cada linha do `reviewerScorecard`) ganha `repliedWithoutVerdict`, quantas das ignoradas tiveram resposta de pessoa sem veredito, e o relatório ganha `withoutVerdict`, quantas threads ficaram sem veredito. Quando toda thread tem os dois vereditos, o de todas as respostas e o só das respostas de pessoas, os dois números são 0, e o relatório fica como antes. Uma entrada de cache anterior ao veredito das pessoas só tem o primeiro: o `withoutVerdict` fica em 0, mas o Placar ainda pode se dividir. O fechamento do `status` e o portão não mudam: lá, uma resposta sem veredito continua pendente.
+O estado no `--json` não muda: as duas colunas continuam sendo `ignored`. Cada contagem de fechamento (`closure`, `closureByKind` e o `closure` de cada linha do `reviewerScorecard`) ganha `repliedWithoutVerdict`, quantas das ignoradas tiveram resposta de pessoa sem veredito, e o relatório ganha `withoutVerdict`, quantas threads ficaram sem veredito. Quando toda thread tem os dois vereditos, o de todas as respostas e o só das respostas de pessoas, os dois números são 0, e o relatório fica como antes. Uma entrada de cache anterior ao veredito das pessoas só tem o primeiro: o `withoutVerdict` fica em 0, mas o Placar ainda pode se dividir. O fechamento do `status` e o portão não mudam: lá, uma resposta sem veredito continua pendente.
 
 ### Achados graves ignorados
 
@@ -205,13 +205,13 @@ Quanto cada revisor é ouvido. Cada bot tem uma linha, pelo login; as pessoas fi
 
 - **Achados e PRs.** Achados conta as threads que o revisor abriu, e PRs, os PRs mergeados em que ele abriu pelo menos uma.
 - **Fatias do fechamento.** Somam 100% por linha: corrigido, recusado, as duas metades do resolvido sem registro, alterado sem registro e ignorado. Sem classificador, o ignorado vira sem resposta e com resposta, sem veredito (veja [Sem classificador](#sem-classificador)). **Mudou o código** soma corrigido, resolvido com a linha alterada e alterado sem registro. É um sinal, não prova: a linha pode ter mudado por outro motivo.
-- **Resolvido, dividido em dois.** *Resolvido, linha alterada* é a thread resolvida que também está desatualizada: provável correção. *Resolvido, sem mudança* é a thread resolvida com a linha intacta: provável dispensa. É o sinal mecânico mais forte de ruído de um bot. Quando uma pessoa respondeu, decidem antes o commit citado e depois o veredito do classificador: um `aceite` ou uma `recusa` levam a thread para corrigido ou recusado.
+- **Resolvido, dividido em dois.** *Resolvido, linha alterada* é a thread resolvida que também está desatualizada: provável correção. *Resolvido, sem mudança* é a thread resolvida com a linha intacta: provável dispensa. É o sinal mecânico mais forte de ruído de um bot. Quando uma pessoa respondeu, decidem antes o commit citado e depois o veredito do classificador: um `accepted` ou uma `refused` levam a thread para corrigido ou recusado.
 - **Resposta de bot não conta.** A resposta escrita por um bot, o próprio revisor ou outro, não é resposta de ninguém: a thread que só bots responderam fica com as flags resolvida e desatualizada. O veredito que o placar lê também deixa os bots de fora: o classificador dá um segundo veredito, só sobre as respostas de pessoas, então um "vou verificar" de uma pessoa seguido de um "Corrigido." de um bot não é correção. Por isso as fatias de um bot podem diferir da linha Bot do fechamento, que ainda lê as respostas de bot pelo veredito sobre todas as respostas. A thread com resposta de bot e de pessoa, classificada antes desse segundo veredito existir, é classificada de novo uma vez na próxima execução; com `--no-classify`, decidem as flags.
 - **Com classificador.** *Tema grave* é a fatia dos achados classificados do revisor que caiu em tema grave, e *Graves ignorados*, a fatia desses que chegou ao merge sem decisão. O `--no-classify` não chama o classificador, mas ainda lê os temas que uma execução anterior deixou no cache, então essas colunas, e as duas de repetição, aparecem sempre que algum achado tem tema. Sem nenhum achado classificado, elas somem, e uma linha abaixo da tabela diz que dependem do classificador.
 - **Repetição entre revisores.** *Repete* é a fatia dos achados classificados do revisor que repetem um achado aberto antes por outro revisor no mesmo PR. *Único* é a fatia dos que nenhum outro revisor apontou no PR. Dois achados apontam a mesma coisa pela [regra de duplicata](/pt-BR/comandos/status#duplicatas) do `status`: mesmo tema, mesmo arquivo e linhas a até 10 de distância, em cadeia (a perto de b e b perto de c juntam os três); a thread desatualizada conta pela linha em que foi aberta. Quem veio antes se decide pela hora do comentário de abertura: num PR em que o CodeRabbit aponta a linha 10 e o Copilot, depois, a linha 12 com o mesmo tema, o achado do Copilot repete e o do CodeRabbit não. Nenhum dos dois é único. Duas duplicatas de revisores diferentes abertas no mesmo instante empatam: nenhuma veio antes, então nenhuma conta em *Repete* nem em *Único*. Por isso as duas colunas não somam 100%: o resto são os achados que o revisor abriu primeiro e outro repetiu depois, e os empates.
 - **Quem conta como outro revisor.** Cada bot, pelo login, e cada pessoa, pelo login, mesmo que as pessoas só apareçam nos grupos colegas e autor do PR. O bot que aponta duas vezes o mesmo ponto não repete ninguém. O colega que repete outro colega conta na linha Colegas: duas pessoas dizendo a mesma coisa é a repetição que a coluna mede, e a linha continua sem nome.
 
-No `--json`, o campo `reviewerScorecard` traz uma entrada por linha, com contagens em vez de fatias: `reviewer` (o login do bot, ou `null` nos grupos de pessoas), `kind` (`bot`, `peer` ou `self`), `findings`, `prs`, `closure` (a contagem por estado, sem as respostas de bots, `total` e `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave`, `graveIgnored`, `repeats` e `unique`. Os dois últimos contam achados classificados, então, como o `grave`, ficam em 0 só quando não há achado classificado, nem no cache: com `--no-classify`, contam os temas que uma execução anterior deixou no cache.
+No `--json`, o campo `reviewerScorecard` traz uma entrada por linha, com contagens em vez de fatias: `reviewer` (o login do bot, ou `null` nos grupos de pessoas), `kind` (`bot`, `peer` ou `self`), `findings`, `prs`, `closure` (a contagem por estado, sem as respostas de bots, `total` e `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `severe`, `severeIgnored`, `repeats` e `unique`. Os dois últimos contam achados classificados, então, como o `severe`, ficam em 0 só quando não há achado classificado, nem no cache: com `--no-classify`, contam os temas que uma execução anterior deixou no cache.
 
 ### Placar por autor do PR {#placar-por-autor}
 
@@ -238,7 +238,7 @@ PRs na janela: 80 de pessoas, 25 com agente (claude 18, copilot 7), 12 de automa
 - **O que é lido.** O `scan` pede ao GitHub a mensagem dos últimos 100 commits de cada PR, os mesmos commits que ele já lê, o que não custa ponto a mais de rate limit, e guarda no cache só as linhas de co-autor e de "Generated with", nunca o resto da mensagem. Um PR lido por uma versão anterior não tem nada disso e fica fora do corte: uma linha diz quantos são, e o `apontiq scan --refresh` os lê de novo.
 - **Sem nomes.** As linhas são as do Placar: bots pelo login e pessoas em grupo. O autor do PR nunca aparece.
 
-No `--json`, o `byPrAuthor` traz `pullRequests` (`pessoa`, `agente` e `automacao`), `withoutAuthorKind`, `agentProducts` (`product` e `pullRequests`) e `rows`: `reviewer`, `kind`, `product`, e `pessoa`, `agente` e `sameProduct` (`null` para um revisor sem produto), cada um com `findings`, `prs`, `changedCode` e `percent`.
+No `--json`, o `byPrAuthor` traz `pullRequests` (`person`, `agent` e `automation`), `withoutAuthorKind`, `agentProducts` (`product` e `pullRequests`) e `rows`: `reviewer`, `kind`, `product`, e `person`, `agent` e `sameProduct` (`null` para um revisor sem produto), cada um com `findings`, `prs`, `changedCode` e `percent`.
 
 ### Custo por achado que mudou o código {#custo-dos-bots}
 
@@ -273,7 +273,7 @@ Onde um bot aponta sempre o mesmo tema no mesmo caminho e o time descarta quase 
 
 …
 
-### `coderabbitai[bot]`: `nomeacao-estilo` em `app/models/`
+### `coderabbitai[bot]`: `naming-style` em `app/models/`
 
 O time descartou 9 de 10 achados (o código mudou em 1).
 
@@ -288,9 +288,9 @@ Em `app/models/**`, o time descartou 9 de 10 comentários sobre nome, estilo, le
 ```
 
 - **O corte.** Um bot, um caminho (cortado em 3 diretórios, como no review previsto) e um tema, com pelo menos 5 achados na janela e no máximo 20% deles mudando o código, contados como o `Mudou o código` do Placar: corrigido, resolvido com a linha alterada ou alterado sem registro. O resto (recusado, resolvido com a linha intacta, ignorado) é descartado. Os mais descartados vêm primeiro, até 10.
-- **Nunca um tema grave.** Um tema grave, da taxonomia ou do `graveThemes`, nunca aparece, por mais que seja descartado: o Apontiq não sugere calá-lo. Também ficam de fora o tema `outro`, os arquivos na raiz do repositório e os caminhos com um caractere que não cabe num glob.
+- **Nunca um tema grave.** Um tema grave, da taxonomia ou do `check.severeThemes`, nunca aparece, por mais que seja descartado: o Apontiq não sugere calá-lo. Também ficam de fora o tema `other`, os arquivos na raiz do repositório e os caminhos com um caractere que não cabe num glob.
 - **Onde vai a instrução.** Para o CodeRabbit, um documento em `.coderabbit/instructions/` com o glob em `paths` (configuração `version: 3`), e a chave da configuração mais antiga. Para o code review do Copilot, um arquivo em `.github/instructions/` com `applyTo` e `excludeAgent: "cloud-agent"`, para o agente de código do Copilot não lê-lo. Para outro bot, a instrução e o glob, para pôr onde esse bot lê a configuração.
-- **Estreitar, nunca calar.** A instrução pede ao bot que aponte o tema naquele caminho só quando for um defeito, e que continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes, porque a descrição de um tema pode citar algo sério (um teste com dado real de cliente, em `spec-setup-errado`).
+- **Estreitar, nunca calar.** A instrução pede ao bot que aponte o tema naquele caminho só quando for um defeito, e que continue apontando qualquer coisa sobre segurança, segredos ou dados de clientes, porque a descrição de um tema pode citar algo sério (um teste com dado real de cliente, em `wrong-test-setup`).
 - **Só sugestão.** A instrução leva só texto do Apontiq: o glob, a descrição do tema e as contagens, nunca um comentário de review. O `scan` não a grava em lugar nenhum: mudar o que um bot revisa é decisão do time, e o `.github/` é caminho sensível.
 - **Precisa dos temas.** Sem o classificador, e sem tema no cache, a seção diz isso numa linha. Com temas e nada acima do corte, também diz. Ela só aparece quando algum bot abriu achado.
 
@@ -311,12 +311,12 @@ Por caminho, quanto do que os colegas pegam nenhum bot pegou. Ajuda a decidir on
 ```
 
 - **Achados de colegas que mudaram o código:** os achados de colegas no caminho (cortado em 3 diretórios, como no review previsto) que mudaram o código, contados como o `Mudou o código` do Placar.
-- **Só pessoas:** desses, os que não têm bot no mesmo grupo de duplicatas do PR (mesmo tema, mesmo arquivo, linhas a até 10 de distância, como no `status`). Só as threads com tema entram na comparação: um achado de bot que o classificador deixou sem tema não conta como cobertura, então, com threads ainda sem tema, a coluna pode contar um achado que um bot apontou. **Graves** conta os temas graves entre eles, com o `graveThemes`.
+- **Só pessoas:** desses, os que não têm bot no mesmo grupo de duplicatas do PR (mesmo tema, mesmo arquivo, linhas a até 10 de distância, como no `status`). Só as threads com tema entram na comparação: um achado de bot que o classificador deixou sem tema não conta como cobertura, então, com threads ainda sem tema, a coluna pode contar um achado que um bot apontou. **Graves** conta os temas graves entre eles, com o `check.severeThemes`.
 - **Repetiu um bot:** os achados de colegas, com qualquer fechamento, que vieram depois do de um bot no mesmo ponto.
-- **O corte:** pelo menos 3 achados que só pessoas apontaram, os maiores primeiro, até 10. Ficam de fora o tema `outro` e os arquivos na raiz do repositório.
+- **O corte:** pelo menos 3 achados que só pessoas apontaram, os maiores primeiro, até 10. Ficam de fora o tema `other` e os arquivos na raiz do repositório.
 - **Só colegas, nunca por nome.** O autor do PR comentando o próprio PR não conta. Sem o classificador, a seção diz que precisa dos temas. Sem colegas, ela não aparece.
 
-No `--json`, `peopleOnly` traz `entries` (`prefix`, `peerChangedCode`, `peopleOnly`, `peopleOnlyGrave`, `repeatedBot` e `percent`, a fatia de `peopleOnly` em `peerChangedCode`) e `omitted`.
+No `--json`, `peopleOnly` traz `entries` (`prefix`, `peerChangedCode`, `peopleOnly`, `peopleOnlySevere`, `repeatedBot` e `percent`, a fatia de `peopleOnly` em `peerChangedCode`) e `omitted`.
 
 ### Temas
 
@@ -343,12 +343,12 @@ Regras adicionadas ao CLAUDE.md, ao AGENTS.md, às skills e a `.claude/rules/`, 
 
 - AGENTS.md removido em 30/09/2026: 5 regras
 
-- A regra "Comentário não afirma fato de outro arquivo sem spec." entrou em 21/08/2026 (CLAUDE.md, 3f2a9c1); o tema comentario-afirma-sem-trava passou de 1% (3 de 290 threads) para 3,4% (10 de 294), em 60 dias antes e depois.
-- A regra "Agrupe as cargas nos resolvers." entrou em 02/09/2026 (.claude/rules/graphql.md, 8d1e0b4); contando só as threads em `app/graphql/**`, o tema n-mais-1 passou de 12% (5 de 41 threads) para 4,5% (2 de 44), em 60 dias antes e depois.
+- A regra "Comentário não afirma fato de outro arquivo sem spec." entrou em 21/08/2026 (CLAUDE.md, 3f2a9c1); o tema unverified-comment-claim passou de 1% (3 de 290 threads) para 3,4% (10 de 294), em 60 dias antes e depois.
+- A regra "Agrupe as cargas nos resolvers." entrou em 02/09/2026 (.claude/rules/graphql.md, 8d1e0b4); contando só as threads em `app/graphql/**`, o tema n-plus-1 passou de 12% (5 de 41 threads) para 4,5% (2 de 44), em 60 dias antes e depois.
 ```
 
 - **De onde vêm as regras.** Do histórico git do `CLAUDE.md`, do `AGENTS.md` (na raiz ou em subpastas), das skills em `.claude/skills/**/SKILL.md` e das regras por área em `.claude/rules/**/*.md`. O front matter de um arquivo (o bloco que abre com `---` na primeira linha e fecha no `---` seguinte, onde o `.claude/rules/` guarda o `paths`) não é lido como regra. O Claude Code usa o `paths` para decidir quando carregar o arquivo, e o Apontiq também o lê, como ele estava no commit que adicionou cada regra, para medir o efeito (veja **Efeito**). O [`preflight`](/pt-BR/comandos/preflight) continua casando a regra com o diff pelos caminhos citados no texto. Cada bullet, item numerado ou parágrafo que um commit adiciona ou edita vira uma regra, com a data e o SHA curto do commit. Títulos, blocos de código, tabelas, links soltos, chaves de front matter e linhas curtas ficam de fora, assim como o que não é regra: uma introdução que termina em dois-pontos ("Na pasta do serviço de cobrança:"), um caminho sozinho (`src/billing/invoice.ts`) e um comando sozinho (`npm test`, ou uma linha que começa com `npm`, `npx`, `pnpm`, `yarn`, `just`, `make`, `cargo`, `go`, `bundle`, `rails`, `python`, `pip`, `uv` ou `git`). "Rode `npm test` antes de abrir PR" continua sendo uma regra. Uma regra editada conta como regra nova na data da edição, e a versão anterior fica marcada como removida.
-- **Tema da regra.** Uma chamada estruturada ao mesmo classificador do scan (`claude -p` ou `codex exec`, com o mesmo modelo), separada da classificação das threads e em lotes de 40 regras (com uma linha de progresso por lote, como nas threads), liga cada regra a um tema da taxonomia, a um rótulo novo (`outro`) ou a nenhum (`nenhum`, para descrições de comando e contexto). O resultado fica no cache, pelo hash do texto da regra e pela versão da taxonomia: a segunda execução não reclassifica regras iguais. Só vão ao classificador as regras que estiveram em vigor em algum momento da janela do scan (adicionadas antes do fim dela e não removidas antes do começo): num histórico longo, as removidas há meses não custam chamada nem entram no cálculo de efeito. Com `--no-classify`, só aparece o que já estava no cache.
+- **Tema da regra.** Uma chamada estruturada ao mesmo classificador do scan (`claude -p` ou `codex exec`, com o mesmo modelo), separada da classificação das threads e em lotes de 40 regras (com uma linha de progresso por lote, como nas threads), liga cada regra a um tema da taxonomia, a um rótulo novo (`other`) ou a nenhum (`nenhum`, para descrições de comando e contexto). O resultado fica no cache, pelo hash do texto da regra e pela versão da taxonomia: a segunda execução não reclassifica regras iguais. Só vão ao classificador as regras que estiveram em vigor em algum momento da janela do scan (adicionadas antes do fim dela e não removidas antes do começo): num histórico longo, as removidas há meses não custam chamada nem entram no cálculo de efeito. Com `--no-classify`, só aparece o que já estava no cache.
 - **Efeito.** Para cada regra com tema, compara a fatia do tema entre as threads classificadas nos 60 dias antes e nos 60 dias depois da data da regra. As duas janelas encolhem juntas para caber no período do scan, então têm sempre o mesmo tamanho. Só entram no markdown as regras com **pelo menos 20 threads classificadas em cada janela**; as outras ficam no `--json`. A diferença não prova que a regra causou a mudança.
 - **Regras com `paths`.** Uma regra de um arquivo de `.claude/rules/` com `paths` só é carregada para os arquivos que casam com ele. Por isso, o efeito dela conta só as threads classificadas cujo arquivo casa com algum dos globs, nas duas janelas. Os globs seguem a sintaxe do Claude Code: `**` atravessa pastas, `*` e `?` ficam dentro de uma, e `{a,b}` escolhe uma das opções. Assim, uma regra de uma pasta é medida naquela pasta, sem se diluir no repositório inteiro. O markdown mostra os globs ao lado da regra. Numa pasta com pouco review, a regra pode não chegar às 20 threads por janela e fica só no `--json`.
 
@@ -391,8 +391,8 @@ A última seção mede o `apontiq preflight`: os temas previstos ainda caem no r
 
 | Tema | Caminhos | Com preflight | Sem preflight (linha de base) | |
 |---|---|---|---|---|
-| migration-schema | `db/migrate` | 1 de 5 PRs (20%) | 14 de 22 PRs (64%) | |
-| autorizacao-tenant | `app/graphql/mutations` | 2 de 4 PRs (50%) | 9 de 17 PRs (53%) | poucos dados |
+| schema-migration | `db/migrate` | 1 de 5 PRs (20%) | 14 de 22 PRs (64%) | |
+| tenant-authorization | `app/graphql/mutations` | 2 de 4 PRs (50%) | 9 de 17 PRs (53%) | poucos dados |
 ```
 
 O scan lê as execuções registradas em `preflight-runs.json` no cache e liga cada PR mergeado da janela à execução mais recente antes do merge, pela branch de origem do PR ou por um head SHA que seja um dos commits do PR (o nome da branch sobrevive a um rebase; o SHA, a uma branch renomeada). Para esses PRs, compara os temas previstos com os temas das threads classificadas que o PR recebeu.

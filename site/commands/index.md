@@ -7,7 +7,7 @@ apontiq --version
 ```
 
 ::: info
-The CLI speaks English, or Brazilian Portuguese with a `pt*` locale (see [Language](#language)). The output samples in these docs are in English, except the ones that set the language to pt-BR. Identifiers, such as the states and theme slugs in `--json`, stay in Portuguese in both languages: the [glossary below](#output-glossary) translates them.
+The CLI speaks English, or Brazilian Portuguese with a `pt*` locale (see [Language](#language)). The output samples in these docs are in English, except the ones that set the language to pt-BR. Identifiers, such as the states and theme slugs in `--json`, are in English in both languages.
 :::
 
 | Command | When to use | What it does | Talks to |
@@ -16,7 +16,7 @@ The CLI speaks English, or Brazilian Portuguese with a `pt*` locale (see [Langua
 | [`init`](/commands/init) | Once per repository | Creates `.apontiq.json`, the Claude Code skill and a block in AGENTS.md | Local files only |
 | [`preflight`](/commands/preflight) | Before you open the PR | Predicted review for the local diff, with the historical probability and examples | Local git and the cache only |
 | [`rules`](/commands/rules) | After a scan, from time to time | Path rules for Claude Code in `.claude/rules/apontiq/`, from the predicted review by path | The cache only; writes in the clone with `--write` |
-| [`status`](/commands/status) | While the PR is open | The PR's findings and closure; `--post` publishes the `apontiq/fechamento` (closure) commit status | GitHub and the classifier |
+| [`status`](/commands/status) | While the PR is open | The PR's findings and closure; `--post` publishes the `apontiq/closure` commit status | GitHub and the classifier |
 | [`resolve`](/commands/resolve) | After the review | A brief with every pending finding, for your agent | GitHub and the classifier |
 | [`reply`](/commands/reply) | After each fix or refusal | Records the decision (`--sha` or `--refuse`) in the finding's thread | GitHub (write) |
 
@@ -68,20 +68,4 @@ These follow the language:
 - [`status`](/commands/status#language): the report, the progress lines it shares with `resolve`, the errors and the `--post` commit status description;
 - the [GitHub Action](/github-action#language) log and status description, in the language of its `language` input, English by default.
 
-Identifiers stay the same in both languages: the states and theme slugs in `--json`, the `apontiq/fechamento` commit status and the keys and values of `.apontiq.json`.
-
-## Output glossary {#output-glossary}
-
-These values are identifiers, so they stay in Portuguese in both languages: a script that reads `--json`, a branch rule that requires the commit status and a shared `.apontiq.json` keep working whatever the language of whoever runs the CLI. Only the text around them follows the language.
-
-| Value | In English | Where |
-|---|---|---|
-| `pendente`, `corrigido`, `recusado`, `resolvido_sem_registro`, `alterado_sem_registro`, `ignorado` | pending, fixed, refused, resolved without a record, changed without a record, ignored: the [states of a finding](/guide/how-it-works#finding-and-closure) | the `--json` of `status` (`state`, `groupState`, `byState`) and of `scan` (the counts per state) |
-| `autorizacao-tenant`, `n-mais-1`, `migration-schema`… | the theme slugs of the [taxonomy](/guide/how-it-works#themes-and-severe-findings), such as tenant authorization and N+1 | every report, the `--json` and `graveThemes` in `.apontiq.json` |
-| `outro` | other: a finding or rule outside the taxonomy, with a suggested new label: `newLabel` in each `status` finding and each `scan` team rule, and `newLabels` (`label`, `threads`) for the `scan` threads | the `--json` of `scan` and `status` |
-| `grave` | severe, in keys such as `grave`, `gravePending` and `graveIgnored` | the `--json`, and `graveThemes` in `.apontiq.json` |
-| `aceite`, `recusa`, `ambigua`, `sem_resposta` | accepted, refused, ambiguous, no reply: the classifier's verdict on the replies | `verdict` in the `status` `--json` |
-| `maxima`, `alta`, `media`, `baixa`, and the `label` (`máxima (P0)`) | highest, high, medium, low: the severity a bot wrote | `severity` in the `--json` of `status` and `resolve` |
-| `description` of a prediction | the theme's description in the taxonomy | the `preflight` `--json` |
-| `apontiq/fechamento` | closure: the commit status context | `status --post`, GitHub Action |
-| `aviso`, `bloqueio` | warning, blocking: the values of `check.mode` | `.apontiq.json` |
+Identifiers stay the same in both languages: the states and theme slugs in `--json`, the `apontiq/closure` commit status and the keys and values of `.apontiq.json`. A script that reads `--json`, a branch rule that requires the commit status and a shared `.apontiq.json` keep working whatever the language of whoever runs the CLI. Up to 0.6, these values were in Portuguese: see [Upgrading from 0.6](/guide/configuration#from-0-6).

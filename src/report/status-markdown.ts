@@ -35,10 +35,10 @@ function theme(finding: StatusFinding, t: Text): string {
 function summaryLine(report: StatusReport, t: Text): string {
   const { summary } = report;
   const parts: string[] = [];
-  const pendingState = report.pullRequest.state === "MERGED" ? "ignorado" : "pendente";
+  const pendingState = report.pullRequest.state === "MERGED" ? "ignored" : "pending";
   if (summary.pending > 0) {
-    const graves = summary.gravePending > 0 ? ` (${t.graves(summary.gravePending)})` : "";
-    parts.push(`${t.stateCount(summary.pending, pendingState)}${graves}`);
+    const severe = summary.severePending > 0 ? ` (${t.severeCount(summary.severePending)})` : "";
+    parts.push(`${t.stateCount(summary.pending, pendingState)}${severe}`);
   }
   if (summary.decided > 0) {
     const breakdown = FINDING_STATES.filter((state) => !needsDecision(state) && summary.byState[state] > 0)
@@ -65,11 +65,11 @@ function duplicateLines(group: readonly StatusFinding[], t: Text): string[] {
 }
 
 /** Group line: the group's state up front; the leader's own state, when it differs, sits before its link as on a member line. */
-function groupHead(group: readonly StatusFinding[], showGrave: boolean, t: Text): string[] {
+function groupHead(group: readonly StatusFinding[], showSevere: boolean, t: Text): string[] {
   const leader = group[0]!;
   const state = leader.groupState;
   return [
-    ...(showGrave && group.some((finding) => finding.grave) ? [t.grave] : []),
+    ...(showSevere && group.some((finding) => finding.severe) ? [t.severe] : []),
     ...(needsDecision(state) ? [] : [t.state[state]]),
     theme(leader, t),
     ...severityOf(group, t),

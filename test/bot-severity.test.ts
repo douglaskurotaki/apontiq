@@ -12,23 +12,23 @@ const RABBIT_OLD_MINOR = "_⚠️ Potential issue_ | _🟡 Minor_\n\n**Typo.**";
 
 describe("botSeverity", () => {
   it("reads the Codex badges P0 to P3", () => {
-    assert.deepEqual(botSeverity(CODEX_P0), { level: "maxima", label: "máxima (P0)" });
-    assert.deepEqual(botSeverity(CODEX_P2), { level: "media", label: "média (P2)" });
-    assert.equal(botSeverity(CODEX_P2.replace(/P2/g, "P1"))?.level, "alta");
-    assert.equal(botSeverity(CODEX_P2.replace(/P2/g, "P3"))?.level, "baixa");
+    assert.deepEqual(botSeverity(CODEX_P0), { level: "highest", label: "highest (P0)" });
+    assert.deepEqual(botSeverity(CODEX_P2), { level: "medium", label: "medium (P2)" });
+    assert.equal(botSeverity(CODEX_P2.replace(/P2/g, "P1"))?.level, "high");
+    assert.equal(botSeverity(CODEX_P2.replace(/P2/g, "P3"))?.level, "low");
   });
 
   it("reads the CodeRabbit bold line with a picture icon", () => {
-    assert.deepEqual(botSeverity(RABBIT_CRITICAL), { level: "maxima", label: "máxima (Critical)" });
-    assert.deepEqual(botSeverity(RABBIT_MAJOR), { level: "alta", label: "alta (Major)" });
-    assert.equal(botSeverity(RABBIT_MAJOR.replace("Major", "Minor"))?.level, "media");
-    assert.equal(botSeverity(RABBIT_MAJOR.replace("Major", "Trivial"))?.level, "baixa");
+    assert.deepEqual(botSeverity(RABBIT_CRITICAL), { level: "highest", label: "highest (Critical)" });
+    assert.deepEqual(botSeverity(RABBIT_MAJOR), { level: "high", label: "high (Major)" });
+    assert.equal(botSeverity(RABBIT_MAJOR.replace("Major", "Minor"))?.level, "medium");
+    assert.equal(botSeverity(RABBIT_MAJOR.replace("Major", "Trivial"))?.level, "low");
   });
 
   it("reads the older CodeRabbit italic line", () => {
-    assert.deepEqual(botSeverity(RABBIT_OLD), { level: "maxima", label: "máxima (Critical)" });
-    assert.deepEqual(botSeverity(RABBIT_OLD_MINOR), { level: "media", label: "média (Minor)" });
-    assert.equal(botSeverity("_⚠️ Potential issue_ | _🟠 Major_\n\nx")?.level, "alta");
+    assert.deepEqual(botSeverity(RABBIT_OLD), { level: "highest", label: "highest (Critical)" });
+    assert.deepEqual(botSeverity(RABBIT_OLD_MINOR), { level: "medium", label: "medium (Minor)" });
+    assert.equal(botSeverity("_⚠️ Potential issue_ | _🟠 Major_\n\nx")?.level, "high");
   });
 
   it("gives back what the bot wrote, apart from the pt-BR level of the label", () => {
@@ -56,7 +56,7 @@ describe("openingSeverity", () => {
   it("trusts a bot's opening comment only", () => {
     const bot = comment("coderabbitai", RABBIT_CRITICAL, { authorIsBot: true });
     const human = comment("bruno", RABBIT_CRITICAL);
-    assert.equal(openingSeverity(bot, "ana")?.level, "maxima");
+    assert.equal(openingSeverity(bot, "ana")?.level, "highest");
     assert.equal(openingSeverity(human, "ana"), null);
   });
 });
@@ -64,7 +64,7 @@ describe("openingSeverity", () => {
 describe("highestSeverity", () => {
   it("takes the most severe, or null", () => {
     const [p0, p2] = [botSeverity(CODEX_P0), botSeverity(CODEX_P2)];
-    assert.equal(highestSeverity([p2, null, p0])?.level, "maxima");
+    assert.equal(highestSeverity([p2, null, p0])?.level, "highest");
     assert.equal(highestSeverity([null]), null);
   });
 });

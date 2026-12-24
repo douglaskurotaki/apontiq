@@ -86,7 +86,7 @@ describe("scan PR cache", () => {
       "  6 PRs lidos (mais antigo: 2026-11-10)",
     ]);
     assert.equal(report!.pullRequests, 5);
-    assert.deepEqual((report as unknown as { closurePercentages: Record<string, number | null> }).closurePercentages.ignorado, null);
+    assert.deepEqual((report as unknown as { closurePercentages: Record<string, number | null> }).closurePercentages.ignored, null);
   });
 
   it("stops on a rate limit with the reset time, keeping the pages read in the cache", async () => {

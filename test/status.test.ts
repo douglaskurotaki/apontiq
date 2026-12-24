@@ -63,15 +63,15 @@ function fakeGraphQL(node: PullRequestNode): GraphQL {
 }
 
 const THEMES: Record<string, Classification> = {
-  T_FIXED: { theme: "n-mais-1", newLabel: null, verdict: "aceite" },
-  T_STYLE: { theme: "nomeacao-estilo", newLabel: null, verdict: "sem_resposta" },
-  T_TENANT: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
-  T_TENANT_DUP: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
-  T_TENANT_OLD: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
-  T_LIMIT: { theme: "sem-teto", newLabel: null, verdict: "sem_resposta" },
-  T_RESOLVED: { theme: "log-metrica", newLabel: null, verdict: "sem_resposta" },
-  T_BOT_FIXED: { theme: "logica-incorreta", newLabel: null, verdict: "aceite" },
-  T_BOT_DUP: { theme: "logica-incorreta", newLabel: null, verdict: "sem_resposta" },
+  T_FIXED: { theme: "n-plus-1", newLabel: null, verdict: "accepted" },
+  T_STYLE: { theme: "naming-style", newLabel: null, verdict: "no_reply" },
+  T_TENANT: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
+  T_TENANT_DUP: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
+  T_TENANT_OLD: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
+  T_LIMIT: { theme: "missing-limit", newLabel: null, verdict: "no_reply" },
+  T_RESOLVED: { theme: "logging-metrics", newLabel: null, verdict: "no_reply" },
+  T_BOT_FIXED: { theme: "incorrect-logic", newLabel: null, verdict: "accepted" },
+  T_BOT_DUP: { theme: "incorrect-logic", newLabel: null, verdict: "no_reply" },
 };
 
 function fakeClassifier(calls: string[][]): Classifier {
@@ -93,10 +93,10 @@ async function withCacheDir(fn: (dir: string) => Promise<void>): Promise<void> {
   }
 }
 
-const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 2, graveThemes: ["sem-teto"], language: "pt-BR" as const };
+const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 2, severeThemes: ["missing-limit"], language: "pt-BR" as const };
 
 describe("runStatus", () => {
-  it("lists every finding with state, theme, grave flag and duplicates, pending graves first", async () => {
+  it("lists every finding with state, theme, severe flag and duplicates, pending severe findings first", async () => {
     await withCacheDir(async (dir) => {
       const calls: string[][] = [];
       const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(openPr()), classifier: fakeClassifier(calls), cache: createCache(dir), log: () => {} });
@@ -109,10 +109,10 @@ describe("runStatus", () => {
         threads: 7,
         findings: 5,
         classified: 7,
-        byState: { pendente: 3, ignorado: 0, corrigido: 1, recusado: 0, resolvido_sem_registro: 1, alterado_sem_registro: 0 },
+        byState: { pending: 3, ignored: 0, fixed: 1, refused: 0, resolved_without_record: 1, changed_without_record: 0 },
         pending: 3,
         decided: 2,
-        gravePending: 2,
+        severePending: 2,
         duplicateGroups: 1,
       });
 
@@ -124,7 +124,7 @@ describe("runStatus", () => {
       assert.equal(leader!.duplicateOf, null, "the oldest thread leads the group");
       assert.equal(duplicate!.duplicateOf, leader!.id);
       assert.equal(duplicate!.id, findingShortId("T_TENANT"));
-      assert.equal(duplicate!.grave, true);
+      assert.equal(duplicate!.severe, true);
       assert.equal(duplicate!.summary, "Vaza dado de outro tenant");
       assert.equal(duplicate!.reviewer, "coderabbitai");
       assert.equal(duplicate!.reviewerKind, "bot");
@@ -136,8 +136,8 @@ describe("runStatus", () => {
       assert.equal(resolved.originalLine, 2);
 
       const style = report.findings.find((finding) => finding.threadId === "T_STYLE")!;
-      assert.equal(style.grave, false);
-      assert.equal(style.state, "pendente");
+      assert.equal(style.severe, false);
+      assert.equal(style.state, "pending");
     });
   });
 
@@ -160,29 +160,29 @@ describe("runStatus", () => {
     await withCacheDir(async (dir) => {
       const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(openPr()), classifier: null, cache: createCache(dir), log: () => {} });
       assert.equal(report.summary.classified, 0);
-      assert.equal(report.summary.gravePending, 0);
+      assert.equal(report.summary.severePending, 0);
       assert.equal(report.summary.duplicateGroups, 0, "no theme, no duplicate");
-      assert.equal(report.summary.byState.corrigido, 1, "a cited SHA needs no classifier");
+      assert.equal(report.summary.byState.fixed, 1, "a cited SHA needs no classifier");
       assert.ok(report.findings.every((finding) => finding.theme === null));
     });
   });
 
-  it("says ignorado, not pendente, once the PR is merged", async () => {
+  it("says ignored, not pending, once the PR is merged", async () => {
     await withCacheDir(async (dir) => {
       const merged = { ...openPr(), state: "MERGED" as const, mergedAt: "2026-12-02T00:00:00Z" };
       const logs: string[] = [];
       const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(merged), classifier: fakeClassifier([]), cache: createCache(dir), log: (line) => logs.push(line) });
-      assert.equal(report.summary.byState.pendente, 0);
-      assert.equal(report.summary.byState.ignorado, 3);
+      assert.equal(report.summary.byState.pending, 0);
+      assert.equal(report.summary.byState.ignored, 3);
       assert.equal(report.summary.pending, 3);
-      assert.equal(report.summary.gravePending, 2);
+      assert.equal(report.summary.severePending, 2);
       assert.match(logs.join("\n"), /PR #7 está mergeado/);
     });
   });
 });
 
 describe("renderStatusMarkdown", () => {
-  it("opens with the counts, then pending graves with links, duplicates nested, decided ones compact", async () => {
+  it("opens with the counts, then pending severe findings with links, duplicates nested, decided ones compact", async () => {
     await withCacheDir(async (dir) => {
       const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(openPr()), classifier: fakeClassifier([]), cache: createCache(dir), log: () => {} });
       const markdown = renderStatusMarkdown(report, "pt-BR");
@@ -197,16 +197,16 @@ describe("renderStatusMarkdown", () => {
 
       const tenant = `[${findingShortId("T_TENANT_DUP")}](https://github.com/acme/api/pull/1#T_TENANT_DUP)`;
       const tenantLine = lines.findIndex((line) => line.includes(tenant));
-      assert.match(lines[tenantLine]!, /^- \*\*GRAVE\*\* · `autorizacao-tenant` · `app\/c\.rb:46` · bruno \(colega\) · /);
+      assert.match(lines[tenantLine]!, /^- \*\*GRAVE\*\* · `tenant-authorization` · `app\/c\.rb:46` · bruno \(colega\) · /);
       assert.equal(lines[tenantLine + 1], "  esse escopo deixa ver conta alheia");
       assert.match(lines[tenantLine + 2]!, /^  - duplicata: `app\/c\.rb:40` · coderabbitai \(bot\) · pendente · \[/);
       assert.match(lines[tenantLine + 3]!, /^  - duplicata: `app\/c\.rb:44` \(desatualizada\) · bruno \(colega\) · alterado sem registro · \[/);
 
-      const styleLine = lines.findIndex((line) => line.includes("`nomeacao-estilo`"));
-      const limitLine = lines.findIndex((line) => line.includes("`sem-teto`"));
-      assert.ok(tenantLine < limitLine && limitLine < styleLine, "graves on top of the pending list");
+      const styleLine = lines.findIndex((line) => line.includes("`naming-style`"));
+      const limitLine = lines.findIndex((line) => line.includes("`missing-limit`"));
+      assert.ok(tenantLine < limitLine && limitLine < styleLine, "severe findings on top of the pending list");
 
-      assert.match(markdown.slice(decided), /\n- corrigido · `n-mais-1` · `app\/a\.rb:5` · coderabbitai \(bot\) · \[/);
+      assert.match(markdown.slice(decided), /\n- corrigido · `n-plus-1` · `app\/a\.rb:5` · coderabbitai \(bot\) · \[/);
     });
   });
 
@@ -225,7 +225,7 @@ describe("renderStatusMarkdown", () => {
 
       const head = lines.findIndex((line) => line.includes(`[${findingShortId("T_BOT_FIXED")}]`));
       assert.ok(head > lines.indexOf("## Pendentes (1)"), "a group with a pending member is pending");
-      assert.match(lines[head]!, /^- `logica-incorreta` · severidade alta \(Major\) · `app\/graphql\/mutations\/export_invoices\.rb:12` · coderabbitai \(bot\) · corrigido · \[/);
+      assert.match(lines[head]!, /^- `incorrect-logic` · severidade alta \(Major\) · `app\/graphql\/mutations\/export_invoices\.rb:12` · coderabbitai \(bot\) · corrigido · \[/);
       assert.equal(lines[head + 1], "  The invoice export never reaches GraphQL clients.");
       assert.match(lines[head + 2]!, /^  - duplicata: `app\/graphql\/mutations\/export_invoices\.rb:14` · bruno \(colega\) · pendente · \[/);
       assert.ok(!lines[head]!.startsWith("- corrigido"), "the leader's own state does not label the group");
@@ -245,19 +245,19 @@ describe("renderStatusMarkdown", () => {
       const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(node), classifier: fakeClassifier([]), cache: createCache(dir), log: () => {} });
       const leader = report.findings.find((finding) => finding.id === findingShortId("T_BOT_FIXED"))!;
       const duplicate = report.findings.find((finding) => finding.id === findingShortId("T_BOT_DUP"))!;
-      assert.equal(leader.state, "corrigido");
-      assert.equal(leader.groupState, "pendente", "one undecided member keeps the group pending");
-      assert.equal(duplicate.groupState, "pendente");
+      assert.equal(leader.state, "fixed");
+      assert.equal(leader.groupState, "pending", "one undecided member keeps the group pending");
+      assert.equal(duplicate.groupState, "pending");
       for (const finding of report.findings.filter((f) => f.duplicateOf === null && f.id !== leader.id)) {
         assert.equal(finding.groupState, finding.state, "a finding on its own is its own group");
       }
-      assert.equal(JSON.parse(JSON.stringify(report)).schemaVersion, 2);
+      assert.equal(JSON.parse(JSON.stringify(report)).schemaVersion, 3);
     });
   });
 
   it("says so when the PR has no findings", () => {
     const empty = renderStatusMarkdown({
-      schemaVersion: 2,
+      schemaVersion: 3,
       repo: "acme/api",
       pullRequest: { number: 3, title: "t", url: "u", state: "OPEN", author: "ana", headSha: SHA, sameHeadPullRequests: [] },
       classifiers: [],
@@ -265,10 +265,10 @@ describe("renderStatusMarkdown", () => {
         threads: 0,
         findings: 0,
         classified: 0,
-        byState: { pendente: 0, ignorado: 0, corrigido: 0, recusado: 0, resolvido_sem_registro: 0, alterado_sem_registro: 0 },
+        byState: { pending: 0, ignored: 0, fixed: 0, refused: 0, resolved_without_record: 0, changed_without_record: 0 },
         pending: 0,
         decided: 0,
-        gravePending: 0,
+        severePending: 0,
         duplicateGroups: 0,
       },
       findings: [],
@@ -294,7 +294,7 @@ describe("apontiq status (CLI)", () => {
       const ctx = context(dir, fakeGraphQL(openPr()));
       assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--json"], ctx), 0, ctx.logs.join("\n"));
       const report = JSON.parse(ctx.out.join(""));
-      assert.equal(report.schemaVersion, 2);
+      assert.equal(report.schemaVersion, 3);
       assert.equal(report.pullRequest.number, 7);
       assert.match(report.findings[0].id, /^a-[0-9a-f]{7}$/);
       assert.equal(report.findings.length, 7);
@@ -320,10 +320,10 @@ describe("apontiq status (CLI)", () => {
   it("reads the config from --config-file (the Action's base-branch config) instead of the repository", async () => {
     await withCacheDir(async (dir) => {
       const file = join(dir, "config.json");
-      await writeFile(file, JSON.stringify({ check: { mode: "talvez" } }));
+      await writeFile(file, JSON.stringify({ check: { silentSevereResolve: "talvez" } }));
       const ctx = context(dir, fakeGraphQL(openPr()));
       assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--config-file", file], ctx), 1);
-      assert.match(ctx.logs.join("\n"), /"check.mode" precisa ser/);
+      assert.match(ctx.logs.join("\n"), /"check.silentSevereResolve" precisa ser/);
       await writeFile(file, "{}");
       const ok = context(dir, fakeGraphQL(openPr()));
       assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--config-file", file], ok), 0, ok.logs.join("\n"));
@@ -341,30 +341,30 @@ describe("apontiq status (CLI)", () => {
 });
 
 describe("commitStatusPayload", () => {
-  it("fails with a pending grave and counts it in the pt-BR description", () => {
-    assert.deepEqual(commitStatusPayload({ gravePending: 2, pending: 5, decided: 8 }, "pt-BR"), {
+  it("fails with a pending severe and counts it in the pt-BR description", () => {
+    assert.deepEqual(commitStatusPayload({ severePending: 2, pending: 5, decided: 8 }, "pt-BR"), {
       state: "failure",
       description: "2 graves pendentes · 5 pendentes · 8 decididos",
     });
-    assert.equal(commitStatusPayload({ gravePending: 1, pending: 1, decided: 1 }, "pt-BR").description, "1 grave pendente · 1 pendente · 1 decidido");
+    assert.equal(commitStatusPayload({ severePending: 1, pending: 1, decided: 1 }, "pt-BR").description, "1 grave pendente · 1 pendente · 1 decidido");
   });
 
-  it("succeeds without pending graves, even with other findings pending", () => {
-    assert.deepEqual(commitStatusPayload({ gravePending: 0, pending: 3, decided: 0 }, "pt-BR"), { state: "success", description: "3 pendentes · 0 decididos" });
+  it("succeeds without pending severe findings, even with other findings pending", () => {
+    assert.deepEqual(commitStatusPayload({ severePending: 0, pending: 3, decided: 0 }, "pt-BR"), { state: "success", description: "3 pendentes · 0 decididos" });
   });
 
   it("never exceeds the 140 characters the API accepts", () => {
-    const big = commitStatusPayload({ gravePending: 10 ** 150, pending: 1, decided: 1 }, "pt-BR");
+    const big = commitStatusPayload({ severePending: 10 ** 150, pending: 1, decided: 1 }, "pt-BR");
     assert.ok(big.description.length <= 140);
   });
 
   it("fails closed with threads left without a theme, saying how many first", () => {
-    assert.deepEqual(commitStatusPayload({ gravePending: 0, pending: 3, decided: 2 }, "pt-BR", { unthemed: 2 }), {
+    assert.deepEqual(commitStatusPayload({ severePending: 0, pending: 3, decided: 2 }, "pt-BR", { unthemed: 2 }), {
       state: "failure",
       description: "2 threads sem tema · 3 pendentes · 2 decididos",
     });
-    assert.equal(commitStatusPayload({ gravePending: 1, pending: 1, decided: 0 }, "pt-BR", { unthemed: 1 }).description, "1 thread sem tema · 1 grave pendente · 1 pendente · 0 decididos");
-    assert.deepEqual(commitStatusPayload({ gravePending: 0, pending: 1, decided: 0 }, "pt-BR", { unthemed: 0 }).state, "success");
+    assert.equal(commitStatusPayload({ severePending: 1, pending: 1, decided: 0 }, "pt-BR", { unthemed: 1 }).description, "1 thread sem tema · 1 grave pendente · 1 pendente · 0 decididos");
+    assert.deepEqual(commitStatusPayload({ severePending: 0, pending: 1, decided: 0 }, "pt-BR", { unthemed: 0 }).state, "success");
   });
 });
 
@@ -446,13 +446,13 @@ describe("apontiq status --post", () => {
           path: `/repos/acme/api/statuses/${SHA}`,
           body: {
             state: "failure",
-            context: "apontiq/fechamento",
+            context: "apontiq/closure",
             description: "1 grave pendente · 3 pendentes · 2 decididos",
             target_url: "https://github.com/acme/api/pull/7",
           },
         },
       ]);
-      assert.match(ctx.out.join(""), /Status publicado em a1b2c3d: apontiq\/fechamento · failure · 1 grave pendente · 3 pendentes · 2 decididos/);
+      assert.match(ctx.out.join(""), /Status publicado em a1b2c3d: apontiq\/closure · failure · 1 grave pendente · 3 pendentes · 2 decididos/);
     });
   });
 
@@ -467,12 +467,12 @@ describe("apontiq status --post", () => {
       assert.match(out, /\n5 achados em 7 threads: 3 pendentes \(1 grave\) · 2 decididos \(1 corrigido, 1 resolvido sem registro\) · 1 grupo de duplicatas\n/);
       assert.match(out, /\n## Pendentes \(3\)\n/);
       assert.match(out, /\n## Decididos \(2\)\n/);
-      assert.match(out, /apontiq\/fechamento · failure · 1 grave pendente · 3 pendentes · 2 decididos/);
+      assert.match(out, /apontiq\/closure · failure · 1 grave pendente · 3 pendentes · 2 decididos/);
 
       const json = postContext(dir, openPr(), []);
       assert.equal(await main([...ARGS, "--dry-run", "--json"], json), 0, json.logs.join("\n"));
       const { summary } = JSON.parse(json.out.join(""));
-      assert.deepEqual([summary.findings, summary.pending, summary.decided, summary.gravePending], [5, 3, 2, 1]);
+      assert.deepEqual([summary.findings, summary.pending, summary.decided, summary.severePending], [5, 3, 2, 1]);
     });
   });
 
@@ -482,7 +482,7 @@ describe("apontiq status --post", () => {
       const ctx = postContext(dir, openPr(), calls);
       assert.equal(await main([...ARGS, "--dry-run"], ctx), 0, ctx.logs.join("\n"));
       assert.deepEqual(calls, []);
-      assert.match(ctx.out.join(""), /Status que seria publicado \(--dry-run\) em a1b2c3d: apontiq\/fechamento · success/);
+      assert.match(ctx.out.join(""), /Status que seria publicado \(--dry-run\) em a1b2c3d: apontiq\/closure · success/);
     });
   });
 
@@ -538,7 +538,7 @@ describe("status with another open PR on the same head commit", () => {
     await withCacheDir(async (dir) => {
       const alone: unknown[] = [];
       assert.equal(await main(POST, sameHeadContext(dir, openPr(), "pt-BR", alone)), 0);
-      assert.deepEqual(alone, [{ state: "success", context: "apontiq/fechamento", description: "4 pendentes · 3 decididos", target_url: "https://github.com/acme/api/pull/7" }]);
+      assert.deepEqual(alone, [{ state: "success", context: "apontiq/closure", description: "4 pendentes · 3 decididos", target_url: "https://github.com/acme/api/pull/7" }]);
 
       const posted: unknown[] = [];
       const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(8)]), "pt-BR", posted);
@@ -546,12 +546,12 @@ describe("status with another open PR on the same head commit", () => {
       assert.deepEqual(posted, [
         {
           state: "failure",
-          context: "apontiq/fechamento",
+          context: "apontiq/closure",
           description: "outro PR aberto tem este mesmo commit · PR #8 · 4 pendentes · 3 decididos",
           target_url: "https://github.com/acme/api/pull/7",
         },
       ]);
-      assert.match(ctx.out.join(""), /Status publicado em a1b2c3d: apontiq\/fechamento · failure · outro PR aberto tem este mesmo commit · PR #8 · /);
+      assert.match(ctx.out.join(""), /Status publicado em a1b2c3d: apontiq\/closure · failure · outro PR aberto tem este mesmo commit · PR #8 · /);
       assert.match(ctx.logs.join("\n"), /^Outro PR aberto, #8, tem este mesmo commit de cabeça\. .*Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo\.$/m);
     });
   });
@@ -560,7 +560,7 @@ describe("status with another open PR on the same head commit", () => {
     await withCacheDir(async (dir) => {
       const ctx = sameHeadContext(dir, sharingHead(openPr(), [openOn(9), openOn(8)]));
       assert.equal(await main([...POST, "--dry-run"], ctx), 1, ctx.logs.join("\n"));
-      assert.match(ctx.out.join(""), /\(--dry-run\) em a1b2c3d: apontiq\/fechamento · failure · 2 outros PRs abertos têm este mesmo commit · PRs #8, #9 · 4 pendentes/);
+      assert.match(ctx.out.join(""), /\(--dry-run\) em a1b2c3d: apontiq\/closure · failure · 2 outros PRs abertos têm este mesmo commit · PRs #8, #9 · 4 pendentes/);
       assert.match(ctx.logs.join("\n"), /^Outros PRs abertos, #8 e #9, têm este mesmo commit de cabeça\. .*Feche os outros PRs ou faça este apontar para um commit de cabeça diferente/m);
     });
   });
@@ -583,13 +583,13 @@ describe("status with another open PR on the same head commit", () => {
       const lines = markdown.out.join("").split("\n");
       assert.equal(
         lines[4],
-        "_Outro PR aberto, #8, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._",
+        "_Outro PR aberto, #8, tem este mesmo commit de cabeça: o `apontiq/closure` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._",
       );
 
       const json = sameHeadContext(dir, node);
       assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--json"], json), 0, json.logs.join("\n"));
       const report = JSON.parse(json.out.join(""));
-      assert.equal(report.schemaVersion, 2);
+      assert.equal(report.schemaVersion, 3);
       assert.deepEqual(report.pullRequest.sameHeadPullRequests, [8]);
 
       const alone = sameHeadContext(dir, openPr());
@@ -620,7 +620,7 @@ describe("status with another open PR on the same head commit", () => {
 
       const closed = await run(sharingHead(openPr(), [openOn(8)]), []);
       assert.equal(closed.code, 0, closed.ctx.logs.join("\n"));
-      assert.deepEqual(closed.posted[0], { state: "success", context: "apontiq/fechamento", description: "4 pendentes · 3 decididos", target_url: "https://github.com/acme/api/pull/7" });
+      assert.deepEqual(closed.posted[0], { state: "success", context: "apontiq/closure", description: "4 pendentes · 3 decididos", target_url: "https://github.com/acme/api/pull/7" });
     });
   });
 
@@ -680,32 +680,32 @@ describe("status with another open PR on the same head commit", () => {
       assert.equal((posted[0] as { description: string }).description, "another open PR has this same commit · PR #8 · 4 pending · 3 decided");
       assert.match(
         ctx.out.join(""),
-        /\n_Another open PR, #8, has this same head commit: `apontiq\/fechamento` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one has a different head commit\._\n/,
+        /\n_Another open PR, #8, has this same head commit: `apontiq\/closure` belongs to the commit, not to the PR, so `--post` publishes failure until the other PR closes or this one has a different head commit\._\n/,
       );
       assert.match(ctx.logs.join("\n"), /^Another open PR, #8, has this same head commit\. .*Close the other PR or make this one point to a different head commit, and run it again\.$/m);
     });
   });
 
   it("builds the description with every cause first, then the other PRs, then the counts, in both languages", () => {
-    assert.deepEqual(commitStatusPayload({ gravePending: 0, pending: 0, decided: 0 }, "pt-BR", { sameHead: [8] }), {
+    assert.deepEqual(commitStatusPayload({ severePending: 0, pending: 0, decided: 0 }, "pt-BR", { sameHead: [8] }), {
       state: "failure",
       description: "outro PR aberto tem este mesmo commit · PR #8 · 0 pendentes · 0 decididos",
     });
     assert.equal(
-      commitStatusPayload({ gravePending: 1, pending: 2, decided: 0 }, "en", { sameHead: [8, 9, 10], unthemed: 1 }).description,
+      commitStatusPayload({ severePending: 1, pending: 2, decided: 0 }, "en", { sameHead: [8, 9, 10], unthemed: 1 }).description,
       "3 other open PRs have this same commit · 1 thread without a theme · PRs #8, #9, #10 · 1 severe pending · 2 pending · 0 decided",
     );
     assert.equal(
-      commitStatusPayload({ gravePending: 0, pending: 1, decided: 0 }, "pt-BR", { sameHead: [8, 9], unthemed: 2 }).description,
+      commitStatusPayload({ severePending: 0, pending: 1, decided: 0 }, "pt-BR", { sameHead: [8, 9], unthemed: 2 }).description,
       "2 outros PRs abertos têm este mesmo commit · 2 threads sem tema · PRs #8, #9 · 1 pendente · 0 decididos",
     );
-    assert.equal(commitStatusPayload({ gravePending: 0, pending: 1, decided: 0 }, "pt-BR", { sameHead: [] }).state, "success");
+    assert.equal(commitStatusPayload({ severePending: 0, pending: 1, decided: 0 }, "pt-BR", { sameHead: [] }).state, "success");
   });
 
   it("keeps the cause first and the description within 140 characters with large numbers", () => {
     const most = Number.MAX_SAFE_INTEGER;
     for (const [language, cause] of [["en", "another open PR has this same commit"], ["pt-BR", "outro PR aberto tem este mesmo commit"]] as const) {
-      const { state, description } = commitStatusPayload({ gravePending: most, pending: most, decided: most }, language, { sameHead: [999999], unthemed: most });
+      const { state, description } = commitStatusPayload({ severePending: most, pending: most, decided: most }, language, { sameHead: [999999], unthemed: most });
       assert.equal(state, "failure");
       assert.ok(description.length <= 140, `${language}: ${description.length} characters`);
       assert.ok(description.startsWith(`${cause} · `), description);
@@ -718,7 +718,7 @@ describe("status with another open PR on the same head commit", () => {
       ["en", "20 other open PRs have this same commit · 1 thread without a theme · PRs #100001, ", " · 1 pending · 0 decided"],
       ["pt-BR", "20 outros PRs abertos têm este mesmo commit · 1 thread sem tema · PRs #100001, ", " · 1 pendente · 0 decididos"],
     ] as const) {
-      const { state, description } = commitStatusPayload({ gravePending: 0, pending: 1, decided: 0 }, language, { sameHead: prs, unthemed: 1 });
+      const { state, description } = commitStatusPayload({ severePending: 0, pending: 1, decided: 0 }, language, { sameHead: prs, unthemed: 1 });
       assert.equal(state, "failure");
       assert.ok(description.length <= 140, `${language}: ${description.length} characters`);
       assert.ok(description.startsWith(causes), description);
@@ -763,10 +763,10 @@ describe("status in English", () => {
       assert.ok(markdown.indexOf("## Pending (3)") > 0 && markdown.indexOf("## Decided (2)") > markdown.indexOf("## Pending (3)"));
 
       const tenantLine = lines.findIndex((line) => line.includes(`[${findingShortId("T_TENANT_DUP")}]`));
-      assert.match(lines[tenantLine]!, /^- \*\*SEVERE\*\* · `autorizacao-tenant` · `app\/c\.rb:46` · bruno \(peer\) · \[/);
+      assert.match(lines[tenantLine]!, /^- \*\*SEVERE\*\* · `tenant-authorization` · `app\/c\.rb:46` · bruno \(peer\) · \[/);
       assert.match(lines[tenantLine + 2]!, /^  - duplicate: `app\/c\.rb:40` · coderabbitai \(bot\) · pending · \[/);
       assert.match(lines[tenantLine + 3]!, /^  - duplicate: `app\/c\.rb:44` \(outdated\) · bruno \(peer\) · changed without a record · \[/);
-      assert.match(markdown, /\n- fixed · `n-mais-1` · `app\/a\.rb:5` · coderabbitai \(bot\) · \[/);
+      assert.match(markdown, /\n- fixed · `n-plus-1` · `app\/a\.rb:5` · coderabbitai \(bot\) · \[/);
       assert.doesNotMatch(markdown, /Achados|pendente|colega|GRAVE|duplicata|desatualizada/);
     });
   });
@@ -797,19 +797,19 @@ describe("status in English", () => {
   });
 
   it("builds the commit status description in English, the failure cause first", () => {
-    assert.deepEqual(commitStatusPayload({ gravePending: 2, pending: 5, decided: 8 }, "en"), { state: "failure", description: "2 severe pending · 5 pending · 8 decided" });
-    assert.deepEqual(commitStatusPayload({ gravePending: 0, pending: 1, decided: 1 }, "en"), { state: "success", description: "1 pending · 1 decided" });
-    assert.deepEqual(commitStatusPayload({ gravePending: 1, pending: 1, decided: 0 }, "en", { unthemed: 1 }), {
+    assert.deepEqual(commitStatusPayload({ severePending: 2, pending: 5, decided: 8 }, "en"), { state: "failure", description: "2 severe pending · 5 pending · 8 decided" });
+    assert.deepEqual(commitStatusPayload({ severePending: 0, pending: 1, decided: 1 }, "en"), { state: "success", description: "1 pending · 1 decided" });
+    assert.deepEqual(commitStatusPayload({ severePending: 1, pending: 1, decided: 0 }, "en", { unthemed: 1 }), {
       state: "failure",
       description: "1 thread without a theme · 1 severe pending · 1 pending · 0 decided",
     });
-    assert.equal(commitStatusPayload({ gravePending: 0, pending: 3, decided: 2 }, "en", { unthemed: 2 }).description, "2 threads without a theme · 3 pending · 2 decided");
+    assert.equal(commitStatusPayload({ severePending: 0, pending: 3, decided: 2 }, "en", { unthemed: 2 }).description, "2 threads without a theme · 3 pending · 2 decided");
   });
 
   it("fits the longest description in 140 characters in both languages, keeping every count and the cause first", () => {
     const most = Number.MAX_SAFE_INTEGER;
     for (const [language, cause] of [["en", "threads without a theme"], ["pt-BR", "threads sem tema"]] as const) {
-      const { state, description } = commitStatusPayload({ gravePending: most, pending: most, decided: most }, language, { unthemed: most });
+      const { state, description } = commitStatusPayload({ severePending: most, pending: most, decided: most }, language, { unthemed: most });
       assert.equal(state, "failure");
       assert.ok(description.length <= 140, `${language}: ${description.length} characters`);
       assert.ok(description.startsWith(`${most} ${cause} · `), description);
@@ -825,13 +825,13 @@ describe("status in English", () => {
       ctx.rest = async () => (async (_method: string, _path: string, body?: unknown) => void calls.push(body)) as Rest;
       assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--post"], ctx), 0, ctx.logs.join("\n"));
       assert.deepEqual(calls, [
-        { state: "failure", context: "apontiq/fechamento", description: "1 severe pending · 3 pending · 2 decided", target_url: "https://github.com/acme/api/pull/7" },
+        { state: "failure", context: "apontiq/closure", description: "1 severe pending · 3 pending · 2 decided", target_url: "https://github.com/acme/api/pull/7" },
       ]);
-      assert.match(ctx.out.join(""), /\nStatus published on a1b2c3d: apontiq\/fechamento · failure · 1 severe pending · 3 pending · 2 decided\n/);
+      assert.match(ctx.out.join(""), /\nStatus published on a1b2c3d: apontiq\/closure · failure · 1 severe pending · 3 pending · 2 decided\n/);
 
       const dryRun = englishContext(dir, openPr());
       assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--post", "--dry-run"], dryRun), 0);
-      assert.match(dryRun.out.join(""), /Status that would be published \(--dry-run\) on a1b2c3d: apontiq\/fechamento · failure · 1 severe pending/);
+      assert.match(dryRun.out.join(""), /Status that would be published \(--dry-run\) on a1b2c3d: apontiq\/closure · failure · 1 severe pending/);
     });
   });
 
@@ -858,7 +858,7 @@ describe("status in English", () => {
       );
       const posted = await postClosureStatus(report, { rest: (async () => ({})) as Rest, graphql: fakeGraphQL(openPr()) }, { dryRun: true, classifierRan: true, language: "en" });
       assert.equal(posted.state, "failure");
-      assert.equal(posted.context, "apontiq/fechamento");
+      assert.equal(posted.context, "apontiq/closure");
       assert.match(posted.description, /^1 thread without a theme · /);
     });
   });
@@ -889,7 +889,7 @@ describe("status in English", () => {
       for (const [state, text] of [["MERGED", "merged"], ["CLOSED", "closed without merge"]] as const) {
         const ctx = englishContext(dir, { ...openPr(), state, mergedAt: state === "MERGED" ? "2026-12-02T00:00:00Z" : null });
         assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--post"], ctx), 1);
-        assert.equal(ctx.logs.at(-1), `apontiq: PR #7 is ${text}: there is nothing to protect, so the apontiq/fechamento status was not published.`);
+        assert.equal(ctx.logs.at(-1), `apontiq: PR #7 is ${text}: there is nothing to protect, so the apontiq/closure status was not published.`);
       }
     });
   });
@@ -906,9 +906,9 @@ describe("status in English", () => {
       const en = runs.get("en")!;
       const ptBR = runs.get("pt-BR")!;
       assert.equal(en.out.join(""), ptBR.out.join(""));
-      assert.equal(JSON.parse(en.out.join("")).schemaVersion, 2);
-      assert.match(en.logs.at(-1)!, /^Status that would be published \(--dry-run\) on a1b2c3d: apontiq\/fechamento · failure · 1 severe pending/);
-      assert.match(ptBR.logs.at(-1)!, /^Status que seria publicado \(--dry-run\) em a1b2c3d: apontiq\/fechamento · failure · 1 grave pendente/);
+      assert.equal(JSON.parse(en.out.join("")).schemaVersion, 3);
+      assert.match(en.logs.at(-1)!, /^Status that would be published \(--dry-run\) on a1b2c3d: apontiq\/closure · failure · 1 severe pending/);
+      assert.match(ptBR.logs.at(-1)!, /^Status que seria publicado \(--dry-run\) em a1b2c3d: apontiq\/closure · failure · 1 grave pendente/);
     });
   });
 

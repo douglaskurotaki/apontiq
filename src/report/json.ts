@@ -5,7 +5,7 @@ import { roundedPercent } from "./percent.ts";
 function closurePercentages(counts: ClosureCounts) {
   return {
     ...Object.fromEntries(CLOSURES.map((closure) => [closure, roundedPercent(counts[closure], counts.total)])),
-    noReply: roundedPercent(counts.ignorado - counts.repliedWithoutVerdict, counts.total),
+    noReply: roundedPercent(counts.ignored - counts.repliedWithoutVerdict, counts.total),
     repliedWithoutVerdict: roundedPercent(counts.repliedWithoutVerdict, counts.total),
   };
 }
@@ -16,7 +16,7 @@ function withPercent(group: AuthorGroupCounts) {
 
 /** Keep exact counts and shares; add the numeric equivalents of Markdown percentages. */
 export function renderScanJson(report: ScanReport): string {
-  const { graveIgnored, preflight, teamRules, botConfig } = report;
+  const { severeIgnored, preflight, teamRules, botConfig } = report;
   return `${JSON.stringify({
     ...report,
     closurePercentages: closurePercentages(report.closure),
@@ -28,17 +28,17 @@ export function renderScanJson(report: ScanReport): string {
     reviewerScorecard: report.reviewerScorecard.map((score) => ({
       ...score,
       percentages: {
-        corrigido: roundedPercent(score.closure.corrigido, score.findings),
-        recusado: roundedPercent(score.closure.recusado, score.findings),
+        fixed: roundedPercent(score.closure.fixed, score.findings),
+        refused: roundedPercent(score.closure.refused, score.findings),
         resolvedChangedLine: roundedPercent(score.resolvedChangedLine, score.findings),
         resolvedUnchanged: roundedPercent(score.resolvedUnchanged, score.findings),
-        alterado_sem_registro: roundedPercent(score.closure.alterado_sem_registro, score.findings),
-        ignorado: roundedPercent(score.closure.ignorado, score.findings),
-        noReply: roundedPercent(score.closure.ignorado - score.closure.repliedWithoutVerdict, score.findings),
+        changed_without_record: roundedPercent(score.closure.changed_without_record, score.findings),
+        ignored: roundedPercent(score.closure.ignored, score.findings),
+        noReply: roundedPercent(score.closure.ignored - score.closure.repliedWithoutVerdict, score.findings),
         repliedWithoutVerdict: roundedPercent(score.closure.repliedWithoutVerdict, score.findings),
         changedCode: roundedPercent(score.changedCode, score.findings),
-        grave: roundedPercent(score.grave, score.classified),
-        graveIgnored: roundedPercent(score.graveIgnored, score.grave),
+        severe: roundedPercent(score.severe, score.classified),
+        severeIgnored: roundedPercent(score.severeIgnored, score.severe),
         repeats: roundedPercent(score.repeats, score.classified),
         unique: roundedPercent(score.unique, score.classified),
       },
@@ -47,8 +47,8 @@ export function renderScanJson(report: ScanReport): string {
       ...report.byPrAuthor,
       rows: report.byPrAuthor.rows.map((row) => ({
         ...row,
-        pessoa: withPercent(row.pessoa),
-        agente: withPercent(row.agente),
+        person: withPercent(row.person),
+        agent: withPercent(row.agent),
         sameProduct: row.sameProduct && withPercent(row.sameProduct),
       })),
     },
@@ -60,7 +60,7 @@ export function renderScanJson(report: ScanReport): string {
       ...report.peopleOnly,
       entries: report.peopleOnly.entries.map((entry) => ({ ...entry, percent: roundedPercent(entry.peopleOnly, entry.peerChangedCode) })),
     },
-    graveIgnored: { ...graveIgnored, percent: roundedPercent(graveIgnored.threads, graveIgnored.graveThreads) },
+    severeIgnored: { ...severeIgnored, percent: roundedPercent(severeIgnored.threads, severeIgnored.severeThreads) },
     themes: report.themes.map((theme) => ({ ...theme, percent: roundedPercent(theme.share, 1) })),
     pathPriors: report.pathPriors.map((prior) => ({ ...prior, percent: roundedPercent(prior.share, 1) })),
     preflight: {

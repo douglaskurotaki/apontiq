@@ -11,7 +11,7 @@ import { messagesFor, type Language } from "../i18n/language.ts";
 import { errorText } from "../i18n/localized-error.ts";
 import { commitStatusPayload, STATUS_CONTEXT, type CommitStatusPayload } from "../report/commit-status.ts";
 import { renderStatusMarkdown } from "../report/status-markdown.ts";
-import { buildStatusReport, type SilentGraveRule, type StatusReport } from "../report/status.ts";
+import { buildStatusReport, type SilentSevereRule, type StatusReport } from "../report/status.ts";
 import { cacheDir, createCache, type Cache } from "../store/cache.ts";
 import { parseConfigText, type ApontiqConfig } from "../config.ts";
 import { resolveClassifier, resolveConfig, resolvePullRequestNumber, resolveRepo, type Command } from "./command.ts";
@@ -21,8 +21,8 @@ export interface StatusOptions {
   number: number;
   batchSize: number;
   concurrency: number;
-  graveThemes?: readonly string[];
-  silentGrave?: SilentGraveRule;
+  severeThemes?: readonly string[];
+  silentSevere?: SilentSevereRule;
   /** Fail before classifying when the PR is merged or closed (`--post` has nothing to protect). */
   requireOpen?: boolean;
   /** Of the progress lines, including the classifier's, and of the errors. */
@@ -56,12 +56,12 @@ export async function loadStatus(options: StatusOptions, deps: StatusDeps): Prom
     language: options.language,
   });
 
-  return { report: buildStatusReport({ repo, pr, classifications, classifiers, graveThemes: options.graveThemes, silentGrave: options.silentGrave }), pr };
+  return { report: buildStatusReport({ repo, pr, classifications, classifiers, severeThemes: options.severeThemes, silentSevere: options.silentSevere }), pr };
 }
 
-/** The `check.silentGraveResolve` rule of a config, or undefined when a silent resolve still decides. */
-export function silentGraveRule(config: Pick<ApontiqConfig, "check">): SilentGraveRule | undefined {
-  return config.check.silentGraveResolve === "pendente" ? { graveResolvers: config.check.graveResolvers } : undefined;
+/** The `check.silentSevereResolve` rule of a config, or undefined when a silent resolve still decides. */
+export function silentSevereRule(config: Pick<ApontiqConfig, "check">): SilentSevereRule | undefined {
+  return config.check.silentSevereResolve === "pending" ? { severeResolvers: config.check.severeResolvers } : undefined;
 }
 
 export async function runStatus(options: StatusOptions, deps: StatusDeps): Promise<StatusReport> {
@@ -82,10 +82,10 @@ export interface PostedStatus extends CommitStatusPayload {
 }
 
 /**
- * Publishes `apontiq/fechamento` on the PR head, as the logged-in dev. `dryRun`
+ * Publishes `apontiq/closure` on the PR head, as the logged-in dev. `dryRun`
  * builds the payload without calling the API. With `classifierRan`, a thread
  * still without a theme (failed batch, id the model skipped) fails the status:
- * its graves are unknown. Without a classifier (`--no-classify`) the themes
+ * its severe findings are unknown. Without a classifier (`--no-classify`) the themes
  * come from the cache alone, and a missing one does not fail it. Another open
  * PR on the same head commit fails it too: the status is the commit's, and
  * that PR's run would publish over this one. Those PRs are read again just
@@ -163,8 +163,8 @@ export const statusCommand: Command = {
         number,
         batchSize: 30,
         concurrency: 2,
-        graveThemes: config.graveThemes,
-        silentGrave: silentGraveRule(config),
+        severeThemes: config.check.severeThemes,
+        silentSevere: silentSevereRule(config),
         requireOpen: values.post,
         language: context.language,
       },

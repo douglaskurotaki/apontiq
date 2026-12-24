@@ -134,7 +134,7 @@ for (const demo of pullRequestThreads(commits)) {
 const history = mergedHistory();
 for (const { pr: merged, themes } of history) {
   for (const thread of merged.threads) {
-    classifications[thread.id] = { theme: themes[thread.id]!, newLabel: null, verdict: "sem_resposta", classifier: CLASSIFIER, taxonomyVersion: TAXONOMY_VERSION, classifiedAt, replies: repliesFingerprint(thread) };
+    classifications[thread.id] = { theme: themes[thread.id]!, newLabel: null, verdict: "no_reply", classifier: CLASSIFIER, taxonomyVersion: TAXONOMY_VERSION, classifiedAt, replies: repliesFingerprint(thread) };
   }
 }
 await cache.savePullRequests(history.map((entry) => entry.pr));

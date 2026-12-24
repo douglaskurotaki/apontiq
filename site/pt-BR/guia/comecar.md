@@ -107,12 +107,12 @@ apontiq resolve                       # brief com os pendentes, para o seu agent
 # corrija, faça commit e push
 apontiq reply a-94181a2 --sha 3f9c2ab                   # registra a correção na thread
 apontiq reply a-b252de6 --refuse "fora do escopo"       # ou a recusa, com motivo
-apontiq status --post                 # publica o commit status apontiq/fechamento
+apontiq status --post                 # publica o commit status apontiq/closure
 ```
 
 Com a skill, do `init` ou do plugin, o Claude Code roda o `preflight`, o `resolve` e o `reply` sozinho. Num repositório com poucos PRs mergeados, o `preflight` diz que ainda não há histórico para prever temas; o resto funciona igual.
 
-**4. Opcional: a Action.** Para publicar o `apontiq/fechamento` em cada PR sem rodar nada na máquina, copie o workflow da [GitHub Action](/pt-BR/github-action).
+**4. Opcional: a Action.** Para publicar o `apontiq/closure` em cada PR sem rodar nada na máquina, copie o workflow da [GitHub Action](/pt-BR/github-action).
 
 ## Próximos passos
 

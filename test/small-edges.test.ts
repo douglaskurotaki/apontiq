@@ -57,14 +57,14 @@ describe("parseRepoSlug path safety", () => {
 describe("resolve brief quoting", () => {
   it("quotes every line of a comment, whatever the line break", () => {
     const brief: ResolveBrief = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       repo: "acme/api",
       pullRequest: { number: 7, title: "t", url: "https://github.com/acme/api/pull/7", state: "OPEN", author: "ana", headSha: "f00d", headRefName: "feat-x" },
       classifiers: [],
-      summary: { items: 1, threads: 1, files: 1, graves: 0 },
+      summary: { items: 1, threads: 1, files: 1, severe: 0 },
       items: [
         {
-          ids: ["a-1"], theme: null, grave: false, severity: null, path: "app/a.rb", line: 3,
+          ids: ["a-1"], theme: null, severe: false, severity: null, path: "app/a.rb", line: 3,
           threads: [{
             id: "a-1", threadId: "T1", url: "https://github.com/acme/api/pull/7#discussion_r1", reviewer: "bot", reviewerKind: "bot", line: 3, originalLine: 3,
             comment: "primeira\rsegunda\u2028terceira\r\nquarta\u2029quinta\u0085sexta", replies: 0, severity: null, resolvedSilently: false, duplicateOf: null,

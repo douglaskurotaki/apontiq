@@ -19,7 +19,7 @@ export interface ResolveThread {
   replies: number;
   /** Severity the bot wrote in this thread's opening comment, if any. */
   severity: BotSeverity | null;
-  /** Marked resolved with no record and the line unchanged, kept pending by `check.silentGraveResolve`. */
+  /** Marked resolved with no record and the line unchanged, kept pending by `check.silentSevereResolve`. */
   resolvedSilently: boolean;
   /** Id of the thread leading the duplicate group in `status`; null for a leader or a thread on its own. */
   duplicateOf: string | null;
@@ -30,7 +30,7 @@ export interface ResolveItem {
   /** Short ids of every thread of the item; the agent registers each one. */
   ids: string[];
   theme: string | null;
-  grave: boolean;
+  severe: boolean;
   /** The highest severity a bot wrote among the item's threads. */
   severity: BotSeverity | null;
   path: string;
@@ -46,12 +46,12 @@ export interface ResolveItem {
  */
 /** v2: ids carry the `a-` prefix of `findingShortId`. */
 export interface ResolveBrief {
-  schemaVersion: 2;
+  schemaVersion: 3;
   repo: string;
   pullRequest: { number: number; title: string; url: string; state: PullRequestState; author: string; headSha: string; headRefName: string };
   classifiers: string[];
-  summary: { items: number; threads: number; files: number; graves: number };
-  /** Files with a grave first, then by path; inside a file, graves first, then by line. */
+  summary: { items: number; threads: number; files: number; severe: number };
+  /** Files with a severe finding first, then by path; inside a file, severe findings first, then by line. */
   items: ResolveItem[];
 }
 
@@ -82,7 +82,7 @@ export function buildResolveBrief(report: StatusReport, pr: Pick<PullRequest, "t
     return {
       ids: members.map((member) => member.id),
       theme: leader.theme,
-      grave: members.some((member) => member.grave),
+      severe: members.some((member) => member.severe),
       severity: highestSeverity(members.map((member) => member.severity)),
       path: leader.path,
       line: lineOf(leader),
@@ -103,18 +103,18 @@ export function buildResolveBrief(report: StatusReport, pr: Pick<PullRequest, "t
     };
   });
 
-  const graveFiles = new Set(items.filter((item) => item.grave).map((item) => item.path));
+  const severeFiles = new Set(items.filter((item) => item.severe).map((item) => item.path));
   items.sort(
     (a, b) =>
-      Number(graveFiles.has(b.path)) - Number(graveFiles.has(a.path)) ||
+      Number(severeFiles.has(b.path)) - Number(severeFiles.has(a.path)) ||
       a.path.localeCompare(b.path) ||
-      Number(b.grave) - Number(a.grave) ||
+      Number(b.severe) - Number(a.severe) ||
       (a.line ?? 0) - (b.line ?? 0),
   );
 
   const { pullRequest } = report;
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: report.repo,
     pullRequest: {
       number: pullRequest.number,
@@ -130,7 +130,7 @@ export function buildResolveBrief(report: StatusReport, pr: Pick<PullRequest, "t
       items: items.length,
       threads: items.reduce((sum, item) => sum + item.threads.length, 0),
       files: new Set(items.map((item) => item.path)).size,
-      graves: items.filter((item) => item.grave).length,
+      severe: items.filter((item) => item.severe).length,
     },
     items,
   };

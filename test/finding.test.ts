@@ -10,22 +10,22 @@ describe("findingStateOf", () => {
   const open = pullRequest(5, [], { state: "OPEN", mergedAt: null });
   const merged = pullRequest(5, []);
 
-  it("is pendente on an open PR where a merged PR would say ignorado", () => {
+  it("is pending on an open PR where a merged PR would say ignored", () => {
     const t = thread([comment("coderabbitai", "N+1 aqui")]);
-    assert.equal(findingStateOf(t, open), "pendente");
-    assert.equal(findingStateOf(t, merged), "ignorado");
-    assert.equal(findingStateOf(t, { ...open, state: "CLOSED" }), "pendente");
+    assert.equal(findingStateOf(t, open), "pending");
+    assert.equal(findingStateOf(t, merged), "ignored");
+    assert.equal(findingStateOf(t, { ...open, state: "CLOSED" }), "pending");
   });
 
   it("keeps the mechanical-first order of ADR-0005 on an open PR", () => {
     const fixed = thread([comment("bot", "N+1"), comment("ana", `feito em ${SHA.slice(0, 7)}`)]);
-    assert.equal(findingStateOf(fixed, open, "recusa"), "corrigido");
+    assert.equal(findingStateOf(fixed, open, "refused"), "fixed");
     const refused = thread([comment("bot", "N+1"), comment("ana", "não vale, lote pequeno")]);
-    assert.equal(findingStateOf(refused, open, "recusa"), "recusado");
-    assert.equal(findingStateOf(thread([comment("bot", "x")], { isResolved: true }), open), "resolvido_sem_registro");
-    assert.equal(findingStateOf(thread([comment("bot", "x")], { isOutdated: true }), open), "alterado_sem_registro");
+    assert.equal(findingStateOf(refused, open, "refused"), "refused");
+    assert.equal(findingStateOf(thread([comment("bot", "x")], { isResolved: true }), open), "resolved_without_record");
+    assert.equal(findingStateOf(thread([comment("bot", "x")], { isOutdated: true }), open), "changed_without_record");
     const ambiguous = thread([comment("bot", "x"), comment("ana", "hmm")]);
-    assert.equal(findingStateOf(ambiguous, open, "ambigua"), "pendente");
+    assert.equal(findingStateOf(ambiguous, open, "ambiguous"), "pending");
   });
 });
 
@@ -35,27 +35,27 @@ describe("groupDuplicates", () => {
 
   it("groups same theme, same file and lines within 10", () => {
     const groups = groupDuplicates([
-      at("a", "n-mais-1", "app/x.rb", 10),
-      at("b", "n-mais-1", "app/x.rb", 20),
-      at("c", "n-mais-1", "app/x.rb", 31),
+      at("a", "n-plus-1", "app/x.rb", 10),
+      at("b", "n-plus-1", "app/x.rb", 20),
+      at("c", "n-plus-1", "app/x.rb", 31),
     ]);
     assert.deepEqual(ids(groups), [["a", "b"], ["c"]]);
   });
 
   it("chains neighbours: a group holds every finding linked by a ±10 step", () => {
     const groups = groupDuplicates([
-      at("a", "n-mais-1", "app/x.rb", 1),
-      at("c", "n-mais-1", "app/x.rb", 19),
-      at("b", "n-mais-1", "app/x.rb", 10),
+      at("a", "n-plus-1", "app/x.rb", 1),
+      at("c", "n-plus-1", "app/x.rb", 19),
+      at("b", "n-plus-1", "app/x.rb", 10),
     ]);
     assert.deepEqual(ids(groups), [["a", "c", "b"]]);
   });
 
   it("never groups different files, different themes or unclassified findings", () => {
     const groups = groupDuplicates([
-      at("a", "n-mais-1", "app/x.rb", 10),
-      at("b", "n-mais-1", "app/y.rb", 10),
-      at("c", "sem-teto", "app/x.rb", 10),
+      at("a", "n-plus-1", "app/x.rb", 10),
+      at("b", "n-plus-1", "app/y.rb", 10),
+      at("c", "missing-limit", "app/x.rb", 10),
       at("d", null, "app/x.rb", 10),
       at("e", null, "app/x.rb", 10),
     ]);
@@ -64,9 +64,9 @@ describe("groupDuplicates", () => {
 
   it("never groups a finding without a line (outdated or file-level)", () => {
     const groups = groupDuplicates([
-      at("a", "nomeacao-estilo", "app/x.rb", null),
-      at("b", "nomeacao-estilo", "app/x.rb", 3),
-      at("c", "nomeacao-estilo", "app/x.rb", null),
+      at("a", "naming-style", "app/x.rb", null),
+      at("b", "naming-style", "app/x.rb", 3),
+      at("c", "naming-style", "app/x.rb", null),
     ]);
     assert.deepEqual(ids(groups), [["a"], ["b"], ["c"]]);
   });
@@ -120,24 +120,24 @@ describe("findingSummary", () => {
 });
 
 describe("countFindings", () => {
-  const at = (id: string, state: FindingState, opts: { duplicateOf?: string; grave?: boolean } = {}) => ({
+  const at = (id: string, state: FindingState, opts: { duplicateOf?: string; severe?: boolean } = {}) => ({
     id,
     state,
     duplicateOf: opts.duplicateOf ?? null,
-    grave: opts.grave ?? false,
+    severe: opts.severe ?? false,
   });
 
   // 9 threads, 6 findings: a mixed group (pendente + corrigido + resolvido), a decided group (corrigido + recusado), 4 alone.
   const threads = [
-    at("g1", "corrigido", { grave: true }),
-    at("g1b", "pendente", { duplicateOf: "g1", grave: true }),
-    at("g1c", "resolvido_sem_registro", { duplicateOf: "g1", grave: true }),
-    at("g2", "recusado"),
-    at("g2b", "corrigido", { duplicateOf: "g2" }),
-    at("p1", "pendente", { grave: true }),
-    at("p2", "pendente"),
-    at("c1", "corrigido"),
-    at("a1", "alterado_sem_registro"),
+    at("g1", "fixed", { severe: true }),
+    at("g1b", "pending", { duplicateOf: "g1", severe: true }),
+    at("g1c", "resolved_without_record", { duplicateOf: "g1", severe: true }),
+    at("g2", "refused"),
+    at("g2b", "fixed", { duplicateOf: "g2" }),
+    at("p1", "pending", { severe: true }),
+    at("p2", "pending"),
+    at("c1", "fixed"),
+    at("a1", "changed_without_record"),
   ];
 
   it("counts a duplicate group as one finding in the group's state", () => {
@@ -145,16 +145,16 @@ describe("countFindings", () => {
     assert.equal(counts.threads, 9);
     assert.equal(counts.findings, 6);
     assert.deepEqual(counts.byState, {
-      pendente: 3,
-      ignorado: 0,
-      corrigido: 2,
-      recusado: 0,
-      resolvido_sem_registro: 0,
-      alterado_sem_registro: 1,
+      pending: 3,
+      ignored: 0,
+      fixed: 2,
+      refused: 0,
+      resolved_without_record: 0,
+      changed_without_record: 1,
     });
     assert.equal(counts.pending, 3);
     assert.equal(counts.decided, 3);
-    assert.equal(counts.gravePending, 2, "the mixed group and p1");
+    assert.equal(counts.severePending, 2, "the mixed group and p1");
     assert.equal(counts.duplicateGroups, 2);
   });
 
@@ -164,10 +164,10 @@ describe("countFindings", () => {
     assert.equal(Object.values(counts.byState).reduce((a, b) => a + b, 0), counts.findings);
   });
 
-  it("counts ignorado after the merge as pending, like pendente before it", () => {
-    const counts = countFindings([at("x", "ignorado", { grave: true }), at("y", "corrigido")]);
+  it("counts ignored after the merge as pending, like pending before it", () => {
+    const counts = countFindings([at("x", "ignored", { severe: true }), at("y", "fixed")]);
     assert.equal(counts.pending, 1);
-    assert.equal(counts.gravePending, 1);
+    assert.equal(counts.severePending, 1);
     assert.equal(counts.decided, 1);
   });
 });

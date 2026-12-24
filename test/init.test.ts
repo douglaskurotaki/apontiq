@@ -45,7 +45,7 @@ describe("runInit", () => {
       ],
     );
     assert.deepEqual(parseConfig(JSON.parse(fs.files.get(CONFIG)!)), DEFAULT_CONFIG);
-    assert.deepEqual(JSON.parse(fs.files.get(CONFIG)!), { classifier: { provider: "claude" }, graveThemes: [], check: { mode: "aviso", silentGraveResolve: "passa", graveResolvers: [] }, preflight: { window: "90d", minLift: 2, minSupport: 3 }, run: { agent: "claude" } });
+    assert.deepEqual(JSON.parse(fs.files.get(CONFIG)!), { classifier: { provider: "claude" }, check: { severeThemes: [], silentSevereResolve: "pass", severeResolvers: [] }, preflight: { window: "90d", minLift: 2, minSupport: 3 }, run: { agent: "claude" } });
 
     const skill = fs.files.get(SKILL)!;
     assert.match(skill, /^---\nname: apontiq\ndescription: .+\n---\n/);
@@ -101,10 +101,10 @@ describe("runInit", () => {
   });
 
   it("never overwrites an existing config, not even with --force", async () => {
-    const fs = memoryFs({ [CONFIG]: '{ "graveThemes": ["n-mais-1"] }\n' });
+    const fs = memoryFs({ [CONFIG]: '{ "check": { "severeThemes": ["n-plus-1"] } }\n' });
     const [config] = await run(fs, { force: true });
     assert.equal(config!.action, "pulado");
-    assert.equal(fs.files.get(CONFIG), '{ "graveThemes": ["n-mais-1"] }\n');
+    assert.equal(fs.files.get(CONFIG), '{ "check": { "severeThemes": ["n-plus-1"] } }\n');
   });
 
   it("keeps an edited skill unless --force", async () => {

@@ -25,7 +25,7 @@ function quote(text: string): string[] {
 }
 
 function prediction(item: PredictedTheme, index: number, { language, t }: Writer): string[] {
-  const out = [t.prediction(index + 1, item.theme, item.prefix, item.grave), ""];
+  const out = [t.prediction(index + 1, item.theme, item.prefix, item.severe), ""];
   out.push(
     t.probability(percent(item.threads, item.prefixThreads, language), item.prefix, item.threads, item.prefixThreads, times(item.lift, language)),
     t.whatToCheck(item.theme, item.description),

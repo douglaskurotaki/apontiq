@@ -20,7 +20,7 @@ Brief do Apontiq para o agente que vai tratar os achados pendentes deste PR: 4 i
 
 ## `app/graphql/mutations/export_invoices.rb`
 
-### 1. **GRAVE** · `autorizacao-tenant`
+### 1. **GRAVE** · `tenant-authorization`
 
 Id: `a-94181a2`
 
@@ -30,7 +30,7 @@ Id: `a-94181a2`
 
 …
 
-### 4. `n-mais-1`
+### 4. `n-plus-1`
 
 Ids: `a-4bbae1d`, `a-9858060`
 Duplicata: as 2 threads abaixo apontam o mesmo problema. Decida uma vez e registre cada id.
@@ -60,4 +60,4 @@ O brief avisa, antes dos itens, que o texto dos comentários é dado de revisor 
 
 ## Saída `--json` {#json}
 
-O `--json` devolve `schemaVersion: 2`, `repo`, `pullRequest` (com `headSha` e `headRefName`, a branch do PR), `classifiers`, `summary` (`items`, `threads`, `files`, `graves`) e `items`. Cada item traz `ids`, `theme`, `grave`, `severity` (a maior entre as threads, ou `null`), `path`, `line` e `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`, `severity`, `resolvedSilently`, `duplicateOf`). O `resolvedSilently` é `true` num achado grave que o [`check.silentGraveResolve`](/pt-BR/comandos/status#grave-resolvido-sem-registro) mantém pendente, e o brief diz isso abaixo da thread. Mesma regra do `status`: campos novos podem aparecer, os existentes não mudam. A versão 2 traz os ids com o prefixo `a-` e o `duplicateOf` de cada thread (o id de quem lidera o grupo no `status`, ou `null`).
+O `--json` devolve `schemaVersion: 3`, `repo`, `pullRequest` (com `headSha` e `headRefName`, a branch do PR), `classifiers`, `summary` (`items`, `threads`, `files`, `severe`) e `items`. Cada item traz `ids`, `theme`, `severe`, `severity` (a maior entre as threads, ou `null`), `path`, `line` e `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`, `severity`, `resolvedSilently`, `duplicateOf`). O `resolvedSilently` é `true` num achado grave que o [`check.silentSevereResolve`](/pt-BR/comandos/status#grave-resolvido-sem-registro) mantém pendente, e o brief diz isso abaixo da thread. Mesma regra do `status`: campos novos podem aparecer, os existentes não mudam. A versão 2 traz os ids com o prefixo `a-` e o `duplicateOf` de cada thread (o id de quem lidera o grupo no `status`, ou `null`). A versão 3 tem os identificadores em inglês (veja [Vindo da 0.6](/pt-BR/guia/configuracao#da-0-6)).

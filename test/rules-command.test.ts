@@ -21,23 +21,23 @@ const REPO = { owner: "acme", name: "api" };
 const FILE = ".claude/rules/apontiq";
 
 /**
- * In the 90 days before Dec 7, 2026: db/migrate leans to migration-schema and app/graphql/types to
- * autorizacao-tenant (both lift 5); app/models is plain style. `extra` adds threads to the history.
+ * In the 90 days before Dec 7, 2026: db/migrate leans to schema-migration and app/graphql/types to
+ * tenant-authorization (both lift 5); app/models is plain style. `extra` adds threads to the history.
  */
 function history(extra: Array<{ path: string; theme: string; count: number }> = []): { prs: PullRequest[]; classifications: ClassificationCache } {
   const classifications: ClassificationCache = {};
   const threads = (path: string, theme: string, count: number) =>
     Array.from({ length: count }, (_, index) => {
       const t = thread([comment("bruno", `SECRET-COMMENT-TEXT ${theme} ${index}`, { createdAt: "2026-11-01T00:00:00Z" })], { path });
-      classifications[t.id] = { theme, newLabel: null, verdict: "sem_resposta", classifier: "fake", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-12-01T00:00:00Z" };
+      classifications[t.id] = { theme, newLabel: null, verdict: "no_reply", classifier: "fake", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-12-01T00:00:00Z" };
       return t;
     });
   const all = [
-    ...threads("db/migrate/2026_add_index.rb", "migration-schema", 6),
-    ...threads("db/migrate/2026_add_index.rb", "nomeacao-estilo", 4),
-    ...threads("app/graphql/types/user_type.rb", "autorizacao-tenant", 5),
-    ...threads("app/graphql/types/user_type.rb", "nomeacao-estilo", 5),
-    ...threads("app/models/user.rb", "nomeacao-estilo", 30),
+    ...threads("db/migrate/2026_add_index.rb", "schema-migration", 6),
+    ...threads("db/migrate/2026_add_index.rb", "naming-style", 4),
+    ...threads("app/graphql/types/user_type.rb", "tenant-authorization", 5),
+    ...threads("app/graphql/types/user_type.rb", "naming-style", 5),
+    ...threads("app/models/user.rb", "naming-style", 30),
     ...extra.flatMap((entry) => threads(entry.path, entry.theme, entry.count)),
   ];
   return { prs: [pullRequest(7, all, { mergedAt: "2026-11-20T00:00:00Z" })], classifications };
@@ -92,9 +92,9 @@ describe("apontiq rules", () => {
       assert.match(out, /^# Path rules for acme\/api\n\n2 paths with a theme above the cut/);
       assert.match(out, /Nothing was written: run `apontiq rules --write`/);
       assert.match(out, /## `\.claude\/rules\/apontiq\/app-graphql-types\.md` \(new file\)\n\n```markdown\n---\npaths:\n {2}- "app\/graphql\/types\/\*\*"\n---\n<!-- apontiq:rules /);
-      assert.match(out, /- `autorizacao-tenant` \(severe\): review keeps pointing at this under `app\/graphql\/types\/`\. Before you finish a change here, check: missing authorization, leak between accounts or tenants, wrong access scope, existence oracle\.\n {2}<!-- 5 of 10 review threads under app\/graphql\/types\/ \(50%, 5× the repository\) -->/);
+      assert.match(out, /- `tenant-authorization` \(severe\): review keeps pointing at this under `app\/graphql\/types\/`\. Before you finish a change here, check: missing authorization, leak between accounts or tenants, wrong access scope, existence oracle\.\n {2}<!-- 5 of 10 review threads under app\/graphql\/types\/ \(50%, 5× the repository\) -->/);
       assert.match(out, /## `\.claude\/rules\/apontiq\/db-migrate\.md` \(new file\)/);
-      assert.match(out, /- `migration-schema`: review keeps pointing at this under `db\/migrate\/`\./);
+      assert.match(out, /- `schema-migration`: review keeps pointing at this under `db\/migrate\/`\./);
       assert.doesNotMatch(out, /app\/models/);
       await assert.rejects(readFile(join(root, FILE, "db-migrate.md")), { code: "ENOENT" });
     });
@@ -108,7 +108,7 @@ describe("apontiq rules", () => {
       assert.match(first.out, /- `\.claude\/rules\/apontiq\/db-migrate\.md`: new file\n/);
       assert.match(first.out, /Review the diff \(`git status`, `git diff`\) and commit the files you want to keep\./);
       const written = await read(root, "db-migrate.md");
-      assert.match(written, /^---\npaths:\n {2}- "db\/migrate\/\*\*"\n---\n<!-- apontiq:rules · Written by `apontiq rules --write` from the review history of acme\/api\. Delete this line to make the file yours: Apontiq will leave it alone\. -->\n\n# Review history: db\/migrate\n\n- `migration-schema`: /);
+      assert.match(written, /^---\npaths:\n {2}- "db\/migrate\/\*\*"\n---\n<!-- apontiq:rules · Written by `apontiq rules --write` from the review history of acme\/api\. Delete this line to make the file yours: Apontiq will leave it alone\. -->\n\n# Review history: db\/migrate\n\n- `schema-migration`: /);
       assert.ok(written.endsWith("-->\n"));
 
       const second = await rules(root, cache, ["--write"]);
@@ -121,7 +121,7 @@ describe("apontiq rules", () => {
     await withRepo(async (root, cache) => {
       await seed(cache);
       await mkdir(join(root, FILE), { recursive: true });
-      const stale = "---\npaths:\n  - \"db/migrate/**\"\n---\n<!-- apontiq:rules · old -->\n\n- `migration-schema`: an older text from a previous run of the command.\n";
+      const stale = "---\npaths:\n  - \"db/migrate/**\"\n---\n<!-- apontiq:rules · old -->\n\n- `schema-migration`: an older text from a previous run of the command.\n";
       const owned = "---\npaths:\n  - \"app/graphql/types/**\"\n---\n\n- Every resolver checks the current account before loading a record.\n";
       await writeFile(join(root, FILE, "db-migrate.md"), stale);
       await writeFile(join(root, FILE, "app-graphql-types.md"), owned);
@@ -145,7 +145,7 @@ describe("apontiq rules", () => {
 
   it("leaves out a path that cannot be written as a glob", async () => {
     await withRepo(async (root, cache) => {
-      await seed(cache, [{ path: "lib/`run this`/x.rb", theme: "segredo-ou-dado-sensivel", count: 10 }]);
+      await seed(cache, [{ path: "lib/`run this`/x.rb", theme: "secret-or-sensitive-data", count: 10 }]);
       const { out } = await rules(root, cache);
       assert.match(out, /1 path was left out: its name has a character that does not fit in a glob\./);
       assert.doesNotMatch(out, /run this/);
@@ -185,7 +185,7 @@ describe("apontiq rules", () => {
       const written = await read(root, "db-migrate.md");
       assert.match(written, /<!-- apontiq:rules · Gerado pelo `apontiq rules --write` a partir do histórico de review de acme\/api\. Apague esta linha para ficar com o arquivo: o Apontiq deixa de mexer nele\. -->/);
       assert.match(written, /# Histórico de review: db\/migrate/);
-      assert.match(written, /- `migration-schema`: o review aponta isto com frequência em `db\/migrate\/`\. Antes de terminar uma mudança aqui, confira: /);
+      assert.match(written, /- `schema-migration`: o review aponta isto com frequência em `db\/migrate\/`\. Antes de terminar uma mudança aqui, confira: /);
       assert.match(written, /<!-- 6 de 10 threads de review em db\/migrate\/ \(60%, 5× o repositório\) -->/);
     });
   });
@@ -247,7 +247,7 @@ describe("apontiq rules", () => {
 });
 
 describe("planPathRules", () => {
-  const prior = (prefix: string): PathPrior => ({ prefix, prefixThreads: 10, theme: "migration-schema", threads: 6, share: 0.6, lift: 5 });
+  const prior = (prefix: string): PathPrior => ({ prefix, prefixThreads: 10, theme: "schema-migration", threads: 6, share: 0.6, lift: 5 });
   const names = (...prefixes: string[]) => Object.fromEntries(planPathRules(prefixes.map(prior)).files.map((file) => [file.prefix, file.file.slice(`${FILE}/`.length)]));
 
   it("names the file of a path from the path alone, whatever other paths make the cut", () => {
@@ -274,14 +274,14 @@ describe("scan reading a generated rule", () => {
     const lines = content.replace(/\n$/, "").split("\n");
     return [`commit ${"1".repeat(40)} 2026-12-07T00:00:00Z`, "", `diff --git a/${file} b/${file}`, `--- /dev/null`, `+++ b/${file}`, `@@ -0,0 +1,${lines.length} @@`, ...lines.map((line) => `+${line}`), ""].join("\n");
   };
-  /** Records what it was asked and answers `outro` for every rule. */
+  /** Records what it was asked and answers `other` for every rule. */
   const recording = () => {
     const asked: string[] = [];
     const classifier: RuleClassifier = {
       name: "recording",
       classifyRules: async (batch) => {
         asked.push(...batch.map((rule) => rule.text));
-        return new Map(batch.map((rule) => [rule.key, { theme: "outro", newLabel: null }]));
+        return new Map(batch.map((rule) => [rule.key, { theme: "other", newLabel: null }]));
       },
     };
     return { classifier, asked };
@@ -303,7 +303,7 @@ describe("scan reading a generated rule", () => {
       const { classifier, asked } = recording();
       const [rule] = await classifyRulesWithCache(extracted, { classifier, cache: memory(), reclassify: false, log: () => {}, language: "en" });
       assert.deepEqual(asked, []);
-      assert.equal(rule!.theme, "autorizacao-tenant");
+      assert.equal(rule!.theme, "tenant-authorization");
       assert.equal(rule!.classified, true);
     });
   });
@@ -321,11 +321,11 @@ describe("scan reading a generated rule", () => {
   });
 
   it("still sends a rule from a file without the marker to the classifier", async () => {
-    const content = "---\npaths:\n  - \"app/**\"\n---\n\n- `autorizacao-tenant`: review keeps pointing at this under `app/`.\n";
+    const content = "---\npaths:\n  - \"app/**\"\n---\n\n- `tenant-authorization`: review keeps pointing at this under `app/`.\n";
     const extracted = extractRules(log(".claude/rules/mine.md", content));
     const { classifier, asked } = recording();
     const [rule] = await classifyRulesWithCache(extracted, { classifier, cache: memory(), reclassify: false, log: () => {}, language: "en" });
-    assert.deepEqual(asked, ["`autorizacao-tenant`: review keeps pointing at this under `app/`."]);
-    assert.equal(rule!.theme, "outro");
+    assert.deepEqual(asked, ["`tenant-authorization`: review keeps pointing at this under `app/`."]);
+    assert.equal(rule!.theme, "other");
   });
 });

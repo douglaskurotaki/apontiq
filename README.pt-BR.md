@@ -109,13 +109,13 @@ Com a skill do `init`, o Claude Code roda o `preflight`, o `resolve` e o `reply`
 | [`init`](#init) | Prepara o repositório para o Claude Code e o Codex |
 | [`preflight`](#preflight) | Review previsto para o diff local, antes de abrir o PR |
 | [`rules`](#rules) | Regras por caminho para o Claude Code, escritas a partir do review previsto por caminho |
-| [`status`](#status) | Achados e fechamento de um PR; publica o commit status `apontiq/fechamento` |
+| [`status`](#status) | Achados e fechamento de um PR; publica o commit status `apontiq/closure` |
 | [`resolve`](#resolve) | Brief com todos os achados pendentes, para o agente do dev |
 | [`reply`](#reply) | Registra a decisão (SHA ou recusa) na thread de um achado |
 
 `apontiq <comando> --help` mostra todas as opções. A referência completa, com exemplos de saída, está na [documentação](https://apontiq.com/pt-BR/comandos/).
 
-A CLI fala inglês, ou pt-BR com locale `pt*`: decide primeiro o `APONTIQ_LANG`, depois `LC_ALL`, `LC_MESSAGES` e `LANG` (`APONTIQ_LANG=pt-BR apontiq status`). Com o sistema em pt-BR, nada muda. Os identificadores são os mesmos nos dois idiomas: os estados e os slugs de tema no `--json` (`corrigido`, `autorizacao-tenant`), o commit status `apontiq/fechamento` e o `.apontiq.json`. O detalhe está em [Idioma](https://apontiq.com/pt-BR/comandos/#idioma).
+A CLI fala inglês, ou pt-BR com locale `pt*`: decide primeiro o `APONTIQ_LANG`, depois `LC_ALL`, `LC_MESSAGES` e `LANG` (`APONTIQ_LANG=pt-BR apontiq status`). Com o sistema em pt-BR, nada muda. Os identificadores são os mesmos nos dois idiomas: os estados e os slugs de tema no `--json` (`fixed`, `tenant-authorization`), o commit status `apontiq/closure` e o `.apontiq.json`. O detalhe está em [Idioma](https://apontiq.com/pt-BR/comandos/#idioma).
 
 ### `scan`
 
@@ -165,7 +165,7 @@ apontiq rules --write                # grava; revise o diff e faça o commit
 
 ### `status`
 
-Lista os achados do PR com o estado, o tema, a marca de grave e as duplicatas agrupadas. Com `--post`, publica o commit status `apontiq/fechamento`: `failure` enquanto houver grave pendente.
+Lista os achados do PR com o estado, o tema, a marca de grave e as duplicatas agrupadas. Com `--post`, publica o commit status `apontiq/closure`: `failure` enquanto houver grave pendente.
 
 ```bash
 apontiq status
@@ -201,9 +201,9 @@ apontiq reply a-94181a2 --refuse "fora do escopo"
 
 ### GitHub Action
 
-Publica o `apontiq/fechamento` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@v0.6.0` e, num secret opcional, uma chave da Claude API (para repositório de time) ou o token da assinatura (para um pessoal). A entrada `language` define o idioma da descrição do status e do log: `en` por padrão, ou `pt-BR`. O workflow completo está em [GitHub Action](https://apontiq.com/pt-BR/github-action), junto com o de [repositório público](https://apontiq.com/pt-BR/github-action#repositorio-publico), onde comentário de fora não pode rodar a classificação.
+Publica o `apontiq/closure` em cada PR, sem nada instalado na máquina do time, com `uses: douglaskurotaki/apontiq@v0.6.0` e, num secret opcional, uma chave da Claude API (para repositório de time) ou o token da assinatura (para um pessoal). A entrada `language` define o idioma da descrição do status e do log: `en` por padrão, ou `pt-BR`. O workflow completo está em [GitHub Action](https://apontiq.com/pt-BR/github-action), junto com o de [repositório público](https://apontiq.com/pt-BR/github-action#repositorio-publico), onde comentário de fora não pode rodar a classificação.
 
-Este repositório usa o próprio Apontiq: o workflow [`apontiq.yml`](https://github.com/douglaskurotaki/apontiq/blob/main/.github/workflows/apontiq.yml) publica o `apontiq/fechamento` em cada PR aberto de uma branch daqui, como no [#108](https://github.com/douglaskurotaki/apontiq/pull/108). Como o repositório é público, o job só roda nos eventos de quem tem acesso e de apps instalados, e pula o PR de fork, como no workflow de [repositório público](https://apontiq.com/pt-BR/github-action#repositorio-publico).
+Este repositório usa o próprio Apontiq: o workflow [`apontiq.yml`](https://github.com/douglaskurotaki/apontiq/blob/main/.github/workflows/apontiq.yml) publica o `apontiq/closure` em cada PR aberto de uma branch daqui, como no [#108](https://github.com/douglaskurotaki/apontiq/pull/108). Como o repositório é público, o job só roda nos eventos de quem tem acesso e de apps instalados, e pula o PR de fork, como no workflow de [repositório público](https://apontiq.com/pt-BR/github-action#repositorio-publico).
 
 ## Configuração
 
@@ -212,8 +212,7 @@ Um `.apontiq.json` opcional na raiz do repositório muda os padrões; as flags t
 ```json
 {
   "classifier": { "provider": "claude", "model": "sonnet" },
-  "graveThemes": ["n-mais-1"],
-  "check": { "mode": "aviso" },
+  "check": { "severeThemes": ["n-plus-1"] },
   "preflight": { "window": "90d", "minLift": 2, "minSupport": 3 },
   "run": { "agent": "claude" }
 }

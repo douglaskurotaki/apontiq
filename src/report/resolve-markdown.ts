@@ -22,7 +22,7 @@ function thread(path: string, entry: ResolveThread, t: Text): string[] {
 function item(index: number, entry: ResolveItem, t: Text): string[] {
   const label = entry.theme === null ? t.noTheme : `\`${entry.theme}\``;
   const severity = entry.severity ? t.severity(entry.severity) : "";
-  const out = [`${t.item(index, entry.grave, label)}${severity}`, "", t.ids(entry.ids.length, entry.ids.map((id) => `\`${id}\``).join(", "))];
+  const out = [`${t.item(index, entry.severe, label)}${severity}`, "", t.ids(entry.ids.length, entry.ids.map((id) => `\`${id}\``).join(", "))];
   if (entry.threads.length > 1) out.push(t.duplicateGroup(entry.threads.length));
   out.push("");
   for (const entryThread of entry.threads) out.push(...thread(entry.path, entryThread, t));
@@ -46,7 +46,7 @@ export function renderResolveMarkdown(brief: ResolveBrief, language: Language): 
   if (note) return [...out, note, ""].join("\n");
   if (summary.items === 0) return [...out, t.nothingPending, ""].join("\n");
 
-  out.push(t.intro(summary.items, summary.files, summary.graves), "");
+  out.push(t.intro(summary.items, summary.files, summary.severe), "");
   if (brief.classifiers.length > 0) out.push(t.classifiers(brief.classifiers.join(", ")), "");
 
   out.push(t.whatToDo, "");

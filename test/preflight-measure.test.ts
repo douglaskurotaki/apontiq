@@ -11,8 +11,8 @@ function run(overrides: Partial<MeasuredRun> = {}): MeasuredRun {
     at: "2026-11-01T09:00:00Z",
     branch: "feature-1",
     headSha: "0000000000000000000000000000000000000000",
-    themes: ["migration-schema"],
-    predictions: [{ theme: "migration-schema", prefix: "db/migrate" }],
+    themes: ["schema-migration"],
+    predictions: [{ theme: "schema-migration", prefix: "db/migrate" }],
     ...overrides,
   };
 }
@@ -47,23 +47,23 @@ describe("measurePreflight", () => {
     const runs = [
       run({
         branch: "feature-1",
-        themes: ["migration-schema", "n-mais-1"],
+        themes: ["schema-migration", "n-plus-1"],
         predictions: [
-          { theme: "migration-schema", prefix: "db/migrate" },
-          { theme: "n-mais-1", prefix: "app/models" },
+          { theme: "schema-migration", prefix: "db/migrate" },
+          { theme: "n-plus-1", prefix: "app/models" },
         ],
       }),
       run({ branch: null, headSha: "sha2" }),
       run({ branch: "never-merged" }),
     ];
     const rows = [
-      row(1, "db/migrate/a.rb", "migration-schema"),
-      row(1, "app/services/x.rb", "nomeacao-estilo"),
-      row(2, "db/migrate/b.rb", "nomeacao-estilo"),
-      row(3, "db/migrate/c.rb", "migration-schema"),
-      row(4, "db/migrate/d.rb", "logica-incorreta"),
+      row(1, "db/migrate/a.rb", "schema-migration"),
+      row(1, "app/services/x.rb", "naming-style"),
+      row(2, "db/migrate/b.rb", "naming-style"),
+      row(3, "db/migrate/c.rb", "schema-migration"),
+      row(4, "db/migrate/d.rb", "incorrect-logic"),
       row(4, "db/migrate/e.rb", null),
-      row(5, "app/models/user.rb", "n-mais-1"),
+      row(5, "app/models/user.rb", "n-plus-1"),
     ];
 
     const measure = measurePreflight(prs, rows, runs);
@@ -73,19 +73,19 @@ describe("measurePreflight", () => {
     assert.deepEqual(
       measure.withPreflight.map((pr) => [pr.number, pr.predicted, pr.received, pr.hits]),
       [
-        [1, ["migration-schema", "n-mais-1"], ["migration-schema", "nomeacao-estilo"], ["migration-schema"]],
-        [2, ["migration-schema"], ["nomeacao-estilo"], []],
+        [1, ["n-plus-1", "schema-migration"], ["naming-style", "schema-migration"], ["schema-migration"]],
+        [2, ["schema-migration"], ["naming-style"], []],
       ],
     );
     assert.deepEqual([measure.predicted, measure.hits], [3, 1]);
 
-    const migration = measure.themes.find((theme) => theme.theme === "migration-schema")!;
+    const migration = measure.themes.find((theme) => theme.theme === "schema-migration")!;
     assert.deepEqual(migration.prefixes, ["db/migrate"]);
     assert.deepEqual(migration.withPreflight, { prs: 2, appeared: 1 });
     assert.deepEqual(migration.baseline, { prs: 2, appeared: 1 }, "PRs 3 and 4 were reviewed under db/migrate; 5 was not");
     assert.equal(migration.enoughData, false);
 
-    const nPlusOne = measure.themes.find((theme) => theme.theme === "n-mais-1")!;
+    const nPlusOne = measure.themes.find((theme) => theme.theme === "n-plus-1")!;
     assert.deepEqual(nPlusOne.withPreflight, { prs: 1, appeared: 0 }, "only counts the theme on the predicted prefix");
     assert.deepEqual(nPlusOne.baseline, { prs: 1, appeared: 1 });
   });
@@ -93,7 +93,7 @@ describe("measurePreflight", () => {
   it("flags enough data only with the minimum sample on both sides", () => {
     const prs = Array.from({ length: 10 }, (_, index) => pullRequest(index + 1, [], { headRefName: `feature-${index + 1}`, commitShas: [] }));
     const runs = [1, 2, 3, 4, 5].map((number) => run({ branch: `feature-${number}` }));
-    const rows = prs.map((pr) => row(pr.number, "db/migrate/a.rb", pr.number % 2 === 0 ? "migration-schema" : "outro"));
+    const rows = prs.map((pr) => row(pr.number, "db/migrate/a.rb", pr.number % 2 === 0 ? "schema-migration" : "other"));
     const [theme] = measurePreflight(prs, rows, runs).themes;
     assert.deepEqual(theme!.withPreflight, { prs: 5, appeared: 2 });
     assert.deepEqual(theme!.baseline, { prs: 5, appeared: 3 });
@@ -102,7 +102,7 @@ describe("measurePreflight", () => {
 
   it("renders counts next to percentages and says when the sample is small", () => {
     const prs = [1, 2, 3].map((number) => pullRequest(number, [], { headRefName: `feature-${number}`, commitShas: [] }));
-    const measure = measurePreflight(prs, [row(1, "db/migrate/a.rb", "migration-schema"), row(3, "db/migrate/b.rb", "migration-schema")], [
+    const measure = measurePreflight(prs, [row(1, "db/migrate/a.rb", "schema-migration"), row(3, "db/migrate/b.rb", "schema-migration")], [
       run({ branch: "feature-1" }),
       run({ branch: "feature-2" }),
     ]);
@@ -110,7 +110,7 @@ describe("measurePreflight", () => {
     assert.match(markdown, /^## Preflight/);
     assert.match(markdown, /2 de 3 PRs mergeados passaram por preflight: \[#1\]\(https:\/\/github.com\/acme\/api\/pull\/1\), \[#2\]/);
     assert.match(markdown, /1 de 2 temas previstos \(50%\) apareceram no review mesmo assim/);
-    assert.match(markdown, /\| migration-schema \| `db\/migrate` \| 1 de 2 PRs \(50%\) \| 1 de 1 PR \(100%\) \| poucos dados \|/);
+    assert.match(markdown, /\| schema-migration \| `db\/migrate` \| 1 de 2 PRs \(50%\) \| 1 de 1 PR \(100%\) \| poucos dados \|/);
     assert.match(markdown, /Ainda são poucos PRs com preflight/);
   });
 
@@ -131,7 +131,7 @@ describe("measurePreflight", () => {
   });
 
   it("is empty without runs", () => {
-    const measure = measurePreflight([pullRequest(1, [])], [row(1, "a/b.rb", "outro")], []);
+    const measure = measurePreflight([pullRequest(1, [])], [row(1, "a/b.rb", "other")], []);
     assert.deepEqual(measure, { runs: 0, pullRequests: 1, withPreflight: [], predicted: 0, hits: 0, themes: [], minSample: 5 });
   });
 });

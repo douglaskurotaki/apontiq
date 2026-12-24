@@ -15,15 +15,15 @@ import { renderPreflight } from "../src/report/preflight-markdown.ts";
 import type { TeamRuleReport } from "../src/report/team-rules.ts";
 import { comment, fakeContext, prNode, pullRequest, thread, threadNode } from "./fixtures.ts";
 
-const ignoredGrave = thread([comment("coderabbitai", "vaza entre tenants", { authorIsBot: true })], { path: "app/graphql/mutations/x.rb" });
+const ignoredSevere = thread([comment("coderabbitai", "vaza entre tenants", { authorIsBot: true })], { path: "app/graphql/mutations/x.rb" });
 const fixed = thread([comment("bruno", "N+1"), comment("ana", "feito em a1b2c3d")]);
 const refused = thread([comment("ana", "nome ruim"), comment("ana", "mantive, é o termo do domínio")]);
 const unclassified = thread([comment("bruno", "?")], { isResolved: true });
-const prs = [pullRequest(7, [ignoredGrave, fixed]), pullRequest(8, [refused, unclassified]), pullRequest(9, [])];
+const prs = [pullRequest(7, [ignoredSevere, fixed]), pullRequest(8, [refused, unclassified]), pullRequest(9, [])];
 const classifications = new Map<string, Classification>([
-  [ignoredGrave.id, { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" }],
-  [fixed.id, { theme: "n-mais-1", newLabel: null, verdict: "ambigua" }],
-  [refused.id, { theme: "outro", newLabel: "termo-dominio", verdict: "recusa" }],
+  [ignoredSevere.id, { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" }],
+  [fixed.id, { theme: "n-plus-1", newLabel: null, verdict: "ambiguous" }],
+  [refused.id, { theme: "other", newLabel: "termo-dominio", verdict: "refused" }],
 ]);
 const window = { since: new Date("2026-06-06T00:00:00Z"), until: new Date("2026-12-06T00:00:00Z") };
 const report = buildReport({ repo: "acme/api", ...window, prs, rows: toRows(prs, classifications), classifiers: ["claude-code:sonnet"] });
@@ -48,7 +48,7 @@ describe("scan report in English", () => {
     assert.match(markdown, /\| \*\*Total\*\* \| 4 \| 25% \| 25% \| 25% \| 0% \| 25% \| 0% \|/);
     assert.match(markdown, /\*\*Ignored severe findings:\*\* 1 of 1 \(100%\), in 1 PR: \[#7\]\(https:\/\/github\.com\/acme\/api\/pull\/7\)\./);
     assert.match(markdown, /## Themes\n\n\| Theme \| Threads \| % \| Ignored \| PRs \|/);
-    assert.match(markdown, /\| autorizacao-tenant \(severe\) \| 1 \|/);
+    assert.match(markdown, /\| tenant-authorization \(severe\) \| 1 \|/);
     assert.match(markdown, /Suggested new labels: `termo-dominio` \(1\)\./);
     assert.match(markdown, /## Predicted review by path\n\n_No path with enough volume: it takes at least 10 threads on the path and 3 of the same theme\._/);
     assert.doesNotMatch(markdown, /Diagnóstico|Fechamento|Revisor|Temas|\(grave\)|Classificadas/);
@@ -59,9 +59,9 @@ describe("scan report in English", () => {
     assert.equal(percent(1, 30, "pt-BR"), "3,3%");
     assert.equal(percent(1, 3, "en"), "33%");
     assert.equal(percent(0, 0, "en"), "—");
-    const priors = { ...report, pathPriors: [{ prefix: "db/migrate", prefixThreads: 12, theme: "migration-schema", threads: 8, share: 0.025, lift: 2.54 }] };
-    assert.match(renderMarkdown(priors, "en"), /\| Path \| Threads on the path \| Theme \| % on the path \| Lift \|\n\|---\|---\|---\|---\|---\|\n\| `db\/migrate` \| 12 \| migration-schema \| 2\.5% \| 2\.5× \|/);
-    assert.match(renderMarkdown(priors, "pt-BR"), /\| `db\/migrate` \| 12 \| migration-schema \| 2,5% \| 2,5× \|/);
+    const priors = { ...report, pathPriors: [{ prefix: "db/migrate", prefixThreads: 12, theme: "schema-migration", threads: 8, share: 0.025, lift: 2.54 }] };
+    assert.match(renderMarkdown(priors, "en"), /\| Path \| Threads on the path \| Theme \| % on the path \| Lift \|\n\|---\|---\|---\|---\|---\|\n\| `db\/migrate` \| 12 \| schema-migration \| 2\.5% \| 2\.5× \|/);
+    assert.match(renderMarkdown(priors, "pt-BR"), /\| `db\/migrate` \| 12 \| schema-migration \| 2,5% \| 2,5× \|/);
   });
 
   it("says in English how many PRs the scan cut", () => {
@@ -103,7 +103,7 @@ describe("team rules section in English", () => {
     fileDeleted: false,
     paths: [],
     currentPaths: [],
-    theme: "spec-espelho-faltando",
+    theme: "missing-test-file",
     newLabel: null,
     classified: true,
     effect: null,
@@ -121,7 +121,7 @@ describe("team rules section in English", () => {
           rules: [
             rule({ effect: enough }),
             rule({ text: "Rode npm test antes de abrir PR.", theme: null }),
-            rule({ text: "Sem N+1 em resolver.", theme: "n-mais-1", removedAt: "2026-09-10T00:00:00.000Z", effect: { ...enough, enoughData: false } }),
+            rule({ text: "Sem N+1 em resolver.", theme: "n-plus-1", removedAt: "2026-09-10T00:00:00.000Z", effect: { ...enough, enoughData: false } }),
           ],
           unclassifiedInWindow: 2,
         },
@@ -131,7 +131,7 @@ describe("team rules section in English", () => {
     const rules = section(markdown, "Team rules");
     assert.match(rules, /Rules added to CLAUDE\.md, AGENTS\.md, the skills and `\.claude\/rules\/`, read from the git history: 3 rules \(1 removed later\), 2 tied to a theme\. 2 rules in force in the window have no theme: run without `--no-classify`\./);
     assert.match(rules, /For each rule, the theme's share of the classified threads in the 60 days before and after the date it came in\. .* Only rules with at least 20 classified threads in each window show up\./);
-    assert.match(rules, /- The rule "Toda classe nova tem spec espelho\." came in on Jun 1, 2026 \(AGENTS\.md, 4444444\); the theme spec-espelho-faltando went from 10% \(2 of 20 threads\) to 25% \(5 of 20\), over 60 days before and after\./);
+    assert.match(rules, /- The rule "Toda classe nova tem spec espelho\." came in on Jun 1, 2026 \(AGENTS\.md, 4444444\); the theme missing-test-file went from 10% \(2 of 20 threads\) to 25% \(5 of 20\), over 60 days before and after\./);
     assert.match(rules, /_1 rule tied to a theme was left out for lack of threads in the windows \(full list in `--json`\)\._/);
   });
 
@@ -159,19 +159,19 @@ describe("preflight measurement in English", () => {
     at: "2026-11-01T09:00:00Z",
     branch,
     headSha: "0000000000000000000000000000000000000000",
-    themes: ["migration-schema"],
-    predictions: [{ theme: "migration-schema", prefix: "db/migrate" }],
+    themes: ["schema-migration"],
+    predictions: [{ theme: "schema-migration", prefix: "db/migrate" }],
   });
   const row = (pr: number, path: string, theme: string | null) => ({ pr, path, theme });
 
   it("renders counts, percentages and the small-sample notes in English", () => {
     const merged = [1, 2, 3].map((number) => pullRequest(number, [], { headRefName: `feature-${number}`, commitShas: [] }));
-    const measure = measurePreflight(merged, [row(1, "db/migrate/a.rb", "migration-schema"), row(3, "db/migrate/b.rb", "migration-schema")], [run("feature-1"), run("feature-2")]);
+    const measure = measurePreflight(merged, [row(1, "db/migrate/a.rb", "schema-migration"), row(3, "db/migrate/b.rb", "schema-migration")], [run("feature-1"), run("feature-2")]);
     const markdown = renderPreflight(measure, { threads: 2, classified: 2 }, "en");
     assert.match(markdown, /2 of 3 merged PRs went through preflight: \[#1\]\(https:\/\/github\.com\/acme\/api\/pull\/1\), \[#2\]/);
     assert.match(markdown, /\*\*Predicted themes that came up:\*\* 1 of 2 predicted themes \(50%\) showed up in review anyway\./);
     assert.match(markdown, /\| Theme \| Paths \| With preflight \| Without preflight \(baseline\) \| \|/);
-    assert.match(markdown, /\| migration-schema \| `db\/migrate` \| 1 of 2 PRs \(50%\) \| 1 of 1 PR \(100%\) \| not enough data \|/);
+    assert.match(markdown, /\| schema-migration \| `db\/migrate` \| 1 of 2 PRs \(50%\) \| 1 of 1 PR \(100%\) \| not enough data \|/);
     assert.match(markdown, /_Baseline: PRs without preflight with classified threads on the same paths\./);
     assert.match(markdown, /_Still too few PRs with preflight \(2\) to conclude anything\._/);
   });

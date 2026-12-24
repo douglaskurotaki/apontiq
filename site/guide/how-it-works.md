@@ -25,7 +25,7 @@ flowchart TB
 1. **[`scan`](/commands/scan)** reads the merged PRs, classifies each review thread by theme and measures closure. The result goes into a local cache.
 2. **[`preflight`](/commands/preflight)** matches the diff's paths against that history and, before the PR is opened, tells the developer's agent which themes usually get flagged there.
 3. With the PR open, review happens as usual: agents, bots and teammates comment.
-4. **[`status`](/commands/status)** lists the PR's findings and the state of each one; with `--post`, it publishes the `apontiq/fechamento` (closure) commit status. The [GitHub Action](/github-action) does this on every PR, with nothing installed on your machine.
+4. **[`status`](/commands/status)** lists the PR's findings and the state of each one; with `--post`, it publishes the `apontiq/closure` commit status. The [GitHub Action](/github-action) does this on every PR, with nothing installed on your machine.
 5. **[`resolve`](/commands/resolve)** writes a brief with the pending findings for the developer's agent, which decides and fixes them in a single pass.
 6. **[`reply`](/commands/reply)** records each decision in the thread, in the format `status` recognizes.
 
@@ -48,12 +48,12 @@ A SHA only closes a finding when it comes from someone who can vouch for the fix
 
 ## Themes and severe findings {#themes-and-severe-findings}
 
-Each finding's theme comes from a taxonomy of 26 themes (`src/domain/taxonomy.ts`), classified through your Claude Code subscription (`claude -p`) or your Codex subscription (`codex exec`). Anything that does not fit becomes `outro` (other), with a suggested new label.
+Each finding's theme comes from a taxonomy of 26 themes (`src/domain/taxonomy.ts`), classified through your Claude Code subscription (`claude -p`) or your Codex subscription (`codex exec`). Anything that does not fit becomes `other`, with a suggested new label.
 
 A finding is **severe** when:
 
-- its theme is one of the taxonomy's severe themes: `autorizacao-tenant` (tenant authorization), `segredo-ou-dado-sensivel` (secret or sensitive data), `quebra-de-contrato` (contract break), `corrida-lock` (race condition or lock), `transacao-efeito-colateral` (transaction side effect), `nil-caso-borda` (nil or edge case) and `validacao-entrada` (input validation);
-- its theme is in `graveThemes` in [`.apontiq.json`](/guide/configuration);
+- its theme is one of the taxonomy's severe themes: `tenant-authorization`, `secret-or-sensitive-data`, `breaking-contract`, `race-or-lock`, `transaction-side-effect`, `nil-or-edge-case` and `input-validation`;
+- its theme is in `check.severeThemes` in [`.apontiq.json`](/guide/configuration);
 - or a bot wrote the highest severity in its opening comment (Codex's P0, CodeRabbit's Critical), as [`status`](/commands/status) explains ([ADR-0007](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0007-severidade-do-bot-como-sinal-de-grave.md)).
 
 **Duplicates** are findings in the same PR with the same theme, in the same file, with lines at most 10 apart. They count as a single finding.
@@ -76,8 +76,8 @@ CodeRabbit reviews the Apontiq repository, and every finding gets a reply in its
 
 | Theme | Threads | % |
 |---|---|---|
-| `comentario-desatualizado` (outdated comment) | 27 | 61% |
-| `logica-incorreta` (incorrect logic) | 11 | 25% |
+| `outdated-comment` | 27 | 61% |
+| `incorrect-logic` | 11 | 25% |
 | four other themes | 6 | 14% |
 
 Most of what the reviewer flags here is a comment or documentation that no longer matches the code. It is a small sample: a few days of history and a single reviewer, which is a bot. The predicted review by path and the effect of the team rules do not have enough volume to show up yet.

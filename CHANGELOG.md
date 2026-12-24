@@ -4,6 +4,19 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ## [Não lançado]
 
+A 0.7.0 troca nomes que scripts, a proteção de branch e o `.apontiq.json` usam. O passo a passo está em [Vindo da 0.6](https://apontiq.com/pt-BR/guia/configuracao#da-0-6).
+
+### Mudado
+
+- **Quebra:** os identificadores passam para o inglês, nos dois idiomas da CLI: estados, vereditos, slugs de tema, níveis de severidade, chaves do `--json` e do `.apontiq.json`. O texto em pt-BR não muda. O `status --json` e o `resolve --json` vão para a `schemaVersion` 3 (#285, ADR-0020).
+- **Quebra:** o commit status passa de `apontiq/fechamento` para `apontiq/closure`. Quem exige o nome antigo na proteção de branch precisa trocá-lo (#285).
+- **Quebra:** no `.apontiq.json`, `graveThemes` vira `check.severeThemes`, `check.silentGraveResolve` vira `check.silentSevereResolve` (`pass` ou `pending`) e `check.graveResolvers` vira `check.severeResolvers`. Um nome antigo é erro, com todas as trocas numa mensagem só; na Action, publica `failure` (#285).
+- As threads e as Regras do time são classificadas de novo, uma vez, no próximo `scan` ou `status` (#285).
+
+### Removido
+
+- **Quebra:** `check.mode` do `.apontiq.json`. A chave nunca teve efeito: o bloqueio vem de marcar o status como obrigatório no GitHub (#280).
+
 ### Adicionado
 
 - Plugin: ganha README, ícone e a versão do Apontiq no manifesto. Com a versão, o Claude Code sabe quando há uma skill mais nova (#283).

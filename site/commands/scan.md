@@ -55,11 +55,11 @@ After the closure come the ignored severe findings, the reviewer scorecard, the 
 | `--json` | — | Report in JSON |
 | `--out <file>` | stdout | Writes the report to a file; a file ending in `.html` or `.htm` gets a web page (see [HTML page](#html-page)) |
 
-The progress line `N PRs read (oldest: <date>)` gives the date of the oldest PR read **inside the window**: the page that reaches the window start also brings older PRs, and their dates are left out. In `apontiq scan --json`, every count the report shows as a percentage comes with that percentage, rounded as in the markdown: `closurePercentages`, `closureByKindPercentages`, and a `percent` or `percentages` field next to the counts of the scorecard, the themes, the paths, the team rules and the preflight measurement. 10 of 16 is `63` in the JSON and `63%` in the markdown; an empty sample is `null`. The two columns the markdown splits Ignored into when some thread has no verdict are always in the JSON, as `noReply` and `repliedWithoutVerdict`, next to `ignorado`. The counts and the exact `share` values stay as they were.
+The progress line `N PRs read (oldest: <date>)` gives the date of the oldest PR read **inside the window**: the page that reaches the window start also brings older PRs, and their dates are left out. In `apontiq scan --json`, every count the report shows as a percentage comes with that percentage, rounded as in the markdown: `closurePercentages`, `closureByKindPercentages`, and a `percent` or `percentages` field next to the counts of the scorecard, the themes, the paths, the team rules and the preflight measurement. 10 of 16 is `63` in the JSON and `63%` in the markdown; an empty sample is `null`. The two columns the markdown splits Ignored into when some thread has no verdict are always in the JSON, as `noReply` and `repliedWithoutVerdict`, next to `ignored`. The counts and the exact `share` values stay as they were.
 
 ```json
-"closure": { "total": 16, "corrigido": 6, "recusado": 0, "resolvido_sem_registro": 0, "alterado_sem_registro": 0, "ignorado": 10, "repliedWithoutVerdict": 0 },
-"closurePercentages": { "corrigido": 38, "recusado": 0, "resolvido_sem_registro": 0, "alterado_sem_registro": 0, "ignorado": 63, "noReply": 63, "repliedWithoutVerdict": 0 }
+"closure": { "total": 16, "fixed": 6, "refused": 0, "resolved_without_record": 0, "changed_without_record": 0, "ignored": 10, "repliedWithoutVerdict": 0 },
+"closurePercentages": { "fixed": 38, "refused": 0, "resolved_without_record": 0, "changed_without_record": 0, "ignored": 63, "noReply": 63, "repliedWithoutVerdict": 0 }
 ```
 
 For a sense of timing: 80 PRs from a large public repository gave 289 threads, classified in about 1 minute. Inside a clone, the first run also links the team rules to themes (see [Team rules](#team-rules)), and that part is the slowest: a few hundred rules take a few minutes, with progress in the log (`Rules: 40/180`). The result stays in the cache, so later runs skip this step.
@@ -134,11 +134,11 @@ This is the state of each finding (review thread) at merge, by kind of reviewer:
 
 | State | How it is detected |
 |---|---|
-| Fixed (`corrigido`) | The PR author or the commit author replies citing a commit from the PR (SHA or link), or the classifier reads in a reply that the fix was made |
-| Refused (`recusado`) | The reply refuses or postpones, with a reason |
-| Resolved without a record (`resolvido_sem_registro`) | Thread resolved with no reply that records a decision |
-| Changed without a record (`alterado_sem_registro`) | The code on the line changed (outdated thread) with no reply that records a decision |
-| Ignored (`ignorado`) | None of the above: no decision, not resolved and the code untouched |
+| Fixed (`fixed`) | The PR author or the commit author replies citing a commit from the PR (SHA or link), or the classifier reads in a reply that the fix was made |
+| Refused (`refused`) | The reply refuses or postpones, with a reason |
+| Resolved without a record (`resolved_without_record`) | Thread resolved with no reply that records a decision |
+| Changed without a record (`changed_without_record`) | The code on the line changed (outdated thread) with no reply that records a decision |
+| Ignored (`ignored`) | None of the above: no decision, not resolved and the code untouched |
 
 A SHA closes the finding only when it comes from someone who can vouch for the fix ([ADR-0008](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0008-sha-so-fecha-pelo-autor.md)): the PR author or the author of the cited commit (the GitHub account linked to the commit's email). A reviewer writing "still breaks in abc1234", a bot (even a bot that authored the PR, such as Dependabot) or anyone else citing a commit closes nothing: the reply counts as a reply without a SHA, and the classifier decides. When the commit's email is not linked to any GitHub account, or is linked to an account GitHub can no longer return (suspended or deleted), only the PR author closes the finding with that SHA. The same goes for PRs read from a cache written before this rule.
 
@@ -170,7 +170,7 @@ Merged PRs created from Jun 7, 2026 to Dec 7, 2026.
 
 ## Closure
 
-State of each finding at merge. **No reply**: no reply from a person with a decision, thread not resolved and code untouched. **Replied, no verdict**: a person replied without citing a SHA, the thread was not resolved and the code was left untouched, but there is no classifier verdict to tell a fix from a refusal. The two columns add up to the `ignorado` state.
+State of each finding at merge. **No reply**: no reply from a person with a decision, thread not resolved and code untouched. **Replied, no verdict**: a person replied without citing a SHA, the thread was not resolved and the code was left untouched, but there is no classifier verdict to tell a fix from a refusal. The two columns add up to the `ignored` state.
 
 | Reviewer | Threads | Fixed | Refused | Resolved without a record | Changed without a record | No reply | Replied, no verdict |
 |---|---|---|---|---|---|---|---|
@@ -178,7 +178,7 @@ State of each finding at merge. **No reply**: no reply from a person with a deci
 …
 ```
 
-The state in the `--json` does not change: both columns are still `ignorado`. Each closure count (`closure`, `closureByKind` and the `closure` of each `reviewerScorecard` row) gains `repliedWithoutVerdict`, how many of the ignored threads had a person's reply without a verdict, and the report gains `withoutVerdict`, how many threads have no verdict. When every thread has both verdicts, the one over every reply and the one over people's replies, both numbers are 0 and the report stays as before. A cache entry from before the people-only verdict has only the first, so `withoutVerdict` is 0 but the scorecard can still split. The `status` closure and the gate do not change: there, a reply without a verdict is still pending.
+The state in the `--json` does not change: both columns are still `ignored`. Each closure count (`closure`, `closureByKind` and the `closure` of each `reviewerScorecard` row) gains `repliedWithoutVerdict`, how many of the ignored threads had a person's reply without a verdict, and the report gains `withoutVerdict`, how many threads have no verdict. When every thread has both verdicts, the one over every reply and the one over people's replies, both numbers are 0 and the report stays as before. A cache entry from before the people-only verdict has only the first, so `withoutVerdict` is 0 but the scorecard can still split. The `status` closure and the gate do not change: there, a reply without a verdict is still pending.
 
 ### Ignored severe findings
 
@@ -205,13 +205,13 @@ How much each reviewer is listened to. Each bot gets a row, by login; people are
 
 - **Findings and PRs.** `Findings` counts the threads the reviewer opened, and `PRs` the merged PRs where they opened at least one.
 - **Closure shares.** They add up to 100% per row: `Fixed`, `Refused`, the two halves of resolved without a record, `Changed without a record` and `Ignored`. Without a classifier, `Ignored` becomes `No reply` and `Replied, no verdict` (see [Without a classifier](#without-a-classifier)). `Changed the code` adds up fixed, resolved with the line changed and changed without a record. It is a signal, not proof: the line may have changed for another reason.
-- **Resolved, split in two.** `Resolved, line changed` is a resolved thread that is also outdated: a likely fix. `Resolved, unchanged` is a resolved thread whose line was left as it was: a likely dismissal. It is the strongest mechanical sign of a noisy bot. When a person replied, a cited commit and then the classifier's verdict decide first, so a verdict of `aceite` (accepted) or `recusa` (refused) moves the thread to `Fixed` or `Refused`.
+- **Resolved, split in two.** `Resolved, line changed` is a resolved thread that is also outdated: a likely fix. `Resolved, unchanged` is a resolved thread whose line was left as it was: a likely dismissal. It is the strongest mechanical sign of a noisy bot. When a person replied, a cited commit and then the classifier's verdict decide first, so a verdict of `accepted` or `refused` moves the thread to `Fixed` or `Refused`.
 - **Bot replies do not count.** A reply written by a bot, the reviewer itself or another one, is nobody's answer: a thread that only bots replied to is decided by the resolved and outdated flags. The verdict the scorecard reads also leaves bots out: the classifier gives a second verdict, over people's replies alone, so a person's "I'll check" followed by a bot's "Fixed." is not a fix. That is why a bot's shares can differ from the `Bot` row of the closure table, which still reads bot replies through the verdict over every reply. A thread that both bots and people replied to, classified before this second verdict existed, is classified again once on the next run; with `--no-classify`, the flags decide it.
 - **With the classifier.** `Severe theme` is the share of the reviewer's classified findings that fall in a severe theme, and `Severe ignored` is the share of those that reached the merge with no decision. `--no-classify` does not call the classifier but still reads the themes an earlier run left in the cache, so these columns, and the two repetition ones, show up whenever some finding has a theme. With no finding classified, they are left out, and a line under the table says they depend on the classifier.
 - **Repetition between reviewers.** `Repeats` is the share of the reviewer's classified findings that repeat a finding another reviewer opened earlier in the same PR. `Unique` is the share that no other reviewer pointed out in the PR. Two findings point at the same thing by the [duplicate rule](/commands/status#duplicates) of `status`: same theme, same file and lines at most 10 apart, chained (a near b and b near c put all three together); an outdated thread counts by the line it was opened on. Who came first is decided by the time of the opening comment, so in a PR where CodeRabbit points at line 10 and Copilot, later, at line 12 with the same theme, the Copilot finding repeats and the CodeRabbit one does not. Neither is unique. Two duplicates from different reviewers opened at the same instant are a tie: neither came first, so neither counts in `Repeats` or in `Unique`. That is why the two columns do not add up to 100%: the rest is the findings the reviewer opened first and another one repeated later, and the ties.
 - **Who counts as another reviewer.** Each bot, by login, and each person, by login, even though people show up only in the `Peers` and `PR author` groups. A bot pointing twice at the same spot does not repeat anyone. A peer repeating another peer does count in the `Peers` row: two people saying the same thing is the repetition the column measures, and the row still names no one.
 
-In the `--json`, the `reviewerScorecard` field has one entry per row, with counts instead of shares: `reviewer` (the bot's login, or `null` for the people groups), `kind` (`bot`, `peer` or `self`), `findings`, `prs`, `closure` (the count per state, without bot replies, `total` and `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `grave`, `graveIgnored`, `repeats` and `unique`. The last two count classified findings, so, like `grave`, they are 0 only when no finding is classified, not even in the cache: with `--no-classify`, the themes an earlier run left in the cache count.
+In the `--json`, the `reviewerScorecard` field has one entry per row, with counts instead of shares: `reviewer` (the bot's login, or `null` for the people groups), `kind` (`bot`, `peer` or `self`), `findings`, `prs`, `closure` (the count per state, without bot replies, `total` and `repliedWithoutVerdict`), `resolvedChangedLine`, `resolvedUnchanged`, `changedCode`, `classified`, `severe`, `severeIgnored`, `repeats` and `unique`. The last two count classified findings, so, like `severe`, they are 0 only when no finding is classified, not even in the cache: with `--no-classify`, the themes an earlier run left in the cache count.
 
 ### Scorecard by PR author {#by-pr-author}
 
@@ -238,7 +238,7 @@ PRs in the window: 80 by people, 25 with an agent (claude 18, copilot 7), 12 by 
 - **What is read.** The `scan` asks GitHub for the message of the last 100 commits of each PR, the same commits it already reads, which costs no extra rate limit points, and keeps in the cache only the co-author and "Generated with" lines, never the rest of the message. A PR read by an older version has none of this and stays out of the cut: a line says how many, and `apontiq scan --refresh` reads them again.
 - **No names.** The rows are the scorecard's: bots by login and people grouped. The PR author is never shown.
 
-In the `--json`, `byPrAuthor` has `pullRequests` (`pessoa`, `agente` and `automacao`), `withoutAuthorKind`, `agentProducts` (`product` and `pullRequests`) and `rows`: `reviewer`, `kind`, `product`, and `pessoa`, `agente` and `sameProduct` (`null` for a reviewer without a product), each with `findings`, `prs`, `changedCode` and `percent`.
+In the `--json`, `byPrAuthor` has `pullRequests` (`person`, `agent` and `automation`), `withoutAuthorKind`, `agentProducts` (`product` and `pullRequests`) and `rows`: `reviewer`, `kind`, `product`, and `person`, `agent` and `sameProduct` (`null` for a reviewer without a product), each with `findings`, `prs`, `changedCode` and `percent`.
 
 ### Cost per finding that changed the code {#bot-costs}
 
@@ -273,7 +273,7 @@ Where a bot keeps pointing at the same theme in the same path and the team disca
 
 …
 
-### `coderabbitai[bot]`: `nomeacao-estilo` in `app/models/`
+### `coderabbitai[bot]`: `naming-style` in `app/models/`
 
 The team discarded 9 of 10 findings (the code changed in 1).
 
@@ -288,9 +288,9 @@ In `app/models/**`, the team discarded 9 of 10 comments about naming, style, rea
 ```
 
 - **The cut.** One bot, one path (cut to 3 directories, as in the predicted review) and one theme, with at least 5 findings in the window and at most 20% of them changing the code, counted as `Changed the code` in the scorecard: fixed, resolved with the line changed or changed without a record. The rest (refused, resolved with the line intact, ignored) is discarded. The most discarded come first, up to 10.
-- **Never a severe theme.** A severe theme, from the taxonomy or from `graveThemes`, never shows, however often it is discarded: Apontiq does not suggest silencing it. Neither do the `outro` theme, files at the repository root and paths whose name has a character that does not fit in a glob.
+- **Never a severe theme.** A severe theme, from the taxonomy or from `check.severeThemes`, never shows, however often it is discarded: Apontiq does not suggest silencing it. Neither do the `other` theme, files at the repository root and paths whose name has a character that does not fit in a glob.
 - **Where the instruction goes.** For CodeRabbit, a document in `.coderabbit/instructions/` with the glob in `paths` (configuration `version: 3`), and the key of the older configuration. For Copilot code review, a file in `.github/instructions/` with `applyTo` and `excludeAgent: "cloud-agent"`, so that Copilot's coding agent does not read it. For any other bot, the instruction and the glob, to put wherever that bot takes its configuration.
-- **Narrow, never silence.** The instruction asks the bot to point out the theme in that path only when it is a defect, and to keep pointing out anything about security, secrets or customer data, because a theme's description can name something serious (a test with real customer data, in `spec-setup-errado`).
+- **Narrow, never silence.** The instruction asks the bot to point out the theme in that path only when it is a defect, and to keep pointing out anything about security, secrets or customer data, because a theme's description can name something serious (a test with real customer data, in `wrong-test-setup`).
 - **Only a suggestion.** The instruction has only Apontiq's text: the glob, the theme's description and the counts, never a review comment. `scan` does not write it anywhere: changing what a bot reviews is the team's decision, and `.github/` is a sensitive path.
 - **Needs the themes.** Without the classifier, and with no theme in the cache, the section says so in one line. With themes and nothing above the cut, it says that too. It only shows up when some bot opened a finding.
 
@@ -311,12 +311,12 @@ By path, how much of what peers catch no bot caught. It helps decide where a per
 ```
 
 - **Peer findings that changed the code:** peer findings in the path (cut to 3 directories, as in the predicted review) that changed the code, counted as `Changed the code` in the scorecard.
-- **Only people:** of those, the ones with no bot in the same duplicate group of the PR (same theme, same file, lines at most 10 apart, as in `status`). Only threads with a theme are compared: a bot finding the classifier left without a theme does not count as coverage, so with threads still unclassified the column can count a finding a bot did point out. **Severe** counts the severe themes among them, `graveThemes` included.
+- **Only people:** of those, the ones with no bot in the same duplicate group of the PR (same theme, same file, lines at most 10 apart, as in `status`). Only threads with a theme are compared: a bot finding the classifier left without a theme does not count as coverage, so with threads still unclassified the column can count a finding a bot did point out. **Severe** counts the severe themes among them, `check.severeThemes` included.
 - **Repeated a bot:** peer findings, whatever their closure, that came after a bot's on the same spot.
-- **The cut:** at least 3 findings that only people pointed out, the most first, up to 10. The `outro` theme and files at the repository root are left out.
+- **The cut:** at least 3 findings that only people pointed out, the most first, up to 10. The `other` theme and files at the repository root are left out.
 - **Only peers, never by name.** The PR author commenting on their own PR does not count. Without the classifier, the section says it needs the themes. Without peers, it does not show.
 
-In the `--json`, `peopleOnly` has `entries` (`prefix`, `peerChangedCode`, `peopleOnly`, `peopleOnlyGrave`, `repeatedBot` and `percent`, the share of `peopleOnly` in `peerChangedCode`) and `omitted`.
+In the `--json`, `peopleOnly` has `entries` (`prefix`, `peerChangedCode`, `peopleOnly`, `peopleOnlySevere`, `repeatedBot` and `percent`, the share of `peopleOnly` in `peerChangedCode`) and `omitted`.
 
 ### Themes
 
@@ -343,12 +343,12 @@ Rules added to CLAUDE.md, AGENTS.md, the skills and `.claude/rules/`, read from 
 
 - AGENTS.md removed on Sep 30, 2026: 5 rules
 
-- The rule "A comment does not state a fact about another file without a spec." came in on Aug 21, 2026 (CLAUDE.md, 3f2a9c1); the theme comentario-afirma-sem-trava went from 1% (3 of 290 threads) to 3.4% (10 of 294), over 60 days before and after.
-- The rule "Batch the loads in resolvers." came in on Sep 2, 2026 (.claude/rules/graphql.md, 8d1e0b4); counting only the threads under `app/graphql/**`, the theme n-mais-1 went from 12% (5 of 41 threads) to 4.5% (2 of 44), over 60 days before and after.
+- The rule "A comment does not state a fact about another file without a spec." came in on Aug 21, 2026 (CLAUDE.md, 3f2a9c1); the theme unverified-comment-claim went from 1% (3 of 290 threads) to 3.4% (10 of 294), over 60 days before and after.
+- The rule "Batch the loads in resolvers." came in on Sep 2, 2026 (.claude/rules/graphql.md, 8d1e0b4); counting only the threads under `app/graphql/**`, the theme n-plus-1 went from 12% (5 of 41 threads) to 4.5% (2 of 44), over 60 days before and after.
 ```
 
 - **Where the rules come from.** From the git history of `CLAUDE.md`, `AGENTS.md` (at the root or in subfolders), the skills in `.claude/skills/**/SKILL.md` and the rules by area in `.claude/rules/**/*.md`. The front matter of a file (the block that opens with `---` on the first line and closes at the next `---`, where `.claude/rules/` keeps its `paths`) is not read as a rule. Claude Code uses `paths` to decide when to load the file, and Apontiq reads it too, as it was in the commit that added each rule, to measure the effect (see **Effect**). [`preflight`](/commands/preflight) still matches a rule to a diff by the paths its text cites. Each bullet, numbered item or paragraph that a commit adds or edits becomes a rule, with the commit's date and short SHA. Headings, code blocks, tables, bare links, front matter keys and short lines are left out, and so is anything that is not a rule: an intro that ends in a colon ("In the billing service folder:"), a path on its own (`src/billing/invoice.ts`) and a command on its own (`npm test`, or a line that starts with `npm`, `npx`, `pnpm`, `yarn`, `just`, `make`, `cargo`, `go`, `bundle`, `rails`, `python`, `pip`, `uv` or `git`). "Run `npm test` before opening a PR" is still a rule. An edited rule counts as a new rule on the date of the edit, and the previous version is marked as removed.
-- **Rule theme.** A structured call to the same classifier as the scan (`claude -p` or `codex exec`, with the same model), separate from the thread classification and in batches of 40 rules (with one progress line per batch, as with threads), links each rule to a taxonomy theme, to a new label (`outro`, other) or to none (`nenhum`, none, for command descriptions and context). The result is cached by the hash of the rule text and the taxonomy version: the second run does not reclassify identical rules. Only the rules that were in force at some point in the scan window (added before its end and not removed before its start) go to the classifier: in a long history, rules removed months ago cost no call and stay out of the effect calculation. With `--no-classify`, only what was already in the cache shows up.
+- **Rule theme.** A structured call to the same classifier as the scan (`claude -p` or `codex exec`, with the same model), separate from the thread classification and in batches of 40 rules (with one progress line per batch, as with threads), links each rule to a taxonomy theme, to a new label (`other`, other) or to none (`nenhum`, none, for command descriptions and context). The result is cached by the hash of the rule text and the taxonomy version: the second run does not reclassify identical rules. Only the rules that were in force at some point in the scan window (added before its end and not removed before its start) go to the classifier: in a long history, rules removed months ago cost no call and stay out of the effect calculation. With `--no-classify`, only what was already in the cache shows up.
 - **Effect.** For each rule with a theme, compares the theme's share of the classified threads in the 60 days before and the 60 days after the rule's date. The two windows shrink together to fit the scan period, so they always have the same length. Only rules with **at least 20 classified threads in each window** make it into the markdown; the others stay in the `--json`. The difference does not prove that the rule caused the change.
 - **Rules with `paths`.** A rule from a `.claude/rules/` file with `paths` only loads for the files that match them, so its effect counts only the classified threads whose file matches one of its globs, in both windows. The globs follow Claude Code's syntax: `**` crosses folders, `*` and `?` stay inside one, and `{a,b}` picks one of the options. A rule for one folder is then measured on that folder, not diluted by the whole repository. The markdown shows the globs next to the rule. In a folder with little review, the rule may not reach the 20 threads per window and stays only in the `--json`.
 
@@ -391,8 +391,8 @@ The last section measures `apontiq preflight`: do the predicted themes still com
 
 | Theme | Paths | With preflight | Without preflight (baseline) | |
 |---|---|---|---|---|
-| migration-schema | `db/migrate` | 1 of 5 PRs (20%) | 14 of 22 PRs (64%) | |
-| autorizacao-tenant | `app/graphql/mutations` | 2 of 4 PRs (50%) | 9 of 17 PRs (53%) | not enough data |
+| schema-migration | `db/migrate` | 1 of 5 PRs (20%) | 14 of 22 PRs (64%) | |
+| tenant-authorization | `app/graphql/mutations` | 2 of 4 PRs (50%) | 9 of 17 PRs (53%) | not enough data |
 ```
 
 The scan reads the runs recorded in `preflight-runs.json` in the cache and links each merged PR in the window to the latest run before the merge, by the PR's source branch or by a head SHA that is one of the PR's commits (the branch name survives a rebase; the SHA survives a renamed branch). For those PRs, it compares the predicted themes with the themes of the classified threads the PR received.

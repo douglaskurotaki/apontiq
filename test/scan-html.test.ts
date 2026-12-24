@@ -12,14 +12,14 @@ import { buildReport, toRows } from "../src/report/aggregate.ts";
 import { markdownToHtml, renderScanHtml } from "../src/report/html.ts";
 import { comment, fakeContext, prNode, pullRequest, thread, threadNode } from "./fixtures.ts";
 
-const ignoredGrave = thread([comment("coderabbitai", "vaza entre tenants", { authorIsBot: true })], { path: "app/graphql/mutations/x.rb" });
+const ignoredSevere = thread([comment("coderabbitai", "vaza entre tenants", { authorIsBot: true })], { path: "app/graphql/mutations/x.rb" });
 const fixed = thread([comment("bruno", "N+1"), comment("ana", "feito em a1b2c3d")]);
 const refused = thread([comment("ana", "nome ruim"), comment("ana", "mantive, é o termo do domínio")]);
-const prs = [pullRequest(7, [ignoredGrave, fixed]), pullRequest(8, [refused])];
+const prs = [pullRequest(7, [ignoredSevere, fixed]), pullRequest(8, [refused])];
 const classifications = new Map<string, Classification>([
-  [ignoredGrave.id, { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" }],
-  [fixed.id, { theme: "n-mais-1", newLabel: null, verdict: "ambigua" }],
-  [refused.id, { theme: "outro", newLabel: "termo-dominio", verdict: "recusa" }],
+  [ignoredSevere.id, { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" }],
+  [fixed.id, { theme: "n-plus-1", newLabel: null, verdict: "ambiguous" }],
+  [refused.id, { theme: "other", newLabel: "termo-dominio", verdict: "refused" }],
 ]);
 const window = { since: new Date("2026-06-06T00:00:00Z"), until: new Date("2026-12-06T00:00:00Z") };
 const report = buildReport({ repo: "acme/api", ...window, prs, rows: toRows(prs, classifications), classifiers: ["claude-code:sonnet"] });
@@ -63,7 +63,7 @@ describe("scan report as HTML", () => {
   it("escapes what comes from GitHub and the repository", () => {
     const hostile = thread([comment('<b onclick="x">bot</b>', "x", { authorIsBot: true })]);
     const hostilePrs = [pullRequest(9, [hostile])];
-    const label = new Map<string, Classification>([[hostile.id, { theme: "outro", newLabel: '<img src=x onerror="alert(1)">', verdict: "sem_resposta" }]]);
+    const label = new Map<string, Classification>([[hostile.id, { theme: "other", newLabel: '<img src=x onerror="alert(1)">', verdict: "no_reply" }]]);
     const html = renderScanHtml(buildReport({ repo: "acme/api", ...window, prs: hostilePrs, rows: toRows(hostilePrs, label), classifiers: ["claude-code:sonnet"] }), "en");
     assert.match(html, /<code>&lt;b onclick=&quot;x&quot;&gt;bot&lt;\/b&gt;\[bot\]<\/code>/);
     assert.match(html, /<code>&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;<\/code>/);

@@ -15,7 +15,7 @@ import {
   type Command,
   type CommandContext,
 } from "./command.ts";
-import { loadStatus, silentGraveRule, type StatusDeps, type StatusOptions } from "./status.ts";
+import { loadStatus, silentSevereRule, type StatusDeps, type StatusOptions } from "./status.ts";
 
 /** The status of the PR, narrowed to what still needs a decision. Same fetch, same classifier, same cache. */
 export async function runResolve(options: StatusOptions, deps: StatusDeps): Promise<ResolveBrief> {
@@ -64,7 +64,7 @@ export const resolveCommand: Command = {
     const number = await resolvePullRequestNumber(positionals[0], repo, context);
 
     const brief = await runResolve(
-      { repo, number, batchSize: 30, concurrency: 2, graveThemes: config.graveThemes, silentGrave: silentGraveRule(config), language: context.language },
+      { repo, number, batchSize: 30, concurrency: 2, severeThemes: config.check.severeThemes, silentSevere: silentSevereRule(config), language: context.language },
       { graphql: await context.graphql(), classifier, cache: createCache(cacheDir(repo, context.env)), log: context.log },
     );
     if (values.json) {
