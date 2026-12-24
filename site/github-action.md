@@ -28,7 +28,7 @@ jobs:
   fechamento:
     runs-on: ubuntu-latest
     steps:
-      - uses: douglaskurotaki/apontiq@v0.6.0
+      - uses: douglaskurotaki/apontiq@v0.7.0
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
@@ -75,7 +75,7 @@ jobs:
       cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
-      - uses: douglaskurotaki/apontiq@v0.6.0
+      - uses: douglaskurotaki/apontiq@v0.7.0
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```

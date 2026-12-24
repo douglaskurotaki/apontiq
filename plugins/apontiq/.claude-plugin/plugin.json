@@ -1,6 +1,6 @@
 {
   "name": "apontiq",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "The skill that apontiq init writes: run apontiq preflight before opening a PR, apontiq resolve when handling its review, and apontiq reply after each fix or refusal. Needs the apontiq CLI (npm install -g apontiq).",
   "author": {
     "name": "Douglas Kurotaki",
