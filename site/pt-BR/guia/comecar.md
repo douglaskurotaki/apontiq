@@ -79,7 +79,23 @@ Para ter a skill em todos os repositórios que você abrir, instale-a para você
 /plugin install apontiq@apontiq
 ```
 
-O plugin traz só a skill, em inglês: o mesmo texto que o `init` grava com a CLI em inglês. Para a skill em pt-BR, use o `init` com a CLI em pt-BR. Sem o `init`, a CLI usa os padrões da [configuração](/pt-BR/guia/configuracao), e o Codex e os outros agentes ficam sem o bloco do AGENTS.md. Fique com o plugin ou com a skill do `init`, não com os dois, ou o Claude Code carrega as mesmas instruções duas vezes. Para pegar uma skill mais nova: `/plugin marketplace update apontiq`.
+O plugin traz só a skill, em inglês: o mesmo texto que o `init` grava com a CLI em inglês. Para a skill em pt-BR, use o `init` com a CLI em pt-BR. Sem o `init`, a CLI usa os padrões da [configuração](/pt-BR/guia/configuracao), e os agentes que leem o AGENTS.md ficam sem o bloco dele. Fique com o plugin ou com a skill do `init`, não com os dois, ou o Claude Code carrega as mesmas instruções duas vezes. Para pegar uma skill mais nova: `/plugin marketplace update apontiq`.
+
+**O mesmo plugin no Codex e no Copilot CLI.** Os dois leem o marketplace do Claude Code, então a mesma skill instala neles, para você, e não para o repositório. No Codex:
+
+```bash
+codex plugin marketplace add douglaskurotaki/apontiq
+codex plugin add apontiq@apontiq
+```
+
+No GitHub Copilot CLI:
+
+```bash
+copilot plugin marketplace add douglaskurotaki/apontiq
+copilot plugin install apontiq@apontiq
+```
+
+O plugin não instala a CLI: o `npm install -g apontiq` continua necessário. Num repositório em que o `init` já escreveu o bloco do AGENTS.md, dispense o plugin, ou o agente recebe as instruções duas vezes.
 
 **3. Feche o ciclo de um PR.**
 
