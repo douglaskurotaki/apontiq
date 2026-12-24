@@ -108,7 +108,7 @@ Apontiq 0.4.0, running the source in /home/runner/work/_actions/douglaskurotaki/
 To pin to a commit, use the full SHA instead of the tag and keep the version in a comment:
 
 ```yaml
-      - uses: douglaskurotaki/apontiq@15866244925b9b3ae43ce139b33739af8e4d8eda # v0.6.0
+      - uses: douglaskurotaki/apontiq@2f6dfd387662ce9bc0a247ac81f85452679d05cd # v0.7.0
 ```
 
 To find the SHA of another version:
