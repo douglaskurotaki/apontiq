@@ -27,7 +27,7 @@ O `preflight` e o `resolve` aceitam [`--run [claude|codex]`](/pt-BR/comandos/run
 | `--model <modelo>` | `scan`, `status`, `resolve` | Modelo do classificador (`haiku`, `sonnet`, `opus`… no Claude) |
 | `--classifier-auth <modo>` | `scan`, `status`, `resolve` | `subscription` (padrão) ou `api-key`, que cobra na [chave de API do ambiente](/pt-BR/guia/privacidade#modo-api-key) |
 | `--no-classify` | `scan`, `status`, `resolve` | Não chama o classificador; usa só o fechamento mecânico e o cache |
-| `--json` | `scan`, `preflight`, `status`, `resolve` | Saída em JSON. A do `status` e a do `resolve` têm `schemaVersion` |
+| `--json` | `scan`, `preflight`, `status`, `resolve` | Saída em JSON, com `schemaVersion` como primeira chave. Dentro de uma versão, só entram chaves novas |
 | `--dry-run` | `init`, `status --post`, `reply` | Mostra o que faria, sem gravar nem publicar |
 
 O GitHub é acessado com `GH_TOKEN`, `GITHUB_TOKEN` ou o login do `gh`. A configuração opcional fica no [`.apontiq.json`](/pt-BR/guia/configuracao).

@@ -9,9 +9,9 @@ import type { Git } from "../git.ts";
 import { loadTeamRules } from "../rules/load-team-rules.ts";
 import type { ClassifiedTeamRule } from "../domain/team-rules.ts";
 import { formatRepo } from "../github/repo.ts";
-import { THEME_DESCRIPTIONS_EN } from "../i18n/theme-descriptions.ts";
 import { messagesFor, type Language } from "../i18n/language.ts";
 import { renderBrief } from "../report/brief.ts";
+import { renderPreflightJson } from "../report/json.ts";
 import { preflightNextSteps, runModeSection } from "../report/run-mode.ts";
 import { cacheDir, createCache, type Cache, type ClassificationCache } from "../store/cache.ts";
 import { resolveConfig, resolveRepo, resolveRunAgent, runBriefWithAgent, type Command } from "./command.ts";
@@ -170,9 +170,7 @@ export const preflightCommand: Command = {
       { git: context.git, cwd: context.cwd, cache: createCache(cacheDir(repo, context.env)) },
     );
     if (values.json) {
-      // The brief keeps the taxonomy's description for the pt-BR text; the JSON speaks English in every language (ADR-0020).
-      const predictions = brief.predictions.map((item) => ({ ...item, description: THEME_DESCRIPTIONS_EN[item.theme] ?? item.description }));
-      context.stdout(`${JSON.stringify({ ...brief, predictions }, null, 2)}\n`);
+      context.stdout(renderPreflightJson(brief));
       return;
     }
     const markdown = renderBrief(brief, context.language);

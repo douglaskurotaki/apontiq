@@ -31,7 +31,7 @@ The CLI speaks English, or Brazilian Portuguese with a `pt*` locale (see [Langua
 | `--model <model>` | `scan`, `status`, `resolve` | Classifier model (`haiku`, `sonnet`, `opus`… for Claude) |
 | `--classifier-auth <mode>` | `scan`, `status`, `resolve` | `subscription` (default) or `api-key`, which bills the [API key in the environment](/guide/privacy#api-key-mode) |
 | `--no-classify` | `scan`, `status`, `resolve` | Does not call the classifier; uses only the mechanical closure and the cache |
-| `--json` | `scan`, `preflight`, `status`, `resolve` | JSON output. The `status` and `resolve` outputs have `schemaVersion` |
+| `--json` | `scan`, `preflight`, `status`, `resolve` | JSON output, with `schemaVersion` as the first key. Within a version, keys are only added |
 | `--dry-run` | `init`, `status --post`, `reply` | Shows what it would do, without writing or publishing |
 
 The CLI reaches GitHub with `GH_TOKEN`, `GITHUB_TOKEN` or your `gh` login. Optional configuration lives in [`.apontiq.json`](/guide/configuration).

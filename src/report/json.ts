@@ -1,6 +1,12 @@
+import type { PreflightBrief } from "../domain/preflight.ts";
 import { CLOSURES } from "../domain/types.ts";
+import { THEME_DESCRIPTIONS_EN } from "../i18n/theme-descriptions.ts";
 import type { AuthorGroupCounts, ClosureCounts, ScanReport } from "./aggregate.ts";
 import { roundedPercent } from "./percent.ts";
+
+/** Add fields; never rename or drop one within a version. The key sets are fixed in `test/json-contract.test.ts`. */
+export const SCAN_SCHEMA_VERSION = 1;
+export const PREFLIGHT_SCHEMA_VERSION = 1;
 
 function closurePercentages(counts: ClosureCounts) {
   return {
@@ -18,6 +24,7 @@ function withPercent(group: AuthorGroupCounts) {
 export function renderScanJson(report: ScanReport): string {
   const { severeIgnored, preflight, teamRules, botConfig } = report;
   return `${JSON.stringify({
+    schemaVersion: SCAN_SCHEMA_VERSION,
     ...report,
     closurePercentages: closurePercentages(report.closure),
     closureByKindPercentages: {
@@ -74,7 +81,7 @@ export function renderScanJson(report: ScanReport): string {
     },
     ...(teamRules?.available && { teamRules: {
       ...teamRules,
-      rules: teamRules.rules.map((rule) => {
+      rules: teamRules.rules.map(({ generatedTheme, ...rule }) => {
         if (!rule.effect) return rule;
         const { before, after } = rule.effect;
         return {
@@ -102,4 +109,10 @@ export function renderScanJson(report: ScanReport): string {
       }),
     } }),
   }, null, 2)}\n`;
+}
+
+/** The brief keeps the taxonomy's description for the pt-BR text; the JSON speaks English in every language (ADR-0020). */
+export function renderPreflightJson(brief: PreflightBrief): string {
+  const predictions = brief.predictions.map((item) => ({ ...item, description: THEME_DESCRIPTIONS_EN[item.theme] ?? item.description }));
+  return `${JSON.stringify({ schemaVersion: PREFLIGHT_SCHEMA_VERSION, ...brief, predictions }, null, 2)}\n`;
 }
