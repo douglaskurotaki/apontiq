@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { PreflightBrief } from "../src/domain/preflight.ts";
+import type { GraphQL } from "../src/github/graphql.ts";
+import type { PullRequestNode } from "../src/github/pull-requests.ts";
+import { main } from "../src/main.ts";
 import type { AuthorGroupCounts, ClosureCounts, ScanReport } from "../src/report/aggregate.ts";
 import { renderPreflightJson, renderScanJson } from "../src/report/json.ts";
-import type { ResolveBrief } from "../src/report/resolve.ts";
-import type { StatusReport } from "../src/report/status.ts";
+import { fakeContext, prNode, threadNode } from "./fixtures.ts";
 
 /** Every key of a JSON value as a path, in the order it appears; the items of an array share one path. */
 function keyPaths(value: unknown, at = ""): string[] {
@@ -114,45 +119,33 @@ const PREFLIGHT: PreflightBrief = {
   otherRules: 0,
 };
 
-const PULL_REQUEST = { number: 7, title: "Add index", url: "https://github.com/acme/api/pull/7", state: "OPEN" as const, author: "ana", headSha: "a1b2c3d" };
-const SEVERITY = { level: "high" as const, label: "high (Major)" };
-const STATUS: StatusReport = {
-  schemaVersion: 3,
-  repo: "acme/api",
-  pullRequest: { ...PULL_REQUEST, sameHeadPullRequests: [] },
-  classifiers: ["fake:model"],
-  summary: {
-    threads: 1, findings: 1, byState: { pending: 1, ignored: 0, fixed: 0, refused: 0, resolved_without_record: 0, changed_without_record: 0 },
-    pending: 1, decided: 0, severePending: 0, duplicateGroups: 0, classified: 1,
-  },
-  findings: [
-    {
-      id: "a-94181a2", threadId: "T1", url: "https://github.com/acme/api/pull/7#discussion_r1", path: "app/a.rb", line: 1, originalLine: 1, reviewer: "coderabbitai", reviewerKind: "bot",
-      state: "pending", theme: "n-plus-1", newLabel: null, verdict: "no_reply", severe: false, severity: SEVERITY, summary: "N+1", replies: 0, createdAt: AT, duplicateOf: null, groupState: "pending", resolvedSilently: false,
-    },
-  ],
-};
-const RESOLVE: ResolveBrief = {
-  schemaVersion: 3,
-  repo: "acme/api",
-  pullRequest: { ...PULL_REQUEST, headRefName: "feat-index" },
-  classifiers: ["fake:model"],
-  summary: { items: 1, threads: 1, files: 1, severe: 0 },
-  items: [
-    {
-      ids: ["a-94181a2"], theme: "n-plus-1", severe: false, severity: SEVERITY, path: "app/a.rb", line: 1,
-      threads: [
-        { id: "a-94181a2", threadId: "T1", url: "https://github.com/acme/api/pull/7#discussion_r1", reviewer: "coderabbitai", reviewerKind: "bot", line: 1, originalLine: 1, comment: "N+1", replies: 0, severity: SEVERITY, resolvedSilently: false, duplicateOf: null },
-      ],
-    },
-  ],
+const OPEN_PR: PullRequestNode = {
+  ...prNode(7, AT, [threadNode("T1", [["coderabbitai", "_⚠️ Potential issue_ | _🟠 Major_\n\n**N+1 in the resolver.**", "Bot"]])]),
+  state: "OPEN",
+  mergedAt: null,
 };
 
-const CONTRACTS: Array<{ command: string; version: number; json: unknown; keys: string[] }> = [
+/** What the command prints for a PR with one pending finding, whose bot wrote a severity. */
+async function commandJson(command: "status" | "resolve"): Promise<unknown> {
+  const dir = await mkdtemp(join(tmpdir(), "apontiq-contract-"));
+  try {
+    const context = fakeContext({
+      env: { APONTIQ_CACHE_DIR: dir },
+      git: async () => "",
+      graphql: async () => (async () => ({ repository: { pullRequest: OPEN_PR } })) as GraphQL,
+    });
+    assert.equal(await main([command, "7", "--repo", "acme/api", "--no-classify", "--json"], context), 0, context.logs.join("\n"));
+    return JSON.parse(context.out.join(""));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+const CONTRACTS: Array<{ command: string; version: number; json: () => unknown; keys: string[] }> = [
   {
     command: "scan",
     version: 1,
-    json: JSON.parse(renderScanJson(SCAN)),
+    json: () => JSON.parse(renderScanJson(SCAN)),
     keys: [
       "schemaVersion",
       "repo",
@@ -444,7 +437,7 @@ const CONTRACTS: Array<{ command: string; version: number; json: unknown; keys: 
   {
     command: "preflight",
     version: 1,
-    json: JSON.parse(renderPreflightJson(PREFLIGHT)),
+    json: () => JSON.parse(renderPreflightJson(PREFLIGHT)),
     keys: [
       "schemaVersion",
       "repo",
@@ -495,7 +488,7 @@ const CONTRACTS: Array<{ command: string; version: number; json: unknown; keys: 
   {
     command: "status",
     version: 3,
-    json: STATUS,
+    json: () => commandJson("status"),
     keys: [
       "schemaVersion",
       "repo",
@@ -551,7 +544,7 @@ const CONTRACTS: Array<{ command: string; version: number; json: unknown; keys: 
   {
     command: "resolve",
     version: 3,
-    json: RESOLVE,
+    json: () => commandJson("resolve"),
     keys: [
       "schemaVersion",
       "repo",
@@ -598,8 +591,9 @@ const CONTRACTS: Array<{ command: string; version: number; json: unknown; keys: 
 ];
 
 describe("--json contract", () => {
-  for (const { command, version, json, keys } of CONTRACTS) {
-    it(`${command} keeps every key of schemaVersion ${version}`, () => {
+  for (const { command, version, json: read, keys } of CONTRACTS) {
+    it(`${command} keeps every key of schemaVersion ${version}`, async () => {
+      const json = await read();
       const paths = keyPaths(json);
       assert.equal(paths[0], "schemaVersion", "the version comes first");
       assert.equal((json as { schemaVersion: number }).schemaVersion, version);
