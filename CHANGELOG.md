@@ -4,6 +4,10 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ## [Não lançado]
 
+### Adicionado
+
+- README e site: como instalar o plugin do Apontiq no Codex e no GitHub Copilot CLI, que leem o mesmo marketplace do Claude Code (#276).
+
 ## [0.6.0] - 2026-12-24
 
 ### Adicionado
