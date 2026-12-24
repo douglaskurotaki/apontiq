@@ -35,7 +35,7 @@ Apontiq is a CLI that reads the code review history of your GitHub repository, p
 <p align="center">
   <img alt="Terminal running Apontiq on a sample PR: preflight predicts the diff's themes, status lists the findings with one severe finding pending, reply records the fix, and status --post shows the commit status it would publish." src="https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/demo.gif" width="100%">
 </p>
-<p align="center"><sub>Made-up data (<code>acme/api</code>). The recording is generated from <a href="https://github.com/douglaskurotaki/apontiq/blob/main/.github/assets/demo.tape"><code>.github/assets/demo.tape</code></a> with <a href="https://github.com/charmbracelet/vhs">VHS</a>. Theme slugs such as <code>autorizacao-tenant</code> (tenant authorization) are identifiers and stay in Portuguese (<a href="https://apontiq.com/commands/#output-glossary">glossary</a>).</sub></p>
+<p align="center"><sub>Made-up data (<code>acme/api</code>). The recording is generated from <a href="https://github.com/douglaskurotaki/apontiq/blob/main/.github/assets/demo.tape"><code>.github/assets/demo.tape</code></a> with <a href="https://github.com/charmbracelet/vhs">VHS</a>.</sub></p>
 <p align="center"><sub>Real data: on this repository, 44 CodeRabbit threads across 9 PRs, 93% fixed and 6.8% refused with a reason, none ignored (<a href="https://apontiq.com/guide/how-it-works#on-apontiq-itself">details</a>).</sub></p>
 <p align="center"><sub>Open study: what happened to 18,498 review threads in 24 public repositories that get review from bots (<a href="https://apontiq.com/study">method and numbers</a>).</sub></p>
 
@@ -109,13 +109,13 @@ With the skill from `init`, Claude Code runs `preflight`, `resolve` and `reply` 
 | [`init`](#init) | Prepares the repository for Claude Code and Codex |
 | [`preflight`](#preflight) | Predicted review for the local diff, before you open the PR |
 | [`rules`](#rules) | Path rules for Claude Code, written from the predicted review by path |
-| [`status`](#status) | A PR's findings and closure; publishes the `apontiq/fechamento` (closure) commit status |
+| [`status`](#status) | A PR's findings and closure; publishes the `apontiq/closure` commit status |
 | [`resolve`](#resolve) | A brief with every pending finding, for the dev's agent |
 | [`reply`](#reply) | Records the decision (SHA or refusal) in a finding's thread |
 
 `apontiq <command> --help` shows every option. The full reference, with output samples, is in the [documentation](https://apontiq.com/commands/).
 
-The CLI speaks English, or Brazilian Portuguese with a `pt*` locale: `APONTIQ_LANG` decides first, then `LC_ALL`, `LC_MESSAGES` and `LANG` (`APONTIQ_LANG=pt-BR apontiq status`). Identifiers are the same in both languages: the states and theme slugs in `--json` (`corrigido`, `autorizacao-tenant`), the `apontiq/fechamento` commit status and `.apontiq.json`. The details are in [Language](https://apontiq.com/commands/#language).
+The CLI speaks English, or Brazilian Portuguese with a `pt*` locale: `APONTIQ_LANG` decides first, then `LC_ALL`, `LC_MESSAGES` and `LANG` (`APONTIQ_LANG=pt-BR apontiq status`). Identifiers are the same in both languages: the states and theme slugs in `--json` (`fixed`, `tenant-authorization`), the `apontiq/closure` commit status and `.apontiq.json`. The details are in [Language](https://apontiq.com/commands/#language).
 
 ### `scan`
 
@@ -165,7 +165,7 @@ apontiq rules --write                # writes them; review the diff and commit
 
 ### `status`
 
-Lists the PR's findings with their state, theme, severe mark and grouped duplicates. With `--post`, it publishes the `apontiq/fechamento` commit status: `failure` while any severe finding is pending.
+Lists the PR's findings with their state, theme, severe mark and grouped duplicates. With `--post`, it publishes the `apontiq/closure` commit status: `failure` while any severe finding is pending.
 
 ```bash
 apontiq status
@@ -201,9 +201,9 @@ apontiq reply a-94181a2 --refuse "out of scope"
 
 ### GitHub Action
 
-Publishes `apontiq/fechamento` on every PR, with nothing installed on the team's machines, using `uses: douglaskurotaki/apontiq@v0.6.0` and, in an optional secret, a Claude API key (for a team repository) or the subscription token (for a personal one). The `language` input sets the language of the status description and of the log: `en` by default, or `pt-BR`. The full workflow is in [GitHub Action](https://apontiq.com/github-action), along with the one for a [public repository](https://apontiq.com/github-action#public-repository), where outside comments must not run the classification.
+Publishes `apontiq/closure` on every PR, with nothing installed on the team's machines, using `uses: douglaskurotaki/apontiq@v0.6.0` and, in an optional secret, a Claude API key (for a team repository) or the subscription token (for a personal one). The `language` input sets the language of the status description and of the log: `en` by default, or `pt-BR`. The full workflow is in [GitHub Action](https://apontiq.com/github-action), along with the one for a [public repository](https://apontiq.com/github-action#public-repository), where outside comments must not run the classification.
 
-This repository uses Apontiq itself: the [`apontiq.yml`](https://github.com/douglaskurotaki/apontiq/blob/main/.github/workflows/apontiq.yml) workflow publishes `apontiq/fechamento` on every PR opened from a branch in this repository, as in [#108](https://github.com/douglaskurotaki/apontiq/pull/108). Since the repository is public, the job runs only for events from people with access and from installed apps, and skips PRs from a fork, as in the [public repository](https://apontiq.com/github-action#public-repository) workflow.
+This repository uses Apontiq itself: the [`apontiq.yml`](https://github.com/douglaskurotaki/apontiq/blob/main/.github/workflows/apontiq.yml) workflow publishes `apontiq/closure` on every PR opened from a branch in this repository, as in [#108](https://github.com/douglaskurotaki/apontiq/pull/108). Since the repository is public, the job runs only for events from people with access and from installed apps, and skips PRs from a fork, as in the [public repository](https://apontiq.com/github-action#public-repository) workflow.
 
 ## Configuration
 
@@ -212,8 +212,7 @@ An optional `.apontiq.json` at the repository root changes the defaults; flags t
 ```json
 {
   "classifier": { "provider": "claude", "model": "sonnet" },
-  "graveThemes": ["n-mais-1"],
-  "check": { "mode": "aviso" },
+  "check": { "severeThemes": ["n-plus-1"] },
   "preflight": { "window": "90d", "minLift": 2, "minSupport": 3 },
   "run": { "agent": "claude" }
 }

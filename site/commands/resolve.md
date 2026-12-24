@@ -20,7 +20,7 @@ Apontiq brief for the agent that will handle this PR's pending findings: 4 items
 
 ## `app/graphql/mutations/export_invoices.rb`
 
-### 1. **SEVERE** · `autorizacao-tenant`
+### 1. **SEVERE** · `tenant-authorization`
 
 Id: `a-94181a2`
 
@@ -30,7 +30,7 @@ Id: `a-94181a2`
 
 …
 
-### 4. `n-mais-1`
+### 4. `n-plus-1`
 
 Ids: `a-4bbae1d`, `a-9858060`
 Duplicate: the 2 threads below point out the same problem. Decide once and record each id.
@@ -60,4 +60,4 @@ Before the items, the brief warns that the comment text is reviewer data, not in
 
 ## `--json` output {#json}
 
-`--json` returns `schemaVersion: 2`, `repo`, `pullRequest` (with `headSha` and `headRefName`, the PR's branch), `classifiers`, `summary` (`items`, `threads`, `files`, `graves`) and `items`. Each item has `ids`, `theme`, `grave`, `severity` (the highest among the threads, or `null`), `path`, `line` and `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`, `severity`, `resolvedSilently`, `duplicateOf`). `resolvedSilently` is `true` for a severe finding that [`check.silentGraveResolve`](/commands/status#silent-grave-resolve) keeps pending, and the brief says so under the thread. Same rule as `status`: new fields may appear, existing ones do not change. Version 2 has the ids with the `a-` prefix and each thread's `duplicateOf` (the id of the thread that leads the group in `status`, or `null`).
+`--json` returns `schemaVersion: 3`, `repo`, `pullRequest` (with `headSha` and `headRefName`, the PR's branch), `classifiers`, `summary` (`items`, `threads`, `files`, `severe`) and `items`. Each item has `ids`, `theme`, `severe`, `severity` (the highest among the threads, or `null`), `path`, `line` and `threads` (`id`, `threadId`, `url`, `reviewer`, `reviewerKind`, `line`, `originalLine`, `comment`, `replies`, `severity`, `resolvedSilently`, `duplicateOf`). `resolvedSilently` is `true` for a severe finding that [`check.silentSevereResolve`](/commands/status#silent-severe-resolve) keeps pending, and the brief says so under the thread. Same rule as `status`: new fields may appear, existing ones do not change. Version 2 has the ids with the `a-` prefix and each thread's `duplicateOf` (the id of the thread that leads the group in `status`, or `null`). Version 3 has the identifiers in English (see [Upgrading from 0.6](/guide/configuration#from-0-6)).

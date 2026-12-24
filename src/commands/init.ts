@@ -59,22 +59,22 @@ interface Plan extends InitFileResult {
 }
 
 function planConfig(existing: string | null, language: Language): Plan {
-  if (existing !== null) return { file: CONFIG_PATH, action: "pulado", note: messagesFor(language).init.configExists };
-  return { file: CONFIG_PATH, action: "criado", content: configFile() };
+  if (existing !== null) return { file: CONFIG_PATH, action: "skipped", note: messagesFor(language).init.configExists };
+  return { file: CONFIG_PATH, action: "created", content: configFile() };
 }
 
 /** A skill in the other language is content like any other: it only changes with --force. */
 function planSkill(existing: string | null, force: boolean, language: Language): Plan {
   const content = skillFile(language);
-  if (existing === null) return { file: SKILL_PATH, action: "criado", content };
-  if (existing === content) return { file: SKILL_PATH, action: "sem mudança" };
+  if (existing === null) return { file: SKILL_PATH, action: "created", content };
+  if (existing === content) return { file: SKILL_PATH, action: "unchanged" };
   if (!force) {
     const messages = messagesFor(language).init;
     const other: Language = language === "en" ? "pt-BR" : "en";
     const note = existing === skillFile(other) ? messages.skillInOtherLanguage : messages.skillDiffers;
-    return { file: SKILL_PATH, action: "pulado", note };
+    return { file: SKILL_PATH, action: "skipped", note };
   }
-  return { file: SKILL_PATH, action: "atualizado", content };
+  return { file: SKILL_PATH, action: "updated", content };
 }
 
 /** The block is replaced in place, so a run in the other language swaps it instead of adding a second one. */
@@ -85,9 +85,9 @@ function planAgents(existing: string | null, language: Language): Plan {
   } catch (error) {
     throw new Error(`${AGENTS_PATH}: ${(error as Error).message}`);
   }
-  if (existing === null) return { file: AGENTS_PATH, action: "criado", content };
-  if (content === existing) return { file: AGENTS_PATH, action: "sem mudança" };
-  return { file: AGENTS_PATH, action: "atualizado", note: messagesFor(language).init.agentsBlockOnly, content };
+  if (existing === null) return { file: AGENTS_PATH, action: "created", content };
+  if (content === existing) return { file: AGENTS_PATH, action: "unchanged" };
+  return { file: AGENTS_PATH, action: "updated", note: messagesFor(language).init.agentsBlockOnly, content };
 }
 
 /** Plans every file before writing any, so an AGENTS.md with broken markers leaves the repository untouched. */

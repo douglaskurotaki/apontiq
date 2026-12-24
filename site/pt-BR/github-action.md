@@ -1,6 +1,6 @@
 # GitHub Action: o fechamento em cada PR, sem instalar nada
 
-Publica o `apontiq/fechamento` a cada revisão, comentário ou commit, sem rodar nada na máquina e sem servidor. A cada disparo ela instala o Apontiq pela fonte, restaura o cache de classificação, roda `apontiq status <PR> --post` e salva o cache. O status sai em nome do `github-actions[bot]`.
+Publica o `apontiq/closure` a cada revisão, comentário ou commit, sem rodar nada na máquina e sem servidor. A cada disparo ela instala o Apontiq pela fonte, restaura o cache de classificação, roda `apontiq status <PR> --post` e salva o cache. O status sai em nome do `github-actions[bot]`.
 
 Crie `.github/workflows/apontiq.yml` no repositório do time:
 
@@ -155,11 +155,11 @@ A entrada `language` define o idioma da descrição do commit status e do log do
 ```
 
 ```text
-apontiq/fechamento · failure · 1 severe pending · 3 pending · 2 decided      # language: en (padrão)
-apontiq/fechamento · failure · 1 grave pendente · 3 pendentes · 2 decididos  # language: pt-BR
+apontiq/closure · failure · 1 severe pending · 3 pending · 2 decided      # language: en (padrão)
+apontiq/closure · failure · 1 grave pendente · 3 pendentes · 2 decididos  # language: pt-BR
 ```
 
-A Action escreve em inglês, a não ser com `language: pt-BR`. O idioma muda só a descrição: o contexto, `apontiq/fechamento`, e o estado (`success` ou `failure`) são os mesmos nos dois idiomas, então a regra de proteção de branch que exige o status continua valendo. Os exemplos de log desta página saem assim com `language: pt-BR`.
+A Action escreve em inglês, a não ser com `language: pt-BR`. O idioma muda só a descrição: o contexto, `apontiq/closure`, e o estado (`success` ou `failure`) são os mesmos nos dois idiomas, então a regra de proteção de branch que exige o status continua valendo. Os exemplos de log desta página saem assim com `language: pt-BR`.
 
 ## Permissões
 
@@ -217,8 +217,8 @@ A Action roda sem checkout, então lê o `.apontiq.json` pela API do GitHub, no 
 Um arquivo inválido na base (JSON quebrado, tema desconhecido ou uma chave desconhecida dentro de `check`, uma regra que o portão não sabe cumprir) falha o job e publica `failure` no commit de cabeça do PR, para um `success` anterior não continuar valendo. O log traz a causa:
 
 ```text
-apontiq: configuração da branch base: .apontiq.json inválido: tema desconhecido em "graveThemes": "tema-que-nao-existe".
-Status publicado em 7f3a1e0: apontiq/fechamento · failure · configuração inválida na branch base
+apontiq: configuração da branch base: .apontiq.json inválido: tema desconhecido em "check.severeThemes": "tema-que-nao-existe".
+Status publicado em 7f3a1e0: apontiq/closure · failure · configuração inválida na branch base
 ```
 
 Num PR de fork, o job falha sem publicar, porque o token é somente leitura. Um erro da API do GitHub também falha o job sem publicar, e o status anterior continua no commit até a próxima execução. O mesmo vale para uma branch base que não existe mais: a Action não cai nos padrões.
@@ -243,11 +243,11 @@ O cache de classificação fica no `actions/cache`, com uma chave rolante por re
 
 ## Modo aviso
 
-O status é um aviso: o merge só fica bloqueado se o time marcar `apontiq/fechamento` como obrigatório (veja [Aviso ou bloqueio](/pt-BR/comandos/status#aviso-ou-bloqueio)). Se um lote de classificação falhar, o status sai `failure` com quantas threads ficaram sem tema, e o passo falha; a próxima execução classifica só o que faltou. Se outro PR aberto tiver o mesmo commit de cabeça, o status também sai `failure`, com o número desse PR, e o passo falha (veja [Repositório público](#repositorio-publico)).
+O status é um aviso: o merge só fica bloqueado se o time marcar `apontiq/closure` como obrigatório (veja [Aviso ou bloqueio](/pt-BR/comandos/status#aviso-ou-bloqueio)). Se um lote de classificação falhar, o status sai `failure` com quantas threads ficaram sem tema, e o passo falha; a próxima execução classifica só o que faltou. Se outro PR aberto tiver o mesmo commit de cabeça, o status também sai `failure`, com o número desse PR, e o passo falha (veja [Repositório público](#repositorio-publico)).
 
 ## Resolver ou reabrir uma thread {#resolver-ou-reabrir-uma-thread}
 
-Resolver ou reabrir uma thread não roda o workflow: o GitHub não tem [gatilho de workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) para isso, e nem `pull_request`, nem `pull_request_review`, nem `pull_request_review_comment` disparam. O fechamento conta a thread resolvida ([ADR-0005](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0005-fechamento-mecanico-primeiro.md)), então até a próxima execução o `apontiq/fechamento` fica com o estado da última:
+Resolver ou reabrir uma thread não roda o workflow: o GitHub não tem [gatilho de workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) para isso, e nem `pull_request`, nem `pull_request_review`, nem `pull_request_review_comment` disparam. O fechamento conta a thread resolvida ([ADR-0005](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0005-fechamento-mecanico-primeiro.md)), então até a próxima execução o `apontiq/closure` fica com o estado da última:
 
 - uma thread grave resolvida continua com `failure` e segura o merge, se o status for obrigatório;
 - uma thread grave reaberta sem comentário volta a ficar pendente, mas o status continua `success`.

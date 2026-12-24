@@ -74,7 +74,7 @@ export function replyBody(decision: Decision, language: Language, message?: stri
  */
 export function replyWarnings(thread: { state: FindingState }, language: Language): string[] {
   const messages = messagesFor(language).commands.reply;
-  const recorded: Partial<Record<FindingState, string>> = { corrigido: messages.alreadyFixed, recusado: messages.alreadyRefused };
+  const recorded: Partial<Record<FindingState, string>> = { fixed: messages.alreadyFixed, refused: messages.alreadyRefused };
   const warning = recorded[thread.state];
   return warning ? [warning] : [];
 }

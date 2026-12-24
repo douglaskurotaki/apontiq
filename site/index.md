@@ -35,7 +35,7 @@ features:
     link: /commands/status
     linkText: status, resolve and reply
   - title: Closure on every PR
-    details: The GitHub Action publishes the apontiq/fechamento (closure) commit status on every review, with no server and no API credits.
+    details: The GitHub Action publishes the apontiq/closure commit status on every review, with no server and no API credits.
     link: /github-action
     linkText: GitHub Action
 ---
@@ -51,5 +51,3 @@ apontiq scan --out diagnosis.md
 You need Node 24, `gh` logged in, and Claude Code (or Codex) logged in with your subscription. The step-by-step guide is in [Getting started](/guide/getting-started).
 
 ![Apontiq demo in the terminal: preflight, status, reply and status --post on a sample PR with made-up data](https://raw.githubusercontent.com/douglaskurotaki/apontiq/main/.github/assets/demo.gif)
-
-Theme slugs such as `autorizacao-tenant` (tenant authorization) are identifiers and stay in Portuguese (see the [glossary](/commands/#output-glossary)).

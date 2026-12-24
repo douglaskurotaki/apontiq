@@ -43,10 +43,10 @@ export interface BotNoiseSection {
  * every finding. A severe theme never shows: Apontiq does not suggest silencing it. A root file
  * or a prefix that cannot go into a glob is left out, as in `apontiq rules`.
  */
-export function botNoise(findings: readonly BotFinding[], isGrave: (theme: string) => boolean, limit: number = MAX_BOT_NOISE): BotNoiseSection {
+export function botNoise(findings: readonly BotFinding[], isSevere: (theme: string) => boolean, limit: number = MAX_BOT_NOISE): BotNoiseSection {
   const groups = new Map<string, BotNoise>();
   for (const finding of findings) {
-    if (finding.theme === OTHER_THEME || isGrave(finding.theme)) continue;
+    if (finding.theme === OTHER_THEME || isSevere(finding.theme)) continue;
     const prefix = pathPrefix(finding.path, DEFAULT_PRIOR_OPTIONS.depth);
     if (prefix === ROOT_PREFIX || !isSafePrefix(prefix)) continue;
     const key = [finding.bot, prefix, finding.theme].join("\0");

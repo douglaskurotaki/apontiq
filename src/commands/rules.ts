@@ -99,7 +99,7 @@ export const rulesCommand: Command = {
 
     const { threads } = historyThreads(since, prs, await cache.loadClassifications());
     const prior = { ...DEFAULT_PRIOR_OPTIONS, minLift: config.preflight.minLift, minThemeThreads: config.preflight.minSupport };
-    const plan = planPathRules(pathPriors(threads, prior), config.graveThemes);
+    const plan = planPathRules(pathPriors(threads, prior), config.check.severeThemes);
 
     // Every file is checked before the first write, so a refused one leaves the others as they were.
     const files = [];

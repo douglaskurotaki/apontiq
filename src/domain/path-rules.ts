@@ -1,5 +1,5 @@
 import { ROOT_PREFIX, type PathPrior } from "./priors.ts";
-import { isGrave, OTHER_THEME, THEME_SLUGS } from "./taxonomy.ts";
+import { isSevere, OTHER_THEME, THEME_SLUGS } from "./taxonomy.ts";
 
 /** Where `apontiq rules --write` puts its files, relative to the repository root. */
 export const GENERATED_RULES_DIR = ".claude/rules/apontiq";
@@ -22,7 +22,7 @@ export function isSafePrefix(prefix: string): boolean {
 /** A theme of a path in the generated file. */
 export interface PathRuleTheme {
   theme: string;
-  grave: boolean;
+  severe: boolean;
   threads: number;
   prefixThreads: number;
   share: number;
@@ -70,8 +70,8 @@ export function fileNameOf(prefix: string): string {
 }
 
 /** The priors grouped into one file per path, with a stable name and the taxonomy themes only. */
-export function planPathRules(priors: readonly PathPrior[], extraGraveThemes: readonly string[] = []): PathRulesPlan {
-  const extraGrave = new Set(extraGraveThemes);
+export function planPathRules(priors: readonly PathPrior[], extraSevereThemes: readonly string[] = []): PathRulesPlan {
+  const extraSevere = new Set(extraSevereThemes);
   const byPrefix = new Map<string, PathRuleTheme[]>();
   const skipped = new Set<string>();
   for (const prior of priors) {
@@ -80,7 +80,7 @@ export function planPathRules(priors: readonly PathPrior[], extraGraveThemes: re
       skipped.add(prior.prefix);
       continue;
     }
-    const theme = { theme: prior.theme, grave: isGrave(prior.theme) || extraGrave.has(prior.theme), threads: prior.threads, prefixThreads: prior.prefixThreads, share: prior.share, lift: prior.lift };
+    const theme = { theme: prior.theme, severe: isSevere(prior.theme) || extraSevere.has(prior.theme), threads: prior.threads, prefixThreads: prior.prefixThreads, share: prior.share, lift: prior.lift };
     byPrefix.set(prior.prefix, [...(byPrefix.get(prior.prefix) ?? []), theme]);
   }
 
@@ -95,7 +95,7 @@ export function isGeneratedRulesFile(lines: readonly string[]): boolean {
   return lines.some((line) => line.startsWith(GENERATED_RULES_MARKER));
 }
 
-/** The theme a generated bullet opens with (`` `n-mais-1` (severe): … ``), or null. */
+/** The theme a generated bullet opens with (`` `n-plus-1` (severe): … ``), or null. */
 export function generatedRuleTheme(text: string): string | null {
   const slug = /^`([a-z0-9-]+)`/.exec(text)?.[1];
   return slug !== undefined && THEME_SLUGS.includes(slug) && slug !== OTHER_THEME ? slug : null;

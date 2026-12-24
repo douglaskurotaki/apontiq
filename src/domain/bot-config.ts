@@ -61,7 +61,7 @@ export const BOT_CONFIG_LOG_ARGS: readonly string[] = [
 ];
 
 /** What a commit did to an instruction file, as far as the bot's review goes. Values of the `--json`. */
-export type BotConfigChangeKind = "criado" | "alterado" | "apagado";
+export type BotConfigChangeKind = "created" | "changed" | "removed";
 
 export interface BotConfigChange {
   file: string;
@@ -102,9 +102,9 @@ export function extractBotConfigChanges(log: string): BotConfigChange[] {
       const before = applied.get(file.file) ?? null;
       const after = file.deleted ? null : reviewGlobs(file.lines, format);
       const entry = { file: file.file, bot: format.bot, sha: commit.sha, at: commit.date };
-      if (before === null && after !== null) changes.push({ ...entry, change: "criado", globs: after });
-      else if (before !== null && after === null) changes.push({ ...entry, change: "apagado", globs: before });
-      else if (before !== null && after !== null) changes.push({ ...entry, change: "alterado", globs: [...new Set([...before, ...after])] });
+      if (before === null && after !== null) changes.push({ ...entry, change: "created", globs: after });
+      else if (before !== null && after === null) changes.push({ ...entry, change: "removed", globs: before });
+      else if (before !== null && after !== null) changes.push({ ...entry, change: "changed", globs: [...new Set([...before, ...after])] });
       if (after === null) applied.delete(file.file);
       else applied.set(file.file, after);
     }

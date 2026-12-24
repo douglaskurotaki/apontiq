@@ -105,7 +105,7 @@ describe("runAction", () => {
     }
   });
 
-  it("falls back to --no-classify and says graves are not detected when neither credential is set", async () => {
+  it("falls back to --no-classify and says severe findings are not detected when neither credential is set", async () => {
     for (const token of [undefined, "", "  "]) {
       const { calls, logs, deps } = harness();
       await runAction({ ...BASE_ENV, CLAUDE_CODE_OAUTH_TOKEN: token, ANTHROPIC_API_KEY: token }, deps);
@@ -184,7 +184,7 @@ describe("runAction", () => {
 
   describe("team config from the base branch", () => {
     it("reads .apontiq.json at the tip of the base branch, not at the base commit GitHub keeps on the PR, and hands it to status as a file", async () => {
-      const text = JSON.stringify({ graveThemes: ["n-mais-1"], check: { mode: "bloqueio" } });
+      const text = JSON.stringify({ check: { severeThemes: ["n-plus-1"], silentSevereResolve: "pending" } });
       const { calls, logs, deps, written, requests } = harness(SAME_REPO_EVENT, text);
       assert.equal(await runAction({ ...BASE_ENV }, deps), 0);
       assert.deepEqual(requests, CONFIG_REQUESTS);
@@ -209,18 +209,18 @@ describe("runAction", () => {
     });
 
     it("fails when the base file breaks the schema", async () => {
-      const { calls, logs, deps } = harness(SAME_REPO_EVENT, JSON.stringify({ graveThemes: ["tema-que-nao-existe"] }));
+      const { calls, logs, deps } = harness(SAME_REPO_EVENT, JSON.stringify({ check: { severeThemes: ["tema-que-nao-existe"] } }));
       assert.equal(await runAction({ ...BASE_ENV }, deps), 1);
       assert.equal(calls.length, 0);
       assert.match(logs.join("\n"), /tema desconhecido/);
     });
 
     it("leaves out a top-level key this version does not read, with a warning, and still publishes", async () => {
-      const text = JSON.stringify({ check: { mode: "bloqueio" }, algoNovo: { x: 1 }, "50%\n::stop-commands::x": 1 });
+      const text = JSON.stringify({ check: { silentSevereResolve: "pending" }, algoNovo: { x: 1 }, "50%\n::stop-commands::x": 1 });
       const { calls, logs, deps, written } = harness(SAME_REPO_EVENT, text);
       assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 0);
       assert.equal(calls.length, 1);
-      assert.deepEqual(JSON.parse(written.get(CONFIG_PATH)!), { check: { mode: "bloqueio" } });
+      assert.deepEqual(JSON.parse(written.get(CONFIG_PATH)!), { check: { silentSevereResolve: "pending" } });
       const warning = logs.find((line) => line.startsWith("::warning::"));
       assert.equal(
         warning,
@@ -236,14 +236,24 @@ describe("runAction", () => {
     });
 
     it("fails on a check key this version does not read, since the gate cannot honor it", async () => {
-      const { calls, logs, deps } = harness(SAME_REPO_EVENT, JSON.stringify({ check: { mode: "bloqueio", algoNovo: "pendente" } }));
+      const { calls, logs, deps } = harness(SAME_REPO_EVENT, JSON.stringify({ check: { silentSevereResolve: "pending", algoNovo: "pending" } }));
       assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
       assert.equal(calls.length, 0);
       assert.ok(logs.includes('apontiq: base branch configuration: Invalid .apontiq.json: unknown key "check.algoNovo".'));
     });
 
+    it("fails closed on a config from before 0.7.0 instead of leaving graveThemes out like an unknown key", async () => {
+      for (const key of ["graveThemes", "severeThemes"]) {
+        const { calls, logs, deps, posts } = harness(SAME_REPO_EVENT, JSON.stringify({ [key]: ["n-plus-1"] }));
+        assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
+        assert.deepEqual(calls, []);
+        assert.ok(logs.some((line) => line.includes(`"${key}" is now "check.severeThemes"`)), logs.join("\n"));
+        assert.deepEqual(posts.map(({ body }) => (body as { state: string }).state), ["failure"]);
+      }
+    });
+
     it("publishes failure on the PR's current head when the base file is invalid, so an earlier success does not stand", async () => {
-      const invalid = ["{oops", JSON.stringify({ graveThemes: ["tema-que-nao-existe"] }), JSON.stringify({ check: { algoNovo: 1 } })];
+      const invalid = ["{oops", JSON.stringify({ check: { severeThemes: ["tema-que-nao-existe"] } }), JSON.stringify({ check: { algoNovo: 1 } })];
       for (const text of invalid) {
         const { calls, deps, posts } = harness(SAME_REPO_EVENT, text);
         assert.equal(await runAction({ ...BASE_ENV }, deps), 1);
@@ -253,7 +263,7 @@ describe("runAction", () => {
             path: "/repos/acme/api/statuses/c0ffee10000",
             body: {
               state: "failure",
-              context: "apontiq/fechamento",
+              context: "apontiq/closure",
               description: "configuração inválida na branch base",
               target_url: "https://github.com/acme/api/pull/7",
             },
@@ -274,14 +284,14 @@ describe("runAction", () => {
         const { deps, logs, posts } = harness(SAME_REPO_EVENT, "{oops", { ...PULL, state: "closed", merged });
         assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
         assert.deepEqual(posts, []);
-        assert.equal(logs.at(-1), `PR #7 is ${word}: there is nothing to protect, so the apontiq/fechamento status was not published.`);
+        assert.equal(logs.at(-1), `PR #7 is ${word}: there is nothing to protect, so the apontiq/closure status was not published.`);
       }
     });
 
     it("reads the PR again before publishing the failure, since it can get a push or close while the config is read", async () => {
-      const closed = "PR #7 is closed without merge: there is nothing to protect, so the apontiq/fechamento status was not published.";
+      const closed = "PR #7 is closed without merge: there is nothing to protect, so the apontiq/closure status was not published.";
       const cases = [
-        { later: { ...PULL, head: { sha: "dead1230000" } }, paths: ["/repos/acme/api/statuses/dead1230000"], last: "Status published on dead123: apontiq/fechamento · failure · invalid configuration on the base branch" },
+        { later: { ...PULL, head: { sha: "dead1230000" } }, paths: ["/repos/acme/api/statuses/dead1230000"], last: "Status published on dead123: apontiq/closure · failure · invalid configuration on the base branch" },
         { later: { ...PULL, state: "closed" }, paths: [], last: closed },
       ];
       for (const { later, paths, last } of cases) {
@@ -341,7 +351,7 @@ describe("runAction", () => {
         assert.equal(await runAction({ ...BASE_ENV, APONTIQ_LANG: "en" }, deps), 1);
         assert.deepEqual(logs.slice(-2), [
           "apontiq: base branch configuration: .apontiq.json is not valid JSON.",
-          "apontiq: could not publish apontiq/fechamento as failure (GitHub answered 403: no). An earlier status on the commit still stands.",
+          "apontiq: could not publish apontiq/closure as failure (GitHub answered 403: no). An earlier status on the commit still stands.",
         ]);
       }
     });
@@ -376,7 +386,7 @@ describe("runAction", () => {
       const input = /\n  language:\n((?: {4}.*\n)+)/.exec(ACTION)?.[1] ?? "";
       assert.match(input, /^ {4}default: en$/m, "language input with default en");
       assert.match(input, /^ {4}required: false$/m);
-      const publish = ACTION.slice(ACTION.indexOf("- name: Publicar apontiq/fechamento"));
+      const publish = ACTION.slice(ACTION.indexOf("- name: Publicar apontiq/closure"));
       assert.match(publish.slice(0, publish.indexOf("run:")), /\n {8}APONTIQ_LANG: \$\{\{ inputs\.language \}\}\n/);
     });
 
@@ -409,7 +419,7 @@ describe("runAction", () => {
 
       const fork = harness(FORK_EVENT);
       await runAction({ ...ENGLISH_ENV }, fork.deps);
-      assert.equal(fork.logs.at(-1), "PR from a fork: without secrets and with a read-only token, apontiq/fechamento is not published. The closure shows up only in this log.");
+      assert.equal(fork.logs.at(-1), "PR from a fork: without secrets and with a read-only token, apontiq/closure is not published. The closure shows up only in this log.");
 
       const config = harness(SAME_REPO_EVENT, "{}");
       await runAction({ ...ENGLISH_ENV }, config.deps);
@@ -429,11 +439,11 @@ describe("runAction", () => {
       assert.equal(await runAction({ ...ENGLISH_ENV, INPUT_PULL_REQUEST: "" }, noPr.deps), 1);
       assert.equal(noPr.logs.at(-1), "apontiq: Could not find the PR number. Use the pull_request, pull_request_review or pull_request_review_comment triggers, or pass `pull-request`.");
 
-      const badConfig = harness(SAME_REPO_EVENT, JSON.stringify({ graveThemes: ["tema-que-nao-existe"] }));
+      const badConfig = harness(SAME_REPO_EVENT, JSON.stringify({ check: { severeThemes: ["tema-que-nao-existe"] } }));
       assert.equal(await runAction({ ...ENGLISH_ENV }, badConfig.deps), 1);
       assert.deepEqual(badConfig.logs.slice(-2), [
-        'apontiq: base branch configuration: Invalid .apontiq.json: unknown theme in "graveThemes": "tema-que-nao-existe".',
-        "Status published on c0ffee1: apontiq/fechamento · failure · invalid configuration on the base branch",
+        'apontiq: base branch configuration: Invalid .apontiq.json: unknown theme in "check.severeThemes": "tema-que-nao-existe".',
+        "Status published on c0ffee1: apontiq/closure · failure · invalid configuration on the base branch",
       ]);
 
       const notAFile = harness();

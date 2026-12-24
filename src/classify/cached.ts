@@ -132,7 +132,7 @@ export async function classifyWithCache(prs: readonly PullRequest[], options: Ca
       // Not reclassified this run (no classifier, failed batch): the theme still
       // holds, but a verdict over older replies could close what a new reply reopened,
       // and a people-only verdict from the older window never saw a person's reply.
-      if (repliesChanged(cached, thread)) classifications.set(thread.id, { ...cached, verdict: "ambigua", peopleVerdict: "ambigua", staleVerdict: true });
+      if (repliesChanged(cached, thread)) classifications.set(thread.id, { ...cached, verdict: "ambiguous", peopleVerdict: "ambiguous", staleVerdict: true });
       else if (predatesReplyWindow(cached, thread, pr.author)) classifications.set(thread.id, { ...cached, peopleVerdict: undefined });
       else classifications.set(thread.id, cached);
       classifiers.add(cached.classifier);

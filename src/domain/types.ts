@@ -1,24 +1,24 @@
 export type ReviewerKind = "self" | "peer" | "bot";
 
 export type Closure =
-  | "corrigido"
-  | "recusado"
-  | "resolvido_sem_registro"
-  | "alterado_sem_registro"
-  | "ignorado";
+  | "fixed"
+  | "refused"
+  | "resolved_without_record"
+  | "changed_without_record"
+  | "ignored";
 
 export const CLOSURES: readonly Closure[] = [
-  "corrigido",
-  "recusado",
-  "resolvido_sem_registro",
-  "alterado_sem_registro",
-  "ignorado",
+  "fixed",
+  "refused",
+  "resolved_without_record",
+  "changed_without_record",
+  "ignored",
 ];
 
 /** What the replies of a thread say, as judged by the classifier. */
-export type ReplyVerdict = "aceite" | "recusa" | "ambigua" | "sem_resposta";
+export type ReplyVerdict = "accepted" | "refused" | "ambiguous" | "no_reply";
 
-export const REPLY_VERDICTS: readonly ReplyVerdict[] = ["aceite", "recusa", "ambigua", "sem_resposta"];
+export const REPLY_VERDICTS: readonly ReplyVerdict[] = ["accepted", "refused", "ambiguous", "no_reply"];
 
 export interface ThreadComment {
   author: string;
@@ -79,7 +79,7 @@ export interface PullRequest {
   truncated?: boolean;
   /**
    * Other open PRs of the repository whose head is this same commit. A commit
-   * status belongs to the commit, so they share `apontiq/fechamento`. Read only
+   * status belongs to the commit, so they share `apontiq/closure`. Read only
    * for a single PR (status, resolve, reply), never by the scan.
    */
   sameHeadPullRequests?: number[];
@@ -92,7 +92,7 @@ export interface RepoRef {
 
 export interface Classification {
   theme: string;
-  /** Free label proposed when no seed theme fits (theme === "outro"). */
+  /** Free label proposed when no seed theme fits (theme === "other"). */
   newLabel: string | null;
   /** Over every reply, bots' included: what the closure section and `status` read (ADR-0008). */
   verdict: ReplyVerdict;
@@ -103,7 +103,7 @@ export interface Classification {
   peopleVerdict?: ReplyVerdict;
   /**
    * The replies changed after the cached verdict and no classifier judged them in
-   * this run. `verdict` and `peopleVerdict` stand in as `ambigua`, so nothing closes,
+   * this run. `verdict` and `peopleVerdict` stand in as `ambiguous`, so nothing closes,
    * and the scan report reads them as no verdict.
    */
   staleVerdict?: boolean;

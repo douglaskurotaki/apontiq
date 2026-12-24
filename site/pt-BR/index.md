@@ -35,7 +35,7 @@ features:
     link: /pt-BR/comandos/status
     linkText: status, resolve e reply
   - title: Fechamento em cada PR
-    details: A GitHub Action publica o commit status apontiq/fechamento a cada review, sem servidor e sem crédito de API.
+    details: A GitHub Action publica o commit status apontiq/closure a cada review, sem servidor e sem crédito de API.
     link: /pt-BR/github-action
     linkText: GitHub Action
 ---

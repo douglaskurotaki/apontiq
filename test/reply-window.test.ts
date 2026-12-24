@@ -19,7 +19,7 @@ const person = (login: string, body: string, createdAt: string): ThreadComment =
 
 const REPO = { owner: "acme", name: "api" };
 const SCAN = { repo: REPO, since: new Date("2026-06-01T00:00:00Z"), until: new Date("2026-12-06T00:00:00Z"), batchSize: 30, concurrency: 1, reclassify: false };
-const STATUS = { repo: REPO, number: 2, batchSize: 30, concurrency: 1, graveThemes: [], language: "pt-BR" as const };
+const STATUS = { repo: REPO, number: 2, batchSize: 30, concurrency: 1, severeThemes: [], language: "pt-BR" as const };
 
 /** A person's decision, then three bot replies: the case the most recent replies alone hide. */
 const decidedThenBots = (id: string) =>
@@ -51,10 +51,10 @@ function promptReadingClassifier(calls: string[][]): Classifier {
         const personReplied = /^R \((?:colega|autor do PR)\):$/m.test(block);
         const personFixed = /^R \((?:colega|autor do PR)\):\n {4}Corrigido/m.test(block);
         result.set(ids.get(shortId)!, {
-          theme: "autorizacao-tenant",
+          theme: "tenant-authorization",
           newLabel: null,
-          verdict: personFixed ? "aceite" : "ambigua",
-          peopleVerdict: personFixed ? "aceite" : personReplied ? "ambigua" : "sem_resposta",
+          verdict: personFixed ? "accepted" : "ambiguous",
+          peopleVerdict: personFixed ? "accepted" : personReplied ? "ambiguous" : "no_reply",
         });
       }
       return result;
@@ -65,10 +65,10 @@ function promptReadingClassifier(calls: string[][]): Classifier {
 /** Classified before the window took a person's reply out of the older ones: complete in every other way. */
 function oldWindowEntry(replies: string): CachedClassification {
   return {
-    theme: "autorizacao-tenant",
+    theme: "tenant-authorization",
     newLabel: null,
-    verdict: "ambigua",
-    peopleVerdict: "sem_resposta",
+    verdict: "ambiguous",
+    peopleVerdict: "no_reply",
     classifier: "old:model",
     taxonomyVersion: TAXONOMY_VERSION,
     classifiedAt: "2026-11-21T00:00:00.000Z",
@@ -150,8 +150,8 @@ describe("a person's decision before three bot replies", () => {
 
       const coderabbit = report.reviewerScorecard[0]!;
       assert.equal(coderabbit.reviewer, "coderabbitai[bot]");
-      assert.deepEqual([coderabbit.closure.corrigido, coderabbit.closure.ignorado, coderabbit.graveIgnored], [1, 0, 0]);
-      assert.equal(report.closure.corrigido, 1);
+      assert.deepEqual([coderabbit.closure.fixed, coderabbit.closure.ignored, coderabbit.severeIgnored], [1, 0, 0]);
+      assert.equal(report.closure.fixed, 1);
     });
   });
 });
@@ -195,7 +195,7 @@ describe("cache entries from before the reply window", () => {
 
       const report = await runScan(SCAN, deps);
       assert.deepEqual(calls, [["T_HIDDEN"]], "a thread whose replies the window sends as before keeps its entry");
-      assert.equal(report.reviewerScorecard[0]!.closure.corrigido, 1);
+      assert.equal(report.reviewerScorecard[0]!.closure.fixed, 1);
 
       calls.length = 0;
       await runScan(SCAN, deps);
@@ -211,7 +211,7 @@ describe("cache entries from before the reply window", () => {
 
       const report = await runStatus(STATUS, deps);
       assert.deepEqual(calls, [["T_HIDDEN"]]);
-      assert.equal(report.findings.find((finding) => finding.threadId === "T_HIDDEN")!.state, "corrigido");
+      assert.equal(report.findings.find((finding) => finding.threadId === "T_HIDDEN")!.state, "fixed");
 
       calls.length = 0;
       await runStatus(STATUS, deps);

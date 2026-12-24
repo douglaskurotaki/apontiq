@@ -16,7 +16,7 @@ const bot = (login: string, body: string, overrides: Partial<ThreadComment> = {}
 
 const resolvedChanged = thread([bot("coderabbitai", "N+1 no loop")], { isResolved: true, isOutdated: true });
 const resolvedUnchanged = thread([bot("coderabbitai", "nome ruim")], { isResolved: true });
-const ignoredGrave = thread([bot("coderabbitai", "vaza entre tenants")]);
+const ignoredSevere = thread([bot("coderabbitai", "vaza entre tenants")]);
 const botReplies = thread([bot("coderabbitai", "falta validar a entrada"), bot("coderabbitai", "Obrigado pela correção!"), bot("github-actions", "Corrigido.")]);
 const copilotFixed = thread([bot("copilot-pull-request-reviewer", "falta timeout"), comment("ana", "corrigido em a1b2c3d")]);
 const peerChanged = thread([comment("bruno", "log faltando")], { isOutdated: true });
@@ -24,19 +24,19 @@ const peerRefused = thread([comment("ana", "renomeia"), comment("carla", "mantiv
 const selfIgnored = thread([comment("carla", "falta cobrir o caso vazio")]);
 
 const prs = [
-  pullRequest(7, [resolvedChanged, resolvedUnchanged, ignoredGrave, copilotFixed, peerChanged]),
+  pullRequest(7, [resolvedChanged, resolvedUnchanged, ignoredSevere, copilotFixed, peerChanged]),
   pullRequest(8, [botReplies, peerRefused, selfIgnored], { author: "carla" }),
 ];
 
 const classifications = new Map<string, Classification>([
-  [resolvedChanged.id, { theme: "n-mais-1", newLabel: null, verdict: "sem_resposta" }],
-  [resolvedUnchanged.id, { theme: "nomeacao-estilo", newLabel: null, verdict: "sem_resposta" }],
-  [ignoredGrave.id, { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" }],
-  [botReplies.id, { theme: "validacao-entrada", newLabel: null, verdict: "aceite" }],
-  [copilotFixed.id, { theme: "timeout-retry-externo", newLabel: null, verdict: "aceite" }],
-  [peerChanged.id, { theme: "log-metrica", newLabel: null, verdict: "sem_resposta" }],
-  [peerRefused.id, { theme: "nomeacao-estilo", newLabel: null, verdict: "recusa" }],
-  [selfIgnored.id, { theme: "spec-caso-faltando", newLabel: null, verdict: "sem_resposta" }],
+  [resolvedChanged.id, { theme: "n-plus-1", newLabel: null, verdict: "no_reply" }],
+  [resolvedUnchanged.id, { theme: "naming-style", newLabel: null, verdict: "no_reply" }],
+  [ignoredSevere.id, { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" }],
+  [botReplies.id, { theme: "input-validation", newLabel: null, verdict: "accepted" }],
+  [copilotFixed.id, { theme: "external-timeout-retry", newLabel: null, verdict: "accepted" }],
+  [peerChanged.id, { theme: "logging-metrics", newLabel: null, verdict: "no_reply" }],
+  [peerRefused.id, { theme: "naming-style", newLabel: null, verdict: "refused" }],
+  [selfIgnored.id, { theme: "missing-test-case", newLabel: null, verdict: "no_reply" }],
 ]);
 
 function report(withClassifier: boolean) {
@@ -87,10 +87,10 @@ describe("reviewer scorecard", () => {
     for (const row of report(true).reviewerScorecard) {
       const { closure } = row;
       assert.equal(closure.total, row.findings);
-      assert.equal(row.resolvedChangedLine + row.resolvedUnchanged, closure.resolvido_sem_registro);
-      const parts = closure.corrigido + closure.recusado + row.resolvedChangedLine + row.resolvedUnchanged + closure.alterado_sem_registro + closure.ignorado;
+      assert.equal(row.resolvedChangedLine + row.resolvedUnchanged, closure.resolved_without_record);
+      const parts = closure.fixed + closure.refused + row.resolvedChangedLine + row.resolvedUnchanged + closure.changed_without_record + closure.ignored;
       assert.equal(parts, row.findings, `${row.reviewer ?? row.kind}`);
-      assert.equal(row.changedCode, closure.corrigido + row.resolvedChangedLine + closure.alterado_sem_registro);
+      assert.equal(row.changedCode, closure.fixed + row.resolvedChangedLine + closure.changed_without_record);
     }
 
     const table = section(renderMarkdown(report(true), "pt-BR"));
@@ -106,13 +106,13 @@ describe("reviewer scorecard", () => {
 
   it("counts a resolved thread whose line changed as changed code, and a resolved one with the line intact as not", () => {
     const coderabbit = score("coderabbitai[bot]", "bot");
-    assert.deepEqual([coderabbit.closure.corrigido, coderabbit.resolvedChangedLine, coderabbit.resolvedUnchanged, coderabbit.closure.alterado_sem_registro], [0, 1, 1, 0]);
+    assert.deepEqual([coderabbit.closure.fixed, coderabbit.resolvedChangedLine, coderabbit.resolvedUnchanged, coderabbit.closure.changed_without_record], [0, 1, 1, 0]);
     assert.equal(coderabbit.changedCode, 1);
   });
 
   it("splits resolved threads by whether the line changed", () => {
     const coderabbit = score("coderabbitai[bot]", "bot");
-    assert.equal(coderabbit.closure.resolvido_sem_registro, 2);
+    assert.equal(coderabbit.closure.resolved_without_record, 2);
     assert.equal(coderabbit.resolvedChangedLine, 1, "resolved and outdated");
     assert.equal(coderabbit.resolvedUnchanged, 1, "resolved with the line intact");
 
@@ -123,23 +123,23 @@ describe("reviewer scorecard", () => {
 
   it("does not count bot replies, from the reviewer itself or another bot, as anyone's answer", () => {
     const full = report(true);
-    assert.equal(full.closureByKind.bot.corrigido, 2, "the closure section still reads the bot replies through the verdict");
+    assert.equal(full.closureByKind.bot.fixed, 2, "the closure section still reads the bot replies through the verdict");
 
     const coderabbit = score("coderabbitai[bot]", "bot");
-    assert.equal(coderabbit.closure.corrigido, 0);
-    assert.equal(coderabbit.closure.ignorado, 2);
+    assert.equal(coderabbit.closure.fixed, 0);
+    assert.equal(coderabbit.closure.ignored, 2);
     assert.match(section(renderMarkdown(full, "pt-BR")), /Respostas de bots, do próprio revisor ou de outro, não contam como resposta/);
   });
 
   it("reads the verdict over people's replies alone, so a bot's 'corrigido' after a person's 'vou verificar' fixes nothing", () => {
     const mixed = thread([bot("coderabbitai", "vaza entre tenants"), comment("bruno", "vou verificar"), bot("github-actions", "Corrigido.")]);
     const own = [pullRequest(9, [mixed])];
-    const rows = toRows(own, new Map([[mixed.id, { theme: "autorizacao-tenant", newLabel: null, verdict: "aceite", peopleVerdict: "ambigua" }]]));
-    assert.equal(rows[0]!.closure, "corrigido", "the closure section still reads the bot reply through the full verdict (ADR-0008)");
-    assert.equal(rows[0]!.closureWithoutBotReplies, "ignorado");
+    const rows = toRows(own, new Map([[mixed.id, { theme: "tenant-authorization", newLabel: null, verdict: "accepted", peopleVerdict: "ambiguous" }]]));
+    assert.equal(rows[0]!.closure, "fixed", "the closure section still reads the bot reply through the full verdict (ADR-0008)");
+    assert.equal(rows[0]!.closureWithoutBotReplies, "ignored");
 
     const placar = buildReport({ repo: "acme/api", since: new Date(), until: new Date(), prs: own, rows, classifiers: ["claude-code:sonnet"] }).reviewerScorecard[0]!;
-    assert.deepEqual([placar.closure.corrigido, placar.changedCode, placar.graveIgnored], [0, 0, 1]);
+    assert.deepEqual([placar.closure.fixed, placar.changedCode, placar.severeIgnored], [0, 0, 1]);
   });
 
   it("decides by the flags where bots and people replied but the classification has no people-only verdict, and by the full one where no bot replied", () => {
@@ -149,19 +149,19 @@ describe("reviewer scorecard", () => {
     const rows = toRows(
       own,
       new Map<string, Classification>([
-        [mixed.id, { theme: "timeout-retry-externo", newLabel: null, verdict: "aceite" }],
-        [people.id, { theme: "timeout-retry-externo", newLabel: null, verdict: "recusa", peopleVerdict: "ambigua" }],
+        [mixed.id, { theme: "external-timeout-retry", newLabel: null, verdict: "accepted" }],
+        [people.id, { theme: "external-timeout-retry", newLabel: null, verdict: "refused", peopleVerdict: "ambiguous" }],
       ]),
     );
     assert.deepEqual(rows.map((row) => [row.closure, row.closureWithoutBotReplies]), [
-      ["corrigido", "alterado_sem_registro"],
-      ["recusado", "recusado"],
+      ["fixed", "changed_without_record"],
+      ["refused", "refused"],
     ]);
   });
 
-  it("shows the grave shares only with a classifier", () => {
+  it("shows the severe shares only with a classifier", () => {
     const coderabbit = score("coderabbitai[bot]", "bot");
-    assert.deepEqual([coderabbit.classified, coderabbit.grave, coderabbit.graveIgnored], [4, 2, 2]);
+    assert.deepEqual([coderabbit.classified, coderabbit.severe, coderabbit.severeIgnored], [4, 2, 2]);
 
     const bare = report(false);
     assert.deepEqual(bare.reviewerScorecard.map((row) => row.classified), [0, 0, 0, 0]);
@@ -180,7 +180,7 @@ describe("reviewer scorecard", () => {
   it("splits on its own when only the people-only verdict is missing", () => {
     const mixed = thread([bot("coderabbitai", "falta timeout"), comment("ana", "vou verificar"), bot("coderabbitai", "Corrigido.")]);
     const legacyPrs = [pullRequest(7, [mixed])];
-    const legacy = new Map<string, Classification>([[mixed.id, { theme: "timeout-retry-externo", newLabel: null, verdict: "ambigua" }]]);
+    const legacy = new Map<string, Classification>([[mixed.id, { theme: "external-timeout-retry", newLabel: null, verdict: "ambiguous" }]]);
     const legacyReport = buildReport({ repo: "acme/api", since: new Date(), until: new Date(), prs: legacyPrs, rows: toRows(legacyPrs, legacy), classifiers: ["old:model"] });
     assert.equal(legacyReport.withoutVerdict, 0);
     assert.equal(legacyReport.reviewerScorecard[0]!.closure.repliedWithoutVerdict, 1);
@@ -213,7 +213,7 @@ describe("reviewer scorecard", () => {
 describe("reviewer scorecard: repetition between reviewers", () => {
   const at = (time: string) => ({ createdAt: `2026-11-01T${time}:00Z` });
   const spot = (line: number) => ({ path: "app/clients/billing_client.rb", line, originalLine: line });
-  const timeout = (id: string) => [id, { theme: "timeout-retry-externo", newLabel: null, verdict: "sem_resposta" }] as const;
+  const timeout = (id: string) => [id, { theme: "external-timeout-retry", newLabel: null, verdict: "no_reply" }] as const;
 
   function scorecard(pulls: ReturnType<typeof pullRequest>[], classified: ReadonlyArray<readonly [string, Classification]>) {
     const rows = toRows(pulls, new Map(classified));
@@ -319,7 +319,7 @@ describe("apontiq scan --json", () => {
       const graphql = (async () => ({
         repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [node] } },
       })) as unknown as GraphQL;
-      const old: CachedClassification = { theme: "n-mais-1", newLabel: null, verdict: "aceite", classifier: "old:model", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-11-21T00:00:00.000Z", replies: "2:2026-11-01T00:00:00Z" };
+      const old: CachedClassification = { theme: "n-plus-1", newLabel: null, verdict: "accepted", classifier: "old:model", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-11-21T00:00:00.000Z", replies: "2:2026-11-01T00:00:00Z" };
       await createCache(cacheDir({ owner: "acme", name: "api" }, { APONTIQ_CACHE_DIR: dir })).saveClassifications({ T1: old });
       const ctx = fakeContext({
         env: { APONTIQ_CACHE_DIR: dir },
@@ -332,8 +332,8 @@ describe("apontiq scan --json", () => {
 
       assert.equal(await main(["scan", "--repo", "acme/api", "--no-classify", "--json"], ctx), 0, ctx.logs.join("\n"));
       const json = JSON.parse(ctx.out.join(""));
-      assert.equal(json.closure.corrigido, 1, "the closure section keeps the cached full verdict");
-      assert.deepEqual([json.reviewerScorecard[0].closure.corrigido, json.reviewerScorecard[0].closure.ignorado], [0, 1]);
+      assert.equal(json.closure.fixed, 1, "the closure section keeps the cached full verdict");
+      assert.deepEqual([json.reviewerScorecard[0].closure.fixed, json.reviewerScorecard[0].closure.ignored], [0, 1]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

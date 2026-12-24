@@ -107,7 +107,7 @@ Os `scan`s rodaram em 2026-12-10, a partir da branch `main`, entre os commits `2
 
 ### Por tipo de revisor
 
-Todos os repositórios somados. As cinco primeiras fatias somam 100% em cada linha. O `recusado` depende do classificador e fica de fora.
+Todos os repositórios somados. As cinco primeiras fatias somam 100% em cada linha. O recusado depende do classificador e fica de fora.
 
 | Revisor | Threads | Corrigido | Resolvido, linha alterada | Resolvido, sem mudança | Alterado sem registro | Ignorado | Mudou o código | Sem resposta de pessoa |
 |---|---|---|---|---|---|---|---|---|
@@ -157,7 +157,7 @@ Outras 15 contas de bot abriram 2.740 threads em menos de 3 repositórios. Elas 
 
 - **Só sinais mecânicos.** Uma thread só conta como corrigida quando o autor do PR ou o autor do commit cita um commit nela. Uma correção que ninguém registrou aparece como resolvida ou alterada, então a fatia de corrigido é um piso, não uma estimativa das correções reais.
 - **Resolvido é sinal, não prova.** A linha de uma thread resolvida pode ter mudado por outro motivo, e uma thread resolvida com a linha intacta pode ter sido corrigida em outro ponto do arquivo.
-- **Sem classificador.** A recusa com motivo (`recusado`), os temas graves e a repetição do mesmo achado por dois revisores dependem do classificador e ficam fora deste estudo. Uma recusa aparece aqui como resolvida ou ignorada.
+- **Sem classificador.** A recusa com motivo, os temas graves e a repetição do mesmo achado por dois revisores dependem do classificador e ficam fora deste estudo. Uma recusa aparece aqui como resolvida ou ignorada.
 - **O que o `scan` lê.** As 100 primeiras threads, os 20 primeiros comentários de cada thread e os 100 últimos commits de cada PR. Só PRs mergeados: um PR fechado sem merge fica de fora.
 - **24 repositórios que usam bots de review.** O universo saiu de PRs que bots revisaram nas duas semanas antes do estudo, então os números descrevem repositórios que usam bots de review, não o código aberto em geral.
 - **90 dias, lidos uma vez.** O estado é o que o GitHub mostrava quando o `scan` rodou: uma resposta ou uma resolução feita depois do merge conta, e uma feita depois do `scan` não.
@@ -228,6 +228,8 @@ STUDY="$(mktemp -d)"
 export APONTIQ_CACHE_DIR="$STUDY/cache"
 npx apontiq@0.2.0 scan --repo dono/nome --since 2026-09-11 --no-classify --json --out "$STUDY/dono__nome.json"
 ```
+
+O `--json` da 0.2.0 traz os estados em português (`corrigido`, `ignorado`); a partir da 0.7.0, eles são em inglês (veja [Vindo da 0.6](/pt-BR/guia/configuracao#da-0-6)).
 
 O relatório vai para uma pasta temporária, fora de qualquer repositório, para a saída bruta nunca cair num repositório ([ADR-0004](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0004-dados-de-review-fora-do-repositorio.md)). O cache começa vazio, como no estudo: com um cache antigo, o `--no-classify` ainda lê os vereditos que uma execução com classificador deixou lá, e os números deixam de ser só mecânicos. Use o mesmo `APONTIQ_CACHE_DIR` quando um `scan` retomar depois do limite da API e quando ler os PRs do cache, abaixo.
 

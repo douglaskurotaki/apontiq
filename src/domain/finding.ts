@@ -3,56 +3,56 @@ import { closureOf } from "./closure.ts";
 import { cleanCommentText } from "./comment-text.ts";
 import type { Closure, PullRequest, ReplyVerdict, ReviewThread } from "./types.ts";
 
-/** Closure of a finding at any point of the PR's life: `pendente` exists only before the merge. */
-export type FindingState = Closure | "pendente";
+/** Closure of a finding at any point of the PR's life: `pending` exists only before the merge. */
+export type FindingState = Closure | "pending";
 
 /** Display order: what still needs a decision comes first. */
 export const FINDING_STATES: readonly FindingState[] = [
-  "pendente",
-  "ignorado",
-  "corrigido",
-  "recusado",
-  "resolvido_sem_registro",
-  "alterado_sem_registro",
+  "pending",
+  "ignored",
+  "fixed",
+  "refused",
+  "resolved_without_record",
+  "changed_without_record",
 ];
 
-/** States that still ask for a decision: `pendente` before the merge, `ignorado` after it. */
+/** States that still ask for a decision: `pending` before the merge, `ignored` after it. */
 export function needsDecision(state: FindingState): boolean {
-  return state === "pendente" || state === "ignorado";
+  return state === "pending" || state === "ignored";
 }
 
 /** State of a duplicate group: the first of its members' states in `FINDING_STATES` order, so one undecided member keeps the group undecided. */
 export function groupStateOf(states: readonly FindingState[]): FindingState {
-  return FINDING_STATES.find((state) => states.includes(state)) ?? "pendente";
+  return FINDING_STATES.find((state) => states.includes(state)) ?? "pending";
 }
 
-/** ADR-0005 closure, except that a finding of a PR not merged yet is `pendente` rather than `ignorado`. */
+/** ADR-0005 closure, except that a finding of a PR not merged yet is `pending` rather than `ignored`. */
 export function findingStateOf(
   thread: ReviewThread,
   pr: Pick<PullRequest, "state" | "author" | "commitShas" | "commitAuthors">,
   verdict?: ReplyVerdict,
 ): FindingState {
   const closure = closureOf(thread, pr, verdict);
-  return closure === "ignorado" && pr.state !== "MERGED" ? "pendente" : closure;
+  return closure === "ignored" && pr.state !== "MERGED" ? "pending" : closure;
 }
 
 /**
  * A severe finding someone marked resolved with no record and the line unchanged,
- * before the merge, by a login outside `graveResolvers`: under
- * `check.silentGraveResolve: "pendente"` it still needs a decision (ADR-0017).
+ * before the merge, by a login outside `severeResolvers`: under
+ * `check.silentSevereResolve: "pending"` it still needs a decision (ADR-0017).
  * A missing resolver (a deleted user, an old cache) counts as outside the list.
  * GitHub logins ignore case, so the list does too.
  */
 export function resolvedSilently(
   thread: Pick<ReviewThread, "isOutdated" | "resolvedBy">,
   state: FindingState,
-  grave: boolean,
+  severe: boolean,
   pr: Pick<PullRequest, "state">,
-  graveResolvers: readonly string[],
+  severeResolvers: readonly string[],
 ): boolean {
-  if (!grave || state !== "resolvido_sem_registro" || thread.isOutdated || pr.state === "MERGED") return false;
+  if (!severe || state !== "resolved_without_record" || thread.isOutdated || pr.state === "MERGED") return false;
   const resolver = thread.resolvedBy?.toLowerCase();
-  return resolver === undefined || !graveResolvers.some((login) => login.toLowerCase() === resolver);
+  return resolver === undefined || !severeResolvers.some((login) => login.toLowerCase() === resolver);
 }
 
 /** Prefix of the short id: the hyphen keeps it from reading as a commit SHA next to `--sha <sha>`. */
@@ -73,7 +73,7 @@ export interface CountableThread {
   /** Id of the thread leading the duplicate group; null for a leader or a thread on its own. */
   duplicateOf: string | null;
   state: FindingState;
-  grave: boolean;
+  severe: boolean;
 }
 
 /**
@@ -90,8 +90,8 @@ export interface FindingCounts {
   pending: number;
   /** Findings with a recorded decision or a signal: every finding not pending. */
   decided: number;
-  /** Pending findings with a grave thread. */
-  gravePending: number;
+  /** Pending findings with a severe thread. */
+  severePending: number;
   /** Findings with two threads or more. */
   duplicateGroups: number;
 }
@@ -104,13 +104,13 @@ export function countFindings(threads: readonly CountableThread[]): FindingCount
   }
   const byState = Object.fromEntries(FINDING_STATES.map((state) => [state, 0])) as Record<FindingState, number>;
   let pending = 0;
-  let gravePending = 0;
+  let severePending = 0;
   for (const group of groups.values()) {
     const state = groupStateOf(group.map((thread) => thread.state));
     byState[state] += 1;
     if (!needsDecision(state)) continue;
     pending += 1;
-    if (group.some((thread) => thread.grave)) gravePending += 1;
+    if (group.some((thread) => thread.severe)) severePending += 1;
   }
   return {
     threads: threads.length,
@@ -118,7 +118,7 @@ export function countFindings(threads: readonly CountableThread[]): FindingCount
     byState,
     pending,
     decided: groups.size - pending,
-    gravePending,
+    severePending,
     duplicateGroups: [...groups.values()].filter((group) => group.length > 1).length,
   };
 }

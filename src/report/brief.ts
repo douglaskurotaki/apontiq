@@ -3,7 +3,7 @@ import type { PathRule, PredictedTheme, PreflightBrief } from "../domain/preflig
 import type { Messages } from "../i18n/en.ts";
 import { formatDay, formatNumber } from "../i18n/format.ts";
 import { messagesFor, type Language } from "../i18n/language.ts";
-import { percent } from "./markdown.ts";
+import { percent, prefixText } from "./markdown.ts";
 
 /** What every block of the brief needs to write in one language. */
 interface Writer {
@@ -25,9 +25,9 @@ function quote(text: string): string[] {
 }
 
 function prediction(item: PredictedTheme, index: number, { language, t }: Writer): string[] {
-  const out = [t.prediction(index + 1, item.theme, item.prefix, item.grave), ""];
+  const out = [t.prediction(index + 1, item.theme, prefixText(item.prefix, language), item.severe), ""];
   out.push(
-    t.probability(percent(item.threads, item.prefixThreads, language), item.prefix, item.threads, item.prefixThreads, times(item.lift, language)),
+    t.probability(percent(item.threads, item.prefixThreads, language), prefixText(item.prefix, language), item.threads, item.prefixThreads, times(item.lift, language)),
     t.whatToCheck(item.theme, item.description),
     t.diffFiles(code(item.files)),
   );

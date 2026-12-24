@@ -19,22 +19,22 @@ Temas por claude-code:haiku.
 
 ## Pendentes (4)
 
-- **GRAVE** · `autorizacao-tenant` · `app/graphql/mutations/export_invoices.rb:7` · bruno (colega) · [a-94181a2](https://github.com/dono/nome/pull/1#discussion_r1)
+- **GRAVE** · `tenant-authorization` · `app/graphql/mutations/export_invoices.rb:7` · bruno (colega) · [a-94181a2](https://github.com/dono/nome/pull/1#discussion_r1)
   `Company.find(company_id)` não verifica se o usuário atual pertence a essa empresa: qualquer usuário exporta faturas de…
-- **GRAVE** · `quebra-de-contrato` · severidade alta (Major) · `app/graphql/mutations/export_invoices.rb:12` · coderabbitai (bot) · [a-b252de6](https://github.com/dono/nome/pull/1#discussion_r2)
+- **GRAVE** · `breaking-contract` · severidade alta (Major) · `app/graphql/mutations/export_invoices.rb:12` · coderabbitai (bot) · [a-b252de6](https://github.com/dono/nome/pull/1#discussion_r2)
   The export result cannot reach GraphQL clients.
-- `sem-teto` · severidade alta (Major) · `app/graphql/mutations/export_invoices.rb:6` (desatualizada) · bruno (colega) · corrigido · [a-1f2dc84](https://github.com/dono/nome/pull/1#discussion_r3)
+- `missing-limit` · severidade alta (Major) · `app/graphql/mutations/export_invoices.rb:6` (desatualizada) · bruno (colega) · corrigido · [a-1f2dc84](https://github.com/dono/nome/pull/1#discussion_r3)
   `limit` é ignorado: a exportação não tem teto e pode carregar todas as faturas da empresa.
   - duplicata: `app/graphql/mutations/export_invoices.rb:8` · coderabbitai (bot) · pendente · [a-c0af099](https://github.com/dono/nome/pull/1#discussion_r4)
-- `n-mais-1` · `app/graphql/mutations/export_invoices.rb:10` · bruno (colega) · [a-4bbae1d](https://github.com/dono/nome/pull/1#discussion_r5)
+- `n-plus-1` · `app/graphql/mutations/export_invoices.rb:10` · bruno (colega) · [a-4bbae1d](https://github.com/dono/nome/pull/1#discussion_r5)
   `invoice.total` e `invoice.items.count` disparam uma query por fatura (N+1). Use `includes(:items)` ou agregue com `gro…
   - duplicata: `app/graphql/mutations/export_invoices.rb:9` · bruno (colega) · pendente · [a-9858060](https://github.com/dono/nome/pull/1#discussion_r6)
 
 ## Decididos (3)
 
-- recusado · `nomeacao-estilo` · `app/graphql/mutations/export_invoices.rb:12` · bruno (colega) · [a-23615b6](https://github.com/dono/nome/pull/1#discussion_r7)
-- resolvido sem registro · `migration-schema` · `db/migrate/20261207000000_add_status_to_invoices.rb:3` · bruno (colega) · [a-e395b30](https://github.com/dono/nome/pull/1#discussion_r8)
-- alterado sem registro · `query-incorreta` · `app/graphql/mutations/export_invoices.rb:8` (desatualizada) · bruno (colega) · [a-4cd4cb4](https://github.com/dono/nome/pull/1#discussion_r9)
+- recusado · `naming-style` · `app/graphql/mutations/export_invoices.rb:12` · bruno (colega) · [a-23615b6](https://github.com/dono/nome/pull/1#discussion_r7)
+- resolvido sem registro · `schema-migration` · `db/migrate/20261207000000_add_status_to_invoices.rb:3` · bruno (colega) · [a-e395b30](https://github.com/dono/nome/pull/1#discussion_r8)
+- alterado sem registro · `incorrect-query` · `app/graphql/mutations/export_invoices.rb:8` (desatualizada) · bruno (colega) · [a-4cd4cb4](https://github.com/dono/nome/pull/1#discussion_r9)
 ```
 
 ## Opções
@@ -48,7 +48,7 @@ Temas por claude-code:haiku.
 | `--classifier-auth <modo>` | `subscription` | `subscription` ou `api-key`, como no [`scan`](/pt-BR/comandos/scan#opcoes) |
 | `--no-classify` | — | Só o fechamento mecânico e o que já está no cache |
 | `--json` | — | Saída em JSON, formato estável |
-| `--post` | — | Publica o commit status `apontiq/fechamento` no head do PR (veja [Commit status](#post)) |
+| `--post` | — | Publica o commit status `apontiq/closure` no head do PR (veja [Commit status](#post)) |
 | `--dry-run` | — | Com `--post`, mostra o que seria publicado, sem publicar |
 
 Se o `claude -p` ou o `codex exec` falha por autenticação (sem login, login não lido, sessão expirada, chave de API pedida), o `status` para no primeiro lote que falha assim, com a causa e o próximo passo. Ele sai com código 1 e não publica nenhum commit status, nem com `--post`:
@@ -69,7 +69,7 @@ Qualquer outro erro de lote segue como descrito em [Commit status](#post): a thr
 
 ## Como o status decide
 
-O fechamento segue as mesmas regras do scan ([ADR-0005](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0005-fechamento-mecanico-primeiro.md)), com uma diferença: num PR que ainda não foi mergeado, o achado sem decisão é **pendente**, não ignorado. Grave é um tema grave da taxonomia, um dos `graveThemes` do `.apontiq.json` ou a severidade mais alta que um bot escreveu no próprio comentário (veja [Severidade escrita pelo bot](#severidade-escrita-pelo-bot)). Tema e veredito usam o mesmo cache do scan, então só threads novas ou com respostas novas chamam o classificador: uma recusa registrada com `apontiq reply --refuse` numa thread já classificada aparece no `status` seguinte.
+O fechamento segue as mesmas regras do scan ([ADR-0005](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0005-fechamento-mecanico-primeiro.md)), com uma diferença: num PR que ainda não foi mergeado, o achado sem decisão é **pendente**, não ignorado. Grave é um tema grave da taxonomia, um dos `check.severeThemes` do `.apontiq.json` ou a severidade mais alta que um bot escreveu no próprio comentário (veja [Severidade escrita pelo bot](#severidade-escrita-pelo-bot)). Tema e veredito usam o mesmo cache do scan, então só threads novas ou com respostas novas chamam o classificador: uma recusa registrada com `apontiq reply --refuse` numa thread já classificada aparece no `status` seguinte.
 
 ### Contagens
 
@@ -77,7 +77,7 @@ A unidade é o achado: um grupo de duplicatas é um achado só, no estado do gru
 
 ### Severidade escrita pelo bot
 
-Os bots de review dizem a gravidade no próprio comentário, e o `status` e o `resolve` mostram esse valor ("severidade máxima (P0)", "severidade alta (Major)"). Formatos conhecidos: os selos P0 a P3 do Codex e as linhas Critical, Major, Minor e Trivial do CodeRabbit (formato novo e o antigo, `_⚠️ Potential issue_ | _🟠 Major_`). Vale só o comentário de abertura da thread, e só quando o autor é um bot: uma pessoa pode colar um selo. Só o nível mais alto (P0, Critical) torna o achado grave, mesmo num tema que não é grave; P1/Major e abaixo aparecem, mas não mudam o grave. Num grupo de duplicatas, vale a maior severidade entre as threads. A leitura não depende do classificador, então vale também com `--no-classify`. A decisão está no [ADR-0007](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0007-severidade-do-bot-como-sinal-de-grave.md).
+Os bots de review dizem a gravidade no próprio comentário, e o `status` e o `resolve` mostram esse valor ("severidade highest (P0)", "severidade alta (Major)"). Formatos conhecidos: os selos P0 a P3 do Codex e as linhas Critical, Major, Minor e Trivial do CodeRabbit (formato novo e o antigo, `_⚠️ Potential issue_ | _🟠 Major_`). Vale só o comentário de abertura da thread, e só quando o autor é um bot: uma pessoa pode colar um selo. Só o nível mais alto (P0, Critical) torna o achado grave, mesmo num tema que não é grave; P1/Major e abaixo aparecem, mas não mudam o grave. Num grupo de duplicatas, vale a maior severidade entre as threads. A leitura não depende do classificador, então vale também com `--no-classify`. A decisão está no [ADR-0007](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0007-severidade-do-bot-como-sinal-de-grave.md).
 
 ### Duplicatas
 
@@ -85,16 +85,16 @@ Os bots de review dizem a gravidade no próprio comentário, e o `status` e o `r
 
 ### Grave resolvido sem registro {#grave-resolvido-sem-registro}
 
-Por padrão, um achado que alguém marcou como resolvido no GitHub, sem resposta, conta como decidido (`resolvido_sem_registro`), grave ou não. Basta então um clique em "Resolve conversation" para um achado grave deixar de barrar o status de fechamento. Para mantê-lo pendente até alguém registrar a decisão:
+Por padrão, um achado que alguém marcou como resolvido no GitHub, sem resposta, conta como decidido (`resolved_without_record`), grave ou não. Basta então um clique em "Resolve conversation" para um achado grave deixar de barrar o status de fechamento. Para mantê-lo pendente até alguém registrar a decisão:
 
 ```json
-{ "check": { "silentGraveResolve": "pendente", "graveResolvers": ["tech-lead"] } }
+{ "check": { "silentSevereResolve": "pending", "severeResolvers": ["tech-lead"] } }
 ```
 
-Com `pendente`, um achado grave continua `pendente` quando foi marcado como resolvido sem registro, a linha não mudou (a thread não está desatualizada), o PR não foi mergeado e quem o resolveu não está em `graveResolvers`. Ele conta como grave pendente no cabeçalho, no `--post` e no `resolve`, e o relatório diz o que registra a decisão:
+Com `pending`, um achado grave continua `pending` quando foi marcado como resolvido sem registro, a linha não mudou (a thread não está desatualizada), o PR não foi mergeado e quem o resolveu não está em `severeResolvers`. Ele conta como grave pendente no cabeçalho, no `--post` e no `resolve`, e o relatório diz o que registra a decisão:
 
 ```markdown
-- **GRAVE** · `autorizacao-tenant` · `app/graphql/types/invoice.rb:40` · coderabbitai (bot) · [a-5e0b7a2](https://github.com/dono/nome/pull/1#discussion_r3)
+- **GRAVE** · `tenant-authorization` · `app/graphql/types/invoice.rb:40` · coderabbitai (bot) · [a-5e0b7a2](https://github.com/dono/nome/pull/1#discussion_r3)
   Filtrar por tenant antes de carregar a fatura.
   Marcado como resolvido no GitHub sem registro, com a linha intacta: registre a decisão com `apontiq reply a-5e0b7a2 --sha <sha>` ou `apontiq reply a-5e0b7a2 --refuse "<motivo>"` (a recusa conta quando o `status` roda com o classificador).
 ```
@@ -103,42 +103,42 @@ Uma resposta com `--sha`, do autor do PR ou do autor do commit, tira o achado do
 
 ### Saída `--json` {#json}
 
-O `--json` devolve `schemaVersion: 2`, o `pullRequest` (número, título, url, estado, autor, `headSha` e `sameHeadPullRequests`, os números dos outros PRs abertos com o mesmo commit de cabeça), o `summary` e a lista `findings`, uma entrada por thread, na mesma ordem do markdown. O `summary` traz `threads`, `findings` (achados, com um grupo de duplicatas contado uma vez), `classified` (threads com tema), `byState` (achados por estado do grupo, nos seis estados, somando `findings`), `pending`, `decided`, `gravePending` (achados pendentes com thread grave) e `duplicateGroups`. Cada entrada traz `id` (`a-` mais 7 caracteres hex derivados do node id da thread, estável entre execuções), `threadId` (node id da thread no GitHub), `url`, `path`, `line`, `originalLine`, `reviewer`, `reviewerKind`, `state`, `theme`, `newLabel`, `verdict`, `grave`, `severity` (a severidade que o bot escreveu, `{ "level": "maxima" | "alta" | "media" | "baixa", "label": "máxima (P0)" }`, ou `null`), `summary`, `replies`, `createdAt`, `duplicateOf` (o `id` de quem lidera o grupo, ou `null`), `resolvedSilently` (`true` quando o [`check.silentGraveResolve`](#grave-resolvido-sem-registro) mantém o achado pendente) e `groupState` (o estado do grupo de duplicatas a que o achado pertence, igual para o líder e as duplicatas, pela mesma regra do markdown e do `--post`: o primeiro estado na ordem dos seis, então um membro sem decisão mantém o grupo pendente; um achado sozinho tem o próprio estado). Campos novos podem aparecer; os existentes não mudam de nome nem somem dentro da mesma `schemaVersion`.
+O `--json` devolve `schemaVersion: 3`, o `pullRequest` (número, título, url, estado, autor, `headSha` e `sameHeadPullRequests`, os números dos outros PRs abertos com o mesmo commit de cabeça), o `summary` e a lista `findings`, uma entrada por thread, na mesma ordem do markdown. O `summary` traz `threads`, `findings` (achados, com um grupo de duplicatas contado uma vez), `classified` (threads com tema), `byState` (achados por estado do grupo, nos seis estados, somando `findings`), `pending`, `decided`, `severePending` (achados pendentes com thread grave) e `duplicateGroups`. Cada entrada traz `id` (`a-` mais 7 caracteres hex derivados do node id da thread, estável entre execuções), `threadId` (node id da thread no GitHub), `url`, `path`, `line`, `originalLine`, `reviewer`, `reviewerKind`, `state`, `theme`, `newLabel`, `verdict`, `severe`, `severity` (a severidade que o bot escreveu, `{ "level": "highest" | "high" | "medium" | "low", "label": "highest (P0)" }`, ou `null`), `summary`, `replies`, `createdAt`, `duplicateOf` (o `id` de quem lidera o grupo, ou `null`), `resolvedSilently` (`true` quando o [`check.silentSevereResolve`](#grave-resolvido-sem-registro) mantém o achado pendente) e `groupState` (o estado do grupo de duplicatas a que o achado pertence, igual para o líder e as duplicatas, pela mesma regra do markdown e do `--post`: o primeiro estado na ordem dos seis, então um membro sem decisão mantém o grupo pendente; um achado sozinho tem o próprio estado). Campos novos podem aparecer; os existentes não mudam de nome nem somem dentro da mesma `schemaVersion`.
 
-A `schemaVersion` passou de 1 para 2 em dois pontos: o `id` ganhou o prefixo `a-`, para não se confundir com um SHA de commit, e o `summary` passou a contar achados (na versão 1, `findings` e `byState` contavam threads; `threads`, `pending` e `decided` são novos).
+A `schemaVersion` passou de 1 para 2 em dois pontos: o `id` ganhou o prefixo `a-`, para não se confundir com um SHA de commit, e o `summary` passou a contar achados (na versão 1, `findings` e `byState` contavam threads; `threads`, `pending` e `decided` são novos). A versão 3 tem os estados, os slugs de tema, os vereditos, os níveis de severidade e as chaves em inglês (veja [Vindo da 0.6](/pt-BR/guia/configuracao#da-0-6)).
 
 ## Idioma {#idioma}
 
-O markdown, as linhas de progresso, os erros, a confirmação do `--post` e a descrição do commit status seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*` ou `APONTIQ_LANG=pt-BR`, senão inglês. O que outras ferramentas leem não muda: o `--json` é idêntico, byte a byte, nos dois idiomas (chaves, estados como `pendente`, slugs de tema, `schemaVersion: 2`), e também o contexto do commit status, `apontiq/fechamento`, e o estado dele.
+O markdown, as linhas de progresso, os erros, a confirmação do `--post` e a descrição do commit status seguem o [idioma](/pt-BR/comandos/#idioma) da CLI: pt-BR com locale `pt*` ou `APONTIQ_LANG=pt-BR`, senão inglês. O que outras ferramentas leem não muda: o `--json` é idêntico, byte a byte, nos dois idiomas (chaves, estados como `pending`, slugs de tema, `schemaVersion: 3`), e também o contexto do commit status, `apontiq/closure`, e o estado dele.
 
 ```
 $ APONTIQ_LANG=en apontiq status 42 --post --dry-run
 …
-Status that would be published (--dry-run) on a1b2c3d: apontiq/fechamento · failure · 2 severe pending · 4 pending · 3 decided
+Status that would be published (--dry-run) on a1b2c3d: apontiq/closure · failure · 2 severe pending · 4 pending · 3 decided
 ```
 
 A descrição no GitHub é a da última execução, então, num time em que cada pessoa usa um locale, ela muda de idioma conforme quem publicou por último. A [GitHub Action](/pt-BR/github-action#idioma) tem a própria entrada `language`, com inglês por padrão.
 
 ## Commit status: `--post` {#post}
 
-Publica o fechamento do PR como um commit status, para o time ver (ou exigir) antes do merge. `apontiq status --post` publica, pela sua conta (o `gh` ou `GH_TOKEN`), um commit status com o contexto `apontiq/fechamento` no commit mais recente do PR.
+Publica o fechamento do PR como um commit status, para o time ver (ou exigir) antes do merge. `apontiq status --post` publica, pela sua conta (o `gh` ou `GH_TOKEN`), um commit status com o contexto `apontiq/closure` no commit mais recente do PR.
 
 ```
 $ apontiq status 42 --post
 …
-Status publicado em a1b2c3d: apontiq/fechamento · failure · 2 graves pendentes · 4 pendentes · 3 decididos
+Status publicado em a1b2c3d: apontiq/closure · failure · 2 graves pendentes · 4 pendentes · 3 decididos
 
 $ apontiq status 42 --post --dry-run
 …
-Status que seria publicado (--dry-run) em a1b2c3d: apontiq/fechamento · failure · 2 graves pendentes · 4 pendentes · 3 decididos
+Status que seria publicado (--dry-run) em a1b2c3d: apontiq/closure · failure · 2 graves pendentes · 4 pendentes · 3 decididos
 ```
 
-O estado é `failure` quando há ao menos um achado grave pendente e `success` caso contrário. Duplicatas contam uma vez. A descrição traz as contagens, no [idioma](#idioma) da CLI, e o link do status abre o PR. O contexto, `apontiq/fechamento`, é o mesmo em qualquer idioma.
+O estado é `failure` quando há ao menos um achado grave pendente e `success` caso contrário. Duplicatas contam uma vez. A descrição traz as contagens, no [idioma](#idioma) da CLI, e o link do status abre o PR. O contexto, `apontiq/closure`, é o mesmo em qualquer idioma.
 
 Na dúvida, o status falha fechado. Se o classificador rodou e alguma thread ficou sem tema (um lote que falhou, um id que o modelo pulou), não dá para saber se ela é grave: o estado é `failure`, a descrição começa com quantas threads ficaram sem tema e o comando sai com código 1, também no `--dry-run`. Rode de novo: só as threads que faltam vão para o classificador.
 
 ```
-Status publicado em a1b2c3d: apontiq/fechamento · failure · 1 thread sem tema · 4 pendentes · 3 decididos
+Status publicado em a1b2c3d: apontiq/closure · failure · 1 thread sem tema · 4 pendentes · 3 decididos
 1 thread ficou sem tema, então o status é failure: sem tema não se sabe se há grave. Rode de novo para classificar só o que faltou.
 ```
 
@@ -150,9 +150,9 @@ $ apontiq status 42 --post
 
 https://github.com/acme/api/pull/42 · aberto · de ana
 
-_Outro PR aberto, #57, tem este mesmo commit de cabeça: o `apontiq/fechamento` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._
+_Outro PR aberto, #57, tem este mesmo commit de cabeça: o `apontiq/closure` é do commit, não do PR, então o `--post` publica failure até o outro PR fechar ou este ter um commit de cabeça diferente._
 …
-Status publicado em a1b2c3d: apontiq/fechamento · failure · outro PR aberto tem este mesmo commit · PR #57 · 4 pendentes · 3 decididos
+Status publicado em a1b2c3d: apontiq/closure · failure · outro PR aberto tem este mesmo commit · PR #57 · 4 pendentes · 3 decididos
 Outro PR aberto, #57, tem este mesmo commit de cabeça. O commit status é do commit, não do PR, e a execução de um PR sobrescreveria a do outro: o status é failure. Feche o outro PR ou faça este apontar para um commit de cabeça diferente, e rode de novo.
 ```
 
@@ -166,11 +166,11 @@ O GitHub aceita no máximo 140 caracteres na descrição. As causas de uma falha
 
 ### Aviso ou bloqueio
 
-O comando publica os mesmos estados nos dois modos de `check.mode`. O que muda é o time marcar ou não o status como obrigatório. Para o **bloqueio**:
+O comando publica sempre os mesmos estados. O que decide se eles bloqueiam o merge é o time marcar ou não o status como obrigatório. Para o **bloqueio**:
 
 1. No repositório, abra **Settings → Branches** (ou **Rules → Rulesets**) e edite a regra da branch base, por exemplo `main`.
 2. Marque **Require status checks to pass before merging**.
-3. Em **Status checks that are required**, busque `apontiq/fechamento` e adicione. O nome só aparece na busca depois que algum PR do repositório já recebeu o status.
+3. Em **Status checks that are required**, busque `apontiq/closure` e adicione. O nome só aparece na busca depois que algum PR do repositório já recebeu o status.
 4. Salve. Um PR com `failure` passa a ficar com o merge bloqueado.
 
 Para o **aviso**, deixe o status fora da lista de obrigatórios: ele aparece como falha nas checagens do PR, sem impedir o merge.

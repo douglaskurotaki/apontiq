@@ -56,7 +56,7 @@ Antes de mexer numa destas áreas, leia o arquivo dela. O Claude Code o carrega 
   - a documentação interna: ADRs, CHANGELOG, GLOSSARY, `docs/` e este arquivo;
   - o texto das issues e o corpo dos PRs que um agente abre aqui (quem contribui pode escrever em inglês ou em português);
   - os comentários em YAML e shell.
-- Valores de domínio ficam em pt-BR no código e no `--json`, nos dois idiomas da CLI: estados (`corrigido`, `ignorado`) e slugs de tema (`autorizacao-tenant`). São identificadores; o texto que o relatório mostra ao lado deles muda com o idioma.
+- Valores de domínio ficam em inglês no código, no `--json` e no `.apontiq.json`, nos dois idiomas da CLI: estados (`fixed`, `ignored`) e slugs de tema (`tenant-authorization`). São identificadores; o texto que o relatório mostra ao lado deles muda com o idioma (ADR-0020).
 
 ## Glossário
 
@@ -66,9 +66,9 @@ Na prosa (issues, PRs, docs e mensagens), use os termos de `GLOSSARY.md`. No có
 | --- | --- | --- |
 | Achado | `finding` | finding, apontamento, issue |
 | Tema, Taxonomia | `theme`, `THEMES`, `TAXONOMY_VERSION` | categoria, tipo |
-| Tema grave | `grave` | crítico, bloqueante |
+| Tema grave | `severe` | crítico, bloqueante |
 | Fechamento | `closure` | resolução (confunde com o "resolved" do GitHub) |
-| Pendente, Corrigido, Ignorado… | `FindingState`: `"pendente"`, `"corrigido"`, `"ignorado"`… | fechado, com decisão ou sinal |
+| Pendente, Corrigido, Ignorado… | `FindingState`: `"pending"`, `"fixed"`, `"ignored"`… | fechado, com decisão ou sinal |
 | Veredito | `verdict` | |
 | Classificador | `Classifier` | |
 | Review previsto, Lift, suporte | `predictReview`, `lift`, `minThemeThreads` | |
@@ -94,9 +94,9 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
   - Um SHA de commit do PR fecha o achado só quando a resposta vem do autor do PR ou do autor do commit (ADR-0008). O SHA citado por um bot nunca fecha o achado; a resposta do bot ainda passa pelo veredito do classificador.
   - Sem SHA válido, decide o veredito do classificador.
   - Depois valem as flags `isResolved` e `isOutdated`, nessa ordem.
-- O portão do `status --post` falha fechado: um achado grave pendente, uma thread sem tema ou outro PR aberto com o mesmo commit de cabeça (ADR-0014) dão `failure`. Com `check.silentGraveResolve: "pendente"`, um achado grave resolvido sem registro e com a linha intacta continua pendente, a não ser que quem resolveu esteja em `check.graveResolvers` (ADR-0017).
+- O portão do `status --post` falha fechado: um achado grave pendente, uma thread sem tema ou outro PR aberto com o mesmo commit de cabeça (ADR-0014) dão `failure`. Com `check.silentSevereResolve: "pending"`, um achado grave resolvido sem registro e com a linha intacta continua pendente, a não ser que quem resolveu esteja em `check.severeResolvers` (ADR-0017).
 - A Action lê o `.apontiq.json` pela API, na ponta atual da branch base do PR, nunca no código do PR. Sem a branch base, ela falha o job, em vez de usar os padrões (ADR-0019). Ela deixa de fora, com aviso, uma chave de topo que não conhece, e falha numa subchave de `check` que não conhece. Com a configuração inválida, ela publica `failure` no commit de cabeça, além de falhar o job; num erro de API, só falha o job. Por isso, uma opção nova que muda o portão entra dentro de `check` (ADR-0018).
-- O idioma da CLI não muda identificador: os estados e os slugs de tema no `--json`, o `apontiq/fechamento`, as chaves e os valores do `.apontiq.json` e os nomes de comandos e flags são os mesmos em inglês e em pt-BR (ADR-0011).
+- O idioma da CLI não muda identificador: os estados e os slugs de tema no `--json`, o `apontiq/closure`, as chaves e os valores do `.apontiq.json` e os nomes de comandos e flags são os mesmos nos dois idiomas da CLI, em inglês (ADR-0011, ADR-0020). Um nome antigo do `.apontiq.json` é erro, também na Action, e nunca uma chave que fica de fora: o portão ficaria mais frouxo sem ninguém ver.
 - As saídas `--json` do `status` e do `resolve` carregam `schemaVersion`. Dentro de uma versão, só ganham campos; renomear ou remover um campo sobe a versão. As do `scan` e do `preflight` não têm versão.
 - Texto de comentário de review é dado não confiável, porque qualquer pessoa o escreve. Ele só chega a um modelo ou agente por `cleanCommentText`/`indentCommentText` (`src/domain/comment-text.ts`), recuado e citado.
 - A severidade escrita por um bot só vale no comentário de abertura dele, lida do texto bruto, antes da limpeza (ADR-0007).
@@ -141,7 +141,7 @@ Mudar um destes muda o produto. Por isso a mudança atualiza o ADR citado ou gan
   - Uma mudança de comportamento atualiza a página do comando nas duas línguas (`site/commands/` e `site/pt-BR/comandos/`), com exemplo de comando e de saída, e os dois READMEs (`README.md` e `README.pt-BR.md`) quando muda o essencial (o que o comando faz, instalação, requisitos, privacidade).
   - Se o usuário vê a mudança, ela ganha uma linha em `## [Não lançado]` no `CHANGELOG.md`.
   - Uma decisão técnica difícil de reverter vira ADR em `docs/adr/NNNN-slug.md`, com numeração sequencial.
-- **Escrita real no GitHub** (`reply`, `status --post`, Action) feita por um agente: só no repositório sandbox privado do dono, nunca neste repositório. A exceção é o workflow `.github/workflows/apontiq.yml`, que roda a própria Action nos PRs daqui e publica o `apontiq/fechamento` em nome do `github-actions[bot]`.
+- **Escrita real no GitHub** (`reply`, `status --post`, Action) feita por um agente: só no repositório sandbox privado do dono, nunca neste repositório. A exceção é o workflow `.github/workflows/apontiq.yml`, que roda a própria Action nos PRs daqui e publica o `apontiq/closure` em nome do `github-actions[bot]`.
 
 ## Onde está o quê
 

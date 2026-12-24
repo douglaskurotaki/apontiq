@@ -2,28 +2,26 @@ import { reviewerKind } from "./closure.ts";
 import { removeAll } from "./comment-text.ts";
 import type { ThreadComment } from "./types.ts";
 
-export type SeverityLevel = "maxima" | "alta" | "media" | "baixa";
+export type SeverityLevel = "highest" | "high" | "medium" | "low";
 
 /** Severity a review bot wrote in its own comment. */
 export interface BotSeverity {
   level: SeverityLevel;
-  /** The level in pt-BR plus what the bot wrote: `máxima (Critical)`, `alta (P1)`. */
+  /** The level plus what the bot wrote: `highest (Critical)`, `high (P1)`. */
   label: string;
 }
 
-const LEVEL_NAME: Record<SeverityLevel, string> = { maxima: "máxima", alta: "alta", media: "média", baixa: "baixa" };
-
 /** What the bot wrote (`Critical`, `P1`): the part of `label` in parentheses. */
 export function severityMarker(severity: BotSeverity): string {
-  return severity.label.slice(LEVEL_NAME[severity.level].length + 2, -1);
+  return severity.label.slice(severity.level.length + 2, -1);
 }
 
 /** Highest first. */
-export const SEVERITY_LEVELS: readonly SeverityLevel[] = ["maxima", "alta", "media", "baixa"];
+export const SEVERITY_LEVELS: readonly SeverityLevel[] = ["highest", "high", "medium", "low"];
 
-/** The only level that makes a finding grave (ADR-0007). */
+/** The only level that makes a finding severe (ADR-0007). */
 export function isTopSeverity(severity: BotSeverity | null): boolean {
-  return severity?.level === "maxima";
+  return severity?.level === "highest";
 }
 
 /** The most severe of the given severities; null when there is none. */
@@ -35,8 +33,8 @@ export function highestSeverity(severities: readonly (BotSeverity | null)[]): Bo
   return best;
 }
 
-const CODEX_LEVELS: Record<string, SeverityLevel> = { p0: "maxima", p1: "alta", p2: "media", p3: "baixa" };
-const CODERABBIT_LEVELS: Record<string, SeverityLevel> = { critical: "maxima", major: "alta", minor: "media", trivial: "baixa" };
+const CODEX_LEVELS: Record<string, SeverityLevel> = { p0: "highest", p1: "high", p2: "medium", p3: "low" };
+const CODERABBIT_LEVELS: Record<string, SeverityLevel> = { critical: "highest", major: "high", minor: "medium", trivial: "low" };
 
 interface Format {
   /** Capture group 1 is the marker the bot wrote (`P1`, `Major`). */
@@ -72,7 +70,7 @@ export function botSeverity(rawBody: string): BotSeverity | null {
   for (const { pattern, levels } of FORMATS) {
     const found = header.match(pattern)?.[1];
     const level = found ? levels[found.toLowerCase()] : undefined;
-    if (found && level) return { level, label: `${LEVEL_NAME[level]} (${marker(found)})` };
+    if (found && level) return { level, label: `${level} (${marker(found)})` };
   }
   return null;
 }

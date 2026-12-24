@@ -71,7 +71,7 @@ Enter
 Wait
 Sleep 3s
 
-# 4. The commit status apontiq/fechamento that would be published on the PR head.
+# 4. The commit status apontiq/closure that would be published on the PR head.
 Type "apontiq status --post --dry-run"
 Sleep 400ms
 Enter

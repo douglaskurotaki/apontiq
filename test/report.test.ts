@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { buildReport, pathPrefix, pathPriors, toRows, type FindingRow } from "../src/report/aggregate.ts";
 import { messagesFor } from "../src/i18n/language.ts";
 import { renderScanJson } from "../src/report/json.ts";
-import { percent, renderMarkdown } from "../src/report/markdown.ts";
+import { percent, prefixText, renderMarkdown } from "../src/report/markdown.ts";
 import type { Classification } from "../src/domain/types.ts";
 import type { TeamRuleReport } from "../src/report/team-rules.ts";
 import { comment, pullRequest, thread } from "./fixtures.ts";
@@ -19,8 +19,8 @@ function row(path: string, theme: string | null, overrides: Partial<FindingRow> 
     kind: "bot",
     reviewer: "coderabbitai",
     outdated: false,
-    closure: "ignorado",
-    closureWithoutBotReplies: "ignorado",
+    closure: "ignored",
+    closureWithoutBotReplies: "ignored",
     hasVerdict: theme !== null,
     repliedWithoutVerdict: false,
     repliedWithoutPeopleVerdict: false,
@@ -35,42 +35,48 @@ describe("pathPrefix", () => {
   it("cuts the directory to the given depth", () => {
     assert.equal(pathPrefix("app/graphql/types/user/x.rb", 3), "app/graphql/types");
     assert.equal(pathPrefix("db/migrate/2026_add.rb", 3), "db/migrate");
-    assert.equal(pathPrefix("Gemfile", 3), "(raiz)");
+    assert.equal(pathPrefix("Gemfile", 3), "(root)");
+  });
+
+  it("shows the root in the language of the reader", () => {
+    assert.equal(prefixText(pathPrefix("Gemfile", 3), "en"), "(root)");
+    assert.equal(prefixText(pathPrefix("Gemfile", 3), "pt-BR"), "(raiz)");
+    assert.equal(prefixText("db/migrate", "pt-BR"), "db/migrate");
   });
 });
 
 describe("pathPriors", () => {
   it("keeps themes over-represented under a path, with enough support", () => {
     const rows = [
-      ...Array.from({ length: 8 }, () => row("db/migrate/a.rb", "migration-schema")),
-      ...Array.from({ length: 2 }, () => row("db/migrate/a.rb", "nomeacao-estilo")),
-      ...Array.from({ length: 30 }, () => row("app/models/a.rb", "nomeacao-estilo")),
-      ...Array.from({ length: 10 }, () => row("app/models/a.rb", "logica-incorreta")),
+      ...Array.from({ length: 8 }, () => row("db/migrate/a.rb", "schema-migration")),
+      ...Array.from({ length: 2 }, () => row("db/migrate/a.rb", "naming-style")),
+      ...Array.from({ length: 30 }, () => row("app/models/a.rb", "naming-style")),
+      ...Array.from({ length: 10 }, () => row("app/models/a.rb", "incorrect-logic")),
     ];
     const priors = pathPriors(rows);
     assert.equal(priors.length, 1);
     assert.equal(priors[0]!.prefix, "db/migrate");
-    assert.equal(priors[0]!.theme, "migration-schema");
+    assert.equal(priors[0]!.theme, "schema-migration");
     assert.equal(priors[0]!.share, 0.8);
     assert.equal(priors[0]!.lift, 0.8 / (8 / 50));
   });
 
   it("skips small paths and unclassified rows", () => {
-    assert.deepEqual(pathPriors(Array.from({ length: 9 }, () => row("db/migrate/a.rb", "migration-schema"))), []);
+    assert.deepEqual(pathPriors(Array.from({ length: 9 }, () => row("db/migrate/a.rb", "schema-migration"))), []);
     assert.deepEqual(pathPriors([row("db/migrate/a.rb", null)]), []);
   });
 });
 
 describe("buildReport + renderMarkdown", () => {
-  const ignoredGrave = thread([comment("coderabbitai", "vaza entre tenants", { authorIsBot: true })], { path: "app/graphql/mutations/x.rb" });
+  const ignoredSevere = thread([comment("coderabbitai", "vaza entre tenants", { authorIsBot: true })], { path: "app/graphql/mutations/x.rb" });
   const fixed = thread([comment("bruno", "N+1"), comment("ana", "feito em a1b2c3d")]);
   const refused = thread([comment("ana", "nome ruim"), comment("ana", "mantive, é o termo do domínio")]);
   const unclassified = thread([comment("bruno", "?")], { isResolved: true });
-  const prs = [pullRequest(7, [ignoredGrave, fixed]), pullRequest(8, [refused, unclassified]), pullRequest(9, [])];
+  const prs = [pullRequest(7, [ignoredSevere, fixed]), pullRequest(8, [refused, unclassified]), pullRequest(9, [])];
   const classifications = new Map<string, Classification>([
-    [ignoredGrave.id, { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" }],
-    [fixed.id, { theme: "n-mais-1", newLabel: null, verdict: "ambigua" }],
-    [refused.id, { theme: "outro", newLabel: "termo-dominio", verdict: "recusa" }],
+    [ignoredSevere.id, { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" }],
+    [fixed.id, { theme: "n-plus-1", newLabel: null, verdict: "ambiguous" }],
+    [refused.id, { theme: "other", newLabel: "termo-dominio", verdict: "refused" }],
   ]);
   const report = buildReport({
     repo: "acme/api",
@@ -87,17 +93,17 @@ describe("buildReport + renderMarkdown", () => {
     assert.equal(report.pullRequestsWithThreads, 2);
     assert.deepEqual(
       { ...report.closure },
-      { total: 4, corrigido: 1, recusado: 1, resolvido_sem_registro: 1, alterado_sem_registro: 0, ignorado: 1, repliedWithoutVerdict: 0 },
+      { total: 4, fixed: 1, refused: 1, resolved_without_record: 1, changed_without_record: 0, ignored: 1, repliedWithoutVerdict: 0 },
     );
-    assert.equal(report.closureByKind.bot.ignorado, 1);
-    assert.equal(report.closureByKind.peer.corrigido, 1);
-    assert.equal(report.closureByKind.self.recusado, 1);
+    assert.equal(report.closureByKind.bot.ignored, 1);
+    assert.equal(report.closureByKind.peer.fixed, 1);
+    assert.equal(report.closureByKind.self.refused, 1);
   });
 
-  it("flags grave findings left ignored and collects new labels", () => {
-    assert.deepEqual(report.graveIgnored, { threads: 1, graveThreads: 1, prs: [{ number: 7, url: "https://github.com/acme/api/pull/7" }] });
+  it("flags severe findings left ignored and collects new labels", () => {
+    assert.deepEqual(report.severeIgnored, { threads: 1, severeThreads: 1, prs: [{ number: 7, url: "https://github.com/acme/api/pull/7" }] });
     assert.deepEqual(report.newLabels, [{ label: "termo-dominio", threads: 1 }]);
-    assert.equal(report.themes.find((theme) => theme.theme === "autorizacao-tenant")?.grave, true);
+    assert.equal(report.themes.find((theme) => theme.theme === "tenant-authorization")?.severe, true);
   });
 
   it("renders the sections in pt-BR", () => {
@@ -107,7 +113,7 @@ describe("buildReport + renderMarkdown", () => {
     assert.match(markdown, /\| Classificadas \| 3, com claude-code:sonnet \|/);
     assert.match(markdown, /\| \*\*Total\*\* \| 4 \| 25% \| 25% \| 25% \| 0% \| 25% \|/);
     assert.match(markdown, /\*\*Achados graves ignorados:\*\* 1 de 1 \(100%\), em 1 PR: \[#7\]/);
-    assert.match(markdown, /\| autorizacao-tenant \(grave\) \| 1 \|/);
+    assert.match(markdown, /\| tenant-authorization \(grave\) \| 1 \|/);
     assert.match(markdown, /`termo-dominio` \(1\)/);
     assert.match(markdown, /Nenhum caminho com volume suficiente/);
   });
@@ -140,7 +146,7 @@ describe("renderMarkdown: Regras do time", () => {
     fileDeleted: false,
     paths: [],
     currentPaths: [],
-    theme: "spec-espelho-faltando",
+    theme: "missing-test-file",
     newLabel: null,
     classified: true,
     effect: null,
@@ -163,7 +169,7 @@ describe("renderMarkdown: Regras do time", () => {
         rules: [
           rule({ effect: enough }),
           rule({ text: "Rode npm test antes de abrir PR.", theme: null }),
-          rule({ text: "Sem N+1 em resolver.", theme: "n-mais-1", removedAt: "2026-09-10T00:00:00.000Z", effect: { ...enough, enoughData: false } }),
+          rule({ text: "Sem N+1 em resolver.", theme: "n-plus-1", removedAt: "2026-09-10T00:00:00.000Z", effect: { ...enough, enoughData: false } }),
         ],
         deletedFiles: [],
         unclassifiedInWindow: 0,
@@ -173,7 +179,7 @@ describe("renderMarkdown: Regras do time", () => {
     assert.ok(markdown.indexOf("## Regras do time") > markdown.indexOf("## Fechamento"));
     assert.match(section, /3 regras \(1 removida depois\), 2 ligadas a um tema/);
     assert.match(section, /pelo menos 20 threads classificadas em cada janela/);
-    assert.match(section, /- A regra "Toda classe nova tem spec espelho\." entrou em 01\/06\/2026 \(AGENTS\.md, 4444444\); o tema spec-espelho-faltando passou de 10% \(2 de 20 threads\) para 25% \(5 de 20\), em 60 dias antes e depois\./);
+    assert.match(section, /- A regra "Toda classe nova tem spec espelho\." entrou em 01\/06\/2026 \(AGENTS\.md, 4444444\); o tema missing-test-file passou de 10% \(2 de 20 threads\) para 25% \(5 de 20\), em 60 dias antes e depois\./);
     assert.doesNotMatch(section, /Sem N\+1/);
     assert.match(section, /1 regra ligada a tema ficou de fora por falta de threads/);
   });
@@ -215,10 +221,10 @@ describe("buildReport + renderMarkdown: threads without a verdict", () => {
   const silent = thread([comment("bruno", "log faltando")]);
   const all = [personReplied, botReplied, fixedBySha, silent];
   const classifications = new Map<string, Classification>([
-    [personReplied.id, { theme: "validacao-entrada", newLabel: null, verdict: "ambigua", peopleVerdict: "ambigua" }],
-    [botReplied.id, { theme: "nomeacao-estilo", newLabel: null, verdict: "sem_resposta", peopleVerdict: "sem_resposta" }],
-    [fixedBySha.id, { theme: "n-mais-1", newLabel: null, verdict: "ambigua" }],
-    [silent.id, { theme: "log-metrica", newLabel: null, verdict: "sem_resposta" }],
+    [personReplied.id, { theme: "input-validation", newLabel: null, verdict: "ambiguous", peopleVerdict: "ambiguous" }],
+    [botReplied.id, { theme: "naming-style", newLabel: null, verdict: "no_reply", peopleVerdict: "no_reply" }],
+    [fixedBySha.id, { theme: "n-plus-1", newLabel: null, verdict: "ambiguous" }],
+    [silent.id, { theme: "logging-metrics", newLabel: null, verdict: "no_reply" }],
   ]);
   const window = { since: new Date("2026-06-06T00:00:00Z"), until: new Date("2026-12-06T00:00:00Z") };
   const build = (threads: typeof all, classified: ReadonlyMap<string, Classification> = new Map()) => {
@@ -229,7 +235,7 @@ describe("buildReport + renderMarkdown: threads without a verdict", () => {
 
   it("puts a person's reply without a SHA in replied, no verdict, not in no reply", () => {
     const report = build([personReplied]);
-    assert.equal(report.closure.ignorado, 1);
+    assert.equal(report.closure.ignored, 1);
     assert.equal(report.closure.repliedWithoutVerdict, 1);
     assert.equal(report.closureByKind.bot.repliedWithoutVerdict, 1);
     const markdown = renderMarkdown(report, "pt-BR");
@@ -239,7 +245,7 @@ describe("buildReport + renderMarkdown: threads without a verdict", () => {
 
   it("leaves a thread only bots replied to in no reply", () => {
     const report = build([botReplied]);
-    assert.equal(report.closure.ignorado, 1);
+    assert.equal(report.closure.ignored, 1);
     assert.equal(report.closure.repliedWithoutVerdict, 0);
     const markdown = renderMarkdown(report, "pt-BR");
     assert.ok(markdown.includes(`${header}\n`), markdown);
@@ -250,7 +256,7 @@ describe("buildReport + renderMarkdown: threads without a verdict", () => {
     const report = build(all);
     assert.deepEqual(
       { ...report.closure },
-      { total: 4, corrigido: 1, recusado: 0, resolvido_sem_registro: 0, alterado_sem_registro: 0, ignorado: 3, repliedWithoutVerdict: 1 },
+      { total: 4, fixed: 1, refused: 0, resolved_without_record: 0, changed_without_record: 0, ignored: 3, repliedWithoutVerdict: 1 },
     );
     const markdown = renderMarkdown(report, "pt-BR");
     assert.match(markdown, /\| Bot \| 2 \| 0% \| 0% \| 0% \| 0% \| 50% \| 50% \|\n\| Colega \| 2 \| 50% \| 0% \| 0% \| 0% \| 50% \| 0% \|\n/);
@@ -281,7 +287,7 @@ describe("buildReport + renderMarkdown: threads without a verdict", () => {
   it("changes nothing in the report when every thread has a verdict", () => {
     const report = build(all, classifications);
     assert.equal(report.closure.repliedWithoutVerdict, 0);
-    assert.equal(report.closure.ignorado, 3);
+    assert.equal(report.closure.ignored, 3);
     assert.ok(report.reviewerScorecard.every((score) => score.closure.repliedWithoutVerdict === 0));
     const markdown = renderMarkdown(report, "pt-BR");
     assert.ok(markdown.includes("| Revisor | Threads | Corrigido | Recusado | Resolvido sem registro | Alterado sem registro | Ignorado |\n"), markdown);
@@ -305,22 +311,22 @@ describe("scan JSON and Markdown percentage parity", () => {
     const report = buildReport({
       repo: "acme/api", since: new Date("2026-06-01"), until: new Date("2026-12-10"), prs: [], classifiers: [],
       rows: [
-        ...Array.from({ length: 10 }, () => row("src/a.ts", "nomeacao-estilo")),
-        ...Array.from({ length: 6 }, () => row("src/b.ts", "logica-incorreta", { closure: "corrigido", closureWithoutBotReplies: "corrigido" })),
+        ...Array.from({ length: 10 }, () => row("src/a.ts", "naming-style")),
+        ...Array.from({ length: 6 }, () => row("src/b.ts", "incorrect-logic", { closure: "fixed", closureWithoutBotReplies: "fixed" })),
       ],
     });
     const json = JSON.parse(renderScanJson(report));
     assert.equal(json.themes[0].share, 0.625);
     assert.equal(json.themes[0].percent, 63);
-    assert.equal(json.closure.ignorado, 10, "the counts stay as they were");
-    assert.equal(json.closurePercentages.ignorado, 63);
-    assert.equal(json.closurePercentages.corrigido, 38);
-    assert.equal(json.closureByKindPercentages.peer.ignorado, null, "no sample");
-    assert.equal(json.reviewerScorecard[0].percentages.ignorado, 63);
+    assert.equal(json.closure.ignored, 10, "the counts stay as they were");
+    assert.equal(json.closurePercentages.ignored, 63);
+    assert.equal(json.closurePercentages.fixed, 38);
+    assert.equal(json.closureByKindPercentages.peer.ignored, null, "no sample");
+    assert.equal(json.reviewerScorecard[0].percentages.ignored, 63);
     assert.equal(json.reviewerScorecard[0].percentages.changedCode, 38);
     for (const language of ["en", "pt-BR"] as const) {
       const markdown = renderMarkdown(report, language);
-      assert.match(markdown, /\| nomeacao-estilo \| 10 \| 63% \|/);
+      assert.match(markdown, /\| naming-style \| 10 \| 63% \|/);
       assert.match(markdown, /\| \*\*Total\*\* \| 16 \| 38% \| 0% \| 0% \| 0% \| 63% \|/);
     }
   });
@@ -328,9 +334,9 @@ describe("scan JSON and Markdown percentage parity", () => {
   it("keeps one decimal below 10% in both formats", () => {
     const report = buildReport({
       repo: "acme/api", since: new Date("2026-06-01"), until: new Date("2026-12-10"), prs: [], classifiers: [],
-      rows: [row("src/a.ts", "nomeacao-estilo", { closure: "corrigido" }), ...Array.from({ length: 29 }, () => row("src/a.ts", "nomeacao-estilo"))],
+      rows: [row("src/a.ts", "naming-style", { closure: "fixed" }), ...Array.from({ length: 29 }, () => row("src/a.ts", "naming-style"))],
     });
-    assert.equal(JSON.parse(renderScanJson(report)).closurePercentages.corrigido, 3.3);
+    assert.equal(JSON.parse(renderScanJson(report)).closurePercentages.fixed, 3.3);
     assert.match(renderMarkdown(report, "en"), /\| \*\*Total\*\* \| 30 \| 3\.3% \|/);
     assert.match(renderMarkdown(report, "pt-BR"), /\| \*\*Total\*\* \| 30 \| 3,3% \|/);
   });
@@ -347,11 +353,11 @@ describe("scan JSON percentages when Ignored is split", () => {
     });
     const json = JSON.parse(renderScanJson(report));
     assert.equal(json.closure.repliedWithoutVerdict, 10);
-    assert.deepEqual([json.closurePercentages.ignorado, json.closurePercentages.repliedWithoutVerdict, json.closurePercentages.noReply], [100, 63, 38]);
+    assert.deepEqual([json.closurePercentages.ignored, json.closurePercentages.repliedWithoutVerdict, json.closurePercentages.noReply], [100, 63, 38]);
     assert.deepEqual([json.closureByKindPercentages.bot.repliedWithoutVerdict, json.closureByKindPercentages.bot.noReply], [63, 38]);
     assert.equal(json.closureByKindPercentages.peer.noReply, null, "no sample");
     const score = json.reviewerScorecard[0].percentages;
-    assert.deepEqual([score.ignorado, score.repliedWithoutVerdict, score.noReply], [100, 63, 38]);
+    assert.deepEqual([score.ignored, score.repliedWithoutVerdict, score.noReply], [100, 63, 38]);
     for (const language of ["en", "pt-BR"] as const) {
       const markdown = renderMarkdown(report, language);
       assert.match(markdown, /\| \*\*Total\*\* \| 16 \| 0% \| 0% \| 0% \| 0% \| 38% \| 63% \|/);
@@ -362,7 +368,7 @@ describe("scan JSON percentages when Ignored is split", () => {
   it("gives the repeats and unique shares of the scorecard", () => {
     const report = buildReport({
       repo: "acme/api", since: new Date("2026-06-01"), until: new Date("2026-12-10"), prs: [], classifiers: [],
-      rows: Array.from({ length: 16 }, () => row("src/a.ts", "nomeacao-estilo")),
+      rows: Array.from({ length: 16 }, () => row("src/a.ts", "naming-style")),
     });
     const score = { ...report.reviewerScorecard[0]!, repeats: 10, unique: 6 };
     const json = JSON.parse(renderScanJson({ ...report, reviewerScorecard: [score] }));

@@ -154,21 +154,21 @@ const rule = (text: string, paths: string[]): ClassifiedTeamRule => ({
   fileDeleted: false,
   paths,
   currentPaths: paths,
-  theme: "n-mais-1",
+  theme: "n-plus-1",
   newLabel: null,
   classified: true,
 });
 
 /** Four classified threads before the rule and four after, half of them under `app/graphql`. */
 const threads = [
-  { at: "2026-05-01T12:00:00Z", theme: "n-mais-1", path: "app/graphql/types/user.rb" },
-  { at: "2026-05-02T12:00:00Z", theme: "n-mais-1", path: "app/graphql/types/post.rb" },
-  { at: "2026-05-03T12:00:00Z", theme: "n-mais-1", path: "lib/report.rb" },
-  { at: "2026-05-04T12:00:00Z", theme: "nomeacao-estilo", path: "lib/report.rb" },
-  { at: "2026-06-10T12:00:00Z", theme: "nomeacao-estilo", path: "app/graphql/types/user.rb" },
-  { at: "2026-06-11T12:00:00Z", theme: "n-mais-1", path: "app/graphql/types/post.rb" },
-  { at: "2026-06-12T12:00:00Z", theme: "n-mais-1", path: "lib/report.rb" },
-  { at: "2026-06-13T12:00:00Z", theme: "n-mais-1", path: "lib/export.rb" },
+  { at: "2026-05-01T12:00:00Z", theme: "n-plus-1", path: "app/graphql/types/user.rb" },
+  { at: "2026-05-02T12:00:00Z", theme: "n-plus-1", path: "app/graphql/types/post.rb" },
+  { at: "2026-05-03T12:00:00Z", theme: "n-plus-1", path: "lib/report.rb" },
+  { at: "2026-05-04T12:00:00Z", theme: "naming-style", path: "lib/report.rb" },
+  { at: "2026-06-10T12:00:00Z", theme: "naming-style", path: "app/graphql/types/user.rb" },
+  { at: "2026-06-11T12:00:00Z", theme: "n-plus-1", path: "app/graphql/types/post.rb" },
+  { at: "2026-06-12T12:00:00Z", theme: "n-plus-1", path: "lib/report.rb" },
+  { at: "2026-06-13T12:00:00Z", theme: "n-plus-1", path: "lib/export.rb" },
 ];
 const window = { since: new Date("2026-01-01T00:00:00Z"), until: new Date("2026-12-01T00:00:00Z") };
 
@@ -195,12 +195,12 @@ describe("effect of a rule with paths", () => {
     const report = { ...buildReport({ repo: "acme/api", ...window, prs: [], rows: toRows([], new Map()), classifiers: [] }), teamRules: section([rule("Batch the loads in resolvers.", ["app/graphql/**", "lib/graphql/**"]), rule("Batch the loads everywhere.", [])]) };
     const expected = {
       en: [
-        'The rule "Batch the loads in resolvers." came in on Jun 1, 2026 (.claude/rules/api.md, abc1234); counting only the threads under `app/graphql/**`, `lib/graphql/**`, the theme n-mais-1 went from 100% (2 of 2 threads) to 50% (1 of 2)',
-        'The rule "Batch the loads everywhere." came in on Jun 1, 2026 (.claude/rules/api.md, abc1234); the theme n-mais-1 went from 75% (3 of 4 threads)',
+        'The rule "Batch the loads in resolvers." came in on Jun 1, 2026 (.claude/rules/api.md, abc1234); counting only the threads under `app/graphql/**`, `lib/graphql/**`, the theme n-plus-1 went from 100% (2 of 2 threads) to 50% (1 of 2)',
+        'The rule "Batch the loads everywhere." came in on Jun 1, 2026 (.claude/rules/api.md, abc1234); the theme n-plus-1 went from 75% (3 of 4 threads)',
       ],
       "pt-BR": [
-        'A regra "Batch the loads in resolvers." entrou em 01/06/2026 (.claude/rules/api.md, abc1234); contando só as threads em `app/graphql/**`, `lib/graphql/**`, o tema n-mais-1 passou de 100% (2 de 2 threads) para 50% (1 de 2)',
-        'A regra "Batch the loads everywhere." entrou em 01/06/2026 (.claude/rules/api.md, abc1234); o tema n-mais-1 passou de 75% (3 de 4 threads)',
+        'A regra "Batch the loads in resolvers." entrou em 01/06/2026 (.claude/rules/api.md, abc1234); contando só as threads em `app/graphql/**`, `lib/graphql/**`, o tema n-plus-1 passou de 100% (2 de 2 threads) para 50% (1 de 2)',
+        'A regra "Batch the loads everywhere." entrou em 01/06/2026 (.claude/rules/api.md, abc1234); o tema n-plus-1 passou de 75% (3 de 4 threads)',
       ],
     };
     for (const language of ["en", "pt-BR"] as const) {

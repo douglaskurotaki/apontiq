@@ -83,7 +83,7 @@ Only two commands write to GitHub, and both use the account of the token in use:
 
 | Command | What it publishes | Account |
 |---|---|---|
-| [`status --post`](/commands/status#post) | The `apontiq/fechamento` (closure) commit status on the PR head | Yours, through the token |
+| [`status --post`](/commands/status#post) | The `apontiq/closure` commit status on the PR head | Yours, through the token |
 | [`reply`](/commands/reply) | A reply in the finding's thread (it never resolves the thread) | Yours, through the token |
 | [GitHub Action](/github-action) | The same commit status, on every PR event | `github-actions[bot]`, through the workflow's `github-token` |
 

@@ -1,6 +1,6 @@
 import type { PreflightMeasure, ThemeSample } from "../domain/preflight-measure.ts";
 import { messagesFor, type Language } from "../i18n/language.ts";
-import { percent, prLinks } from "./markdown.ts";
+import { percent, prefixText, prLinks } from "./markdown.ts";
 
 /** The "Preflight" section of the diagnóstico; a single line while the repository has no run. */
 export function renderPreflight(measure: PreflightMeasure, counts: { threads: number; classified: number }, language: Language): string {
@@ -29,7 +29,7 @@ export function renderPreflight(measure: PreflightMeasure, counts: { threads: nu
     out.push(t.perTheme, "");
     out.push(`| ${report.label.theme} | ${report.label.paths} | ${t.withPreflight} | ${t.baseline} | |`, "|---|---|---|---|---|");
     for (const theme of measure.themes) {
-      const prefixes = theme.prefixes.map((prefix) => `\`${prefix}\``).join(", ");
+      const prefixes = theme.prefixes.map((prefix) => `\`${prefixText(prefix, language)}\``).join(", ");
       const note = theme.enoughData ? "" : t.notEnoughData;
       out.push(`| ${theme.theme} | ${prefixes} | ${sample(theme.withPreflight)} | ${sample(theme.baseline)} | ${note} |`);
     }

@@ -25,7 +25,7 @@ flowchart TB
 1. **[`scan`](/pt-BR/comandos/scan)** lê os PRs mergeados, classifica cada thread de review por tema e mede o fechamento. O resultado fica num cache local.
 2. **[`preflight`](/pt-BR/comandos/preflight)** cruza os caminhos do diff com esse histórico e diz ao agente do dev, antes de abrir o PR, que temas costumam ser apontados ali.
 3. Com o PR aberto, o review acontece como sempre: agentes, bots e colegas comentam.
-4. **[`status`](/pt-BR/comandos/status)** lista os achados do PR e o estado de cada um; com `--post`, publica o commit status `apontiq/fechamento`. A [GitHub Action](/pt-BR/github-action) faz isso em cada PR, sem nada instalado na máquina.
+4. **[`status`](/pt-BR/comandos/status)** lista os achados do PR e o estado de cada um; com `--post`, publica o commit status `apontiq/closure`. A [GitHub Action](/pt-BR/github-action) faz isso em cada PR, sem nada instalado na máquina.
 5. **[`resolve`](/pt-BR/comandos/resolve)** escreve um brief com os pendentes para o agente do dev, que decide e corrige num passe só.
 6. **[`reply`](/pt-BR/comandos/reply)** registra cada decisão na thread, no formato que o `status` reconhece.
 
@@ -48,12 +48,12 @@ O SHA só fecha o achado quando vem de quem pode afirmar a correção ([ADR-0008
 
 ## Temas e graves
 
-O tema de cada achado vem de uma taxonomia de 26 temas (`src/domain/taxonomy.ts`), classificada pela sua assinatura do Claude Code (`claude -p`) ou do Codex (`codex exec`). O que não se encaixa vira `outro`, com um rótulo novo sugerido.
+O tema de cada achado vem de uma taxonomia de 26 temas (`src/domain/taxonomy.ts`), classificada pela sua assinatura do Claude Code (`claude -p`) ou do Codex (`codex exec`). O que não se encaixa vira `other`, com um rótulo novo sugerido.
 
 Um achado é **grave** quando:
 
-- o tema é um dos graves da taxonomia: `autorizacao-tenant`, `segredo-ou-dado-sensivel`, `quebra-de-contrato`, `corrida-lock`, `transacao-efeito-colateral`, `nil-caso-borda` e `validacao-entrada`;
-- o tema está em `graveThemes` no [`.apontiq.json`](/pt-BR/guia/configuracao);
+- o tema é um dos graves da taxonomia: `tenant-authorization`, `secret-or-sensitive-data`, `breaking-contract`, `race-or-lock`, `transaction-side-effect`, `nil-or-edge-case` e `input-validation`;
+- o tema está em `check.severeThemes` no [`.apontiq.json`](/pt-BR/guia/configuracao);
 - ou um bot escreveu a severidade mais alta no comentário de abertura (P0 do Codex, Critical do CodeRabbit), como explica o [`status`](/pt-BR/comandos/status) ([ADR-0007](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0007-severidade-do-bot-como-sinal-de-grave.md)).
 
 **Duplicatas** são achados do mesmo PR com o mesmo tema, no mesmo arquivo, com linhas a até 10 de distância. Contam como um achado só.
@@ -76,8 +76,8 @@ O repositório do Apontiq é revisado pelo CodeRabbit, e cada achado recebe uma 
 
 | Tema | Threads | % |
 |---|---|---|
-| `comentario-desatualizado` | 27 | 61% |
-| `logica-incorreta` | 11 | 25% |
+| `outdated-comment` | 27 | 61% |
+| `incorrect-logic` | 11 | 25% |
 | outros quatro temas | 6 | 14% |
 
 A maior parte do que o revisor aponta aqui é comentário ou documentação que deixou de bater com o código. É uma amostra pequena: poucos dias de histórico e um revisor só, que é um bot. O review previsto por caminho e o efeito das Regras do time ainda não têm volume para aparecer.

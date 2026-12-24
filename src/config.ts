@@ -4,14 +4,12 @@ import { CLASSIFIER_AUTHS, CLASSIFIER_PROVIDERS, isClassifierAuth, isClassifierP
 import { isRunAgent, RUN_AGENTS, type RunAgent } from "./agent/run.ts";
 import type { BotPrice } from "./domain/bot-cost.ts";
 import { parseSince } from "./domain/since.ts";
-import { OTHER_THEME, THEME_SLUGS } from "./domain/taxonomy.ts";
+import { THEME_SLUGS } from "./domain/taxonomy.ts";
 import { LocalizedError, type LocalizedText } from "./i18n/localized-error.ts";
 
-export type CheckMode = "aviso" | "bloqueio";
-
 /** What a severe finding marked resolved with no record and the line unchanged does to the closure status (ADR-0017). */
-export type SilentGraveResolve = "passa" | "pendente";
-const SILENT_GRAVE_RESOLVE: readonly SilentGraveResolve[] = ["passa", "pendente"];
+export type SilentSevereResolve = "pass" | "pending";
+const SILENT_SEVERE_RESOLVE: readonly SilentSevereResolve[] = ["pass", "pending"];
 
 export interface ApontiqConfig {
   /**
@@ -19,10 +17,11 @@ export interface ApontiqConfig {
    * auth unset means the subscription.
    */
   classifier: { provider: ClassifierProvider; model?: string; auth?: ClassifierAuth };
-  /** Seed themes treated as grave on top of the taxonomy's own grave list. */
-  graveThemes: string[];
-  /** `graveResolvers`: logins whose click on "Resolve" still decides a severe finding under `pendente`. */
-  check: { mode: CheckMode; silentGraveResolve: SilentGraveResolve; graveResolvers: string[] };
+  /**
+   * `severeThemes`: seed themes treated as severe on top of the taxonomy's own severe list.
+   * `severeResolvers`: logins whose click on "Resolve" still decides a severe finding under `pending`.
+   */
+  check: { severeThemes: string[]; silentSevereResolve: SilentSevereResolve; severeResolvers: string[] };
   /** History window and cut for the themes `apontiq preflight` predicts. */
   preflight: { window: string; minLift: number; minSupport: number };
   /** Agent of a bare `--run` in `preflight` and `resolve`. */
@@ -35,8 +34,7 @@ export const CONFIG_FILE = ".apontiq.json";
 
 export const DEFAULT_CONFIG: ApontiqConfig = {
   classifier: { provider: "claude" },
-  graveThemes: [],
-  check: { mode: "aviso", silentGraveResolve: "passa", graveResolvers: [] },
+  check: { severeThemes: [], silentSevereResolve: "pass", severeResolvers: [] },
   preflight: { window: "90d", minLift: 2, minSupport: 3 },
   run: { agent: "claude" },
 };
@@ -79,12 +77,24 @@ function parsePrice(value: unknown): BotPrice | null {
  * An older Action leaves out a top-level key it does not know and fails on an unknown `check` key
  * (ADR-0018), so an option that changes the closure gate goes under `check`, never at the top level.
  */
-const CONFIG_KEYS: ReadonlySet<string> = new Set(["classifier", "graveThemes", "check", "preflight", "run", "costs"]);
-const CHECK_KEYS: ReadonlySet<string> = new Set(["mode", "silentGraveResolve", "graveResolvers"]);
+const CONFIG_KEYS: ReadonlySet<string> = new Set(["classifier", "check", "preflight", "run", "costs"]);
+const CHECK_KEYS: ReadonlySet<string> = new Set(["severeThemes", "silentSevereResolve", "severeResolvers"]);
 
-/** The top-level keys of a parsed `.apontiq.json` that this version does not read. */
+/** Keys of the versions before 0.7.0 and what replaced them; null when nothing did (ADR-0020). */
+const RENAMED_CHECK_KEYS: ReadonlyMap<string, string | null> = new Map([
+  ["mode", null],
+  ["silentGraveResolve", "check.silentSevereResolve"],
+  ["graveResolvers", "check.severeResolvers"],
+]);
+/** `severeThemes` is here for whoever renames the old key without moving it. */
+const MOVED_TOP_KEYS: readonly string[] = ["graveThemes", "severeThemes"];
+
+/**
+ * The top-level keys of a parsed `.apontiq.json` that this version does not read. A key that moved
+ * into `check` is not one of them: the Action leaves unknown keys out, and dropping it would loosen the gate.
+ */
 export function unknownConfigKeys(raw: unknown): string[] {
-  return isRecord(raw) ? Object.keys(raw).filter((key) => !CONFIG_KEYS.has(key)) : [];
+  return isRecord(raw) ? Object.keys(raw).filter((key) => !CONFIG_KEYS.has(key) && !MOVED_TOP_KEYS.includes(key)) : [];
 }
 
 /** Validates a parsed `.apontiq.json`; missing keys fall back to the defaults. */
@@ -92,6 +102,9 @@ export function parseConfig(raw: unknown): ApontiqConfig {
   if (!isRecord(raw)) throw new ConfigError((messages) => messages.config.notAnObject(CONFIG_FILE));
   const errors: LocalizedText[] = [];
   for (const key of unknownConfigKeys(raw)) errors.push((messages) => messages.config.unknownKey(key));
+  for (const key of MOVED_TOP_KEYS) {
+    if (key in raw) errors.push((messages) => messages.config.renamedKey(key, "check.severeThemes"));
+  }
 
   const config: ApontiqConfig = structuredClone(DEFAULT_CONFIG);
 
@@ -113,38 +126,35 @@ export function parseConfig(raw: unknown): ApontiqConfig {
     }
   }
 
-  if (raw.graveThemes !== undefined) {
-    const valid = new Set(THEME_SLUGS);
-    if (!Array.isArray(raw.graveThemes)) errors.push((messages) => messages.config.mustBeThemeList("graveThemes"));
-    else {
-      for (const theme of raw.graveThemes) {
-        if (typeof theme !== "string" || theme === OTHER_THEME || !valid.has(theme)) errors.push((messages) => messages.config.unknownTheme("graveThemes", JSON.stringify(theme)));
-        else config.graveThemes.push(theme);
-      }
-    }
-  }
-
   if (raw.check !== undefined) {
     const check = raw.check;
     if (!isRecord(check)) errors.push((messages) => messages.config.mustBeObject("check"));
     else {
       for (const key of Object.keys(check)) {
-        if (!CHECK_KEYS.has(key)) errors.push((messages) => messages.config.unknownKey(`check.${key}`));
+        const renamed = RENAMED_CHECK_KEYS.get(key);
+        if (renamed === null) errors.push((messages) => messages.config.removedMode(`check.${key}`));
+        else if (renamed !== undefined) errors.push((messages) => messages.config.renamedKey(`check.${key}`, renamed));
+        else if (!CHECK_KEYS.has(key)) errors.push((messages) => messages.config.unknownKey(`check.${key}`));
       }
-      if (check.mode !== undefined) {
-        if (check.mode !== "aviso" && check.mode !== "bloqueio") errors.push((messages) => messages.config.mustBeOneOf("check.mode", ["aviso", "bloqueio"]));
-        else config.check.mode = check.mode;
+      if (check.severeThemes !== undefined) {
+        if (!Array.isArray(check.severeThemes)) errors.push((messages) => messages.config.mustBeThemeList("check.severeThemes"));
+        else {
+          for (const theme of check.severeThemes) {
+            if (typeof theme === "string" && THEME_SLUGS.includes(theme)) config.check.severeThemes.push(theme);
+            else errors.push((messages) => messages.config.unknownTheme("check.severeThemes", JSON.stringify(theme)));
+          }
+        }
       }
-      if (check.silentGraveResolve !== undefined) {
-        const value = SILENT_GRAVE_RESOLVE.find((option) => option === check.silentGraveResolve);
-        if (value === undefined) errors.push((messages) => messages.config.mustBeOneOf("check.silentGraveResolve", SILENT_GRAVE_RESOLVE));
-        else config.check.silentGraveResolve = value;
+      if (check.silentSevereResolve !== undefined) {
+        const value = SILENT_SEVERE_RESOLVE.find((option) => option === check.silentSevereResolve);
+        if (value === undefined) errors.push((messages) => messages.config.mustBeOneOf("check.silentSevereResolve", SILENT_SEVERE_RESOLVE));
+        else config.check.silentSevereResolve = value;
       }
-      if (check.graveResolvers !== undefined) {
-        const logins = check.graveResolvers;
+      if (check.severeResolvers !== undefined) {
+        const logins = check.severeResolvers;
         if (!Array.isArray(logins) || !logins.every((login) => typeof login === "string" && login.trim() !== "")) {
-          errors.push((messages) => messages.config.mustBeLoginList("check.graveResolvers"));
-        } else config.check.graveResolvers = logins.map((login: string) => login.trim());
+          errors.push((messages) => messages.config.mustBeLoginList("check.severeResolvers"));
+        } else config.check.severeResolvers = logins.map((login: string) => login.trim());
       }
     }
   }

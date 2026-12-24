@@ -1,5 +1,7 @@
 # A CLI fala inglês por padrão e pt-BR pelo locale
 
+> O [ADR-0020](0020-identificadores-em-ingles.md) substitui a parte dos identificadores: desde a 0.7.0, eles ficam em inglês nos dois idiomas.
+
 Até a 0.1.2, tudo o que a CLI imprimia era em pt-BR. A documentação foi para o inglês na #117, e a #136 leva a saída da CLI junto: quem chega pelo npm, por um plugin ou por uma lista em inglês e não lê português para no primeiro comando.
 
 A CLI passa a falar inglês e pt-BR:

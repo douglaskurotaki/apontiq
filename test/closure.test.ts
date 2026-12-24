@@ -51,68 +51,68 @@ describe("citesPrCommit", () => {
 });
 
 describe("closureOf", () => {
-  it("is corrigido when the PR author cites a PR commit, whatever the verdict", () => {
+  it("is fixed when the PR author cites a PR commit, whatever the verdict", () => {
     const t = thread([comment("bot", "N+1 aqui"), comment("ana", "Feito em a1b2c3d")]);
-    assert.equal(closureOf(t, PR, "ambigua"), "corrigido");
+    assert.equal(closureOf(t, PR, "ambiguous"), "fixed");
   });
 
-  it("is corrigido when the author of the cited commit cites it, even if someone else opened the PR", () => {
+  it("is fixed when the author of the cited commit cites it, even if someone else opened the PR", () => {
     const t = thread([comment("bruno", "N+1 aqui"), comment("carla", "Feito em a1b2c3d")]);
-    assert.equal(closureOf(t, PR), "corrigido");
+    assert.equal(closureOf(t, PR), "fixed");
   });
 
   it("matches the logins regardless of case", () => {
     const t = thread([comment("bruno", "N+1 aqui"), comment("Carla", "Feito em a1b2c3d")]);
-    assert.equal(closureOf(t, PR), "corrigido");
+    assert.equal(closureOf(t, PR), "fixed");
   });
 
   it("leaves a SHA cited by the thread's reviewer to the verdict", () => {
     const t = thread([comment("bruno", "N+1 aqui"), comment("bruno", "ainda quebra em a1b2c3d")]);
-    assert.equal(closureOf(t, PR), "ignorado");
-    assert.equal(closureOf(t, PR, "recusa"), "recusado");
+    assert.equal(closureOf(t, PR), "ignored");
+    assert.equal(closureOf(t, PR, "refused"), "refused");
   });
 
   it("never lets a bot close with a SHA, not even a bot that authored the PR", () => {
     const opening = comment("bruno", "N+1 aqui");
     const bot = comment("coderabbitai", "Veja a1b2c3d", { authorIsBot: true });
-    assert.equal(closureOf(thread([opening, bot]), PR), "ignorado");
+    assert.equal(closureOf(thread([opening, bot]), PR), "ignored");
     const botPr = { author: "dependabot", commitShas: SHAS, commitAuthors: { [SHA]: "dependabot" } };
     const dependabot = comment("dependabot", "Atualizado em a1b2c3d", { authorIsBot: true });
-    assert.equal(closureOf(thread([opening, dependabot]), botPr), "ignorado");
-    assert.equal(closureOf(thread([opening, comment("renovate[bot]", "a1b2c3d")]), { ...PR, author: "renovate[bot]" }), "ignorado");
+    assert.equal(closureOf(thread([opening, dependabot]), botPr), "ignored");
+    assert.equal(closureOf(thread([opening, comment("renovate[bot]", "a1b2c3d")]), { ...PR, author: "renovate[bot]" }), "ignored");
   });
 
   it("never counts the opening comment, even when the PR author opened the thread citing a SHA", () => {
-    assert.equal(closureOf(thread([comment("ana", "olhar a1b2c3d de novo")]), PR), "ignorado");
+    assert.equal(closureOf(thread([comment("ana", "olhar a1b2c3d de novo")]), PR), "ignored");
   });
 
   it("never matches the ghost account of deleted users", () => {
     const t = thread([comment("bruno", "N+1 aqui"), comment("ghost", "Feito em a1b2c3d")]);
-    assert.equal(closureOf(t, { ...PR, author: "ghost" }), "ignorado");
+    assert.equal(closureOf(t, { ...PR, author: "ghost" }), "ignored");
   });
 
   it("lets only the PR author close when the commit author is unknown (no linked account, or an older cache)", () => {
     const legacy = { author: "ana", commitShas: SHAS };
-    assert.equal(closureOf(thread([comment("bruno", "x"), comment("ana", "Feito em a1b2c3d")]), legacy), "corrigido");
-    assert.equal(closureOf(thread([comment("bruno", "x"), comment("carla", "Feito em a1b2c3d")]), legacy), "ignorado");
+    assert.equal(closureOf(thread([comment("bruno", "x"), comment("ana", "Feito em a1b2c3d")]), legacy), "fixed");
+    assert.equal(closureOf(thread([comment("bruno", "x"), comment("carla", "Feito em a1b2c3d")]), legacy), "ignored");
   });
 
   it("uses the verdict for replies without a SHA", () => {
     const t = thread([comment("bot", "N+1 aqui"), comment("ana", "não vou mudar, o lote é pequeno")]);
-    assert.equal(closureOf(t, PR, "recusa"), "recusado");
-    assert.equal(closureOf(t, PR, "aceite"), "corrigido");
+    assert.equal(closureOf(t, PR, "refused"), "refused");
+    assert.equal(closureOf(t, PR, "accepted"), "fixed");
   });
 
   it("falls back to the thread flags when nobody decided", () => {
     const opening = comment("bot", "N+1 aqui");
-    assert.equal(closureOf(thread([opening], { isResolved: true }), PR), "resolvido_sem_registro");
-    assert.equal(closureOf(thread([opening], { isOutdated: true }), PR), "alterado_sem_registro");
-    assert.equal(closureOf(thread([opening]), PR), "ignorado");
-    assert.equal(closureOf(thread([opening, comment("ana", "?")]), PR, "ambigua"), "ignorado");
+    assert.equal(closureOf(thread([opening], { isResolved: true }), PR), "resolved_without_record");
+    assert.equal(closureOf(thread([opening], { isOutdated: true }), PR), "changed_without_record");
+    assert.equal(closureOf(thread([opening]), PR), "ignored");
+    assert.equal(closureOf(thread([opening, comment("ana", "?")]), PR, "ambiguous"), "ignored");
   });
 
   it("ignores a verdict on a thread with no replies", () => {
-    assert.equal(closureOf(thread([comment("bot", "N+1 aqui")]), PR, "aceite"), "ignorado");
+    assert.equal(closureOf(thread([comment("bot", "N+1 aqui")]), PR, "accepted"), "ignored");
   });
 });
 
@@ -128,7 +128,7 @@ describe("closure over a pull-requests.json written before commit authors", () =
       await writeFile(join(dir, "pull-requests.json"), JSON.stringify([old]));
       const loaded = await createCache(dir).loadPullRequests();
       assert.equal(loaded![0]!.commitAuthors, undefined);
-      assert.deepEqual(toRows(loaded!, new Map()).map((row) => row.closure), ["corrigido", "ignorado"]);
+      assert.deepEqual(toRows(loaded!, new Map()).map((row) => row.closure), ["fixed", "ignored"]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

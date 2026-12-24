@@ -13,7 +13,7 @@ import { RULE_OUTPUT_SCHEMA, RULE_SYSTEM_PROMPT, type RuleClassifier } from "../
 import { classifyRulesWithCache } from "../src/classify/rules-cached.ts";
 import { runScan } from "../src/commands/scan.ts";
 import { extractRules, ruleEffect, rulesForTheme } from "../src/domain/team-rules.ts";
-import { THEME_SLUGS } from "../src/domain/taxonomy.ts";
+import { TAXONOMY_VERSION, THEME_SLUGS } from "../src/domain/taxonomy.ts";
 import type { Classification } from "../src/domain/types.ts";
 import type { Git } from "../src/git.ts";
 import type { GraphQL } from "../src/github/graphql.ts";
@@ -225,21 +225,21 @@ index f00ba12..0000000
 describe("ruleEffect", () => {
   const at = (date: string, theme: string) => ({ at: `${date}T12:00:00Z`, theme });
   const threads = [
-    at("2026-03-01", "n-mais-1"), // outside the 60-day window before
-    at("2026-04-10", "n-mais-1"),
-    at("2026-04-20", "nomeacao-estilo"),
-    at("2026-05-01", "nomeacao-estilo"),
-    at("2026-05-30", "nomeacao-estilo"),
-    at("2026-06-02", "n-mais-1"),
-    at("2026-06-03", "n-mais-1"),
-    at("2026-07-01", "nomeacao-estilo"),
-    at("2026-07-20", "n-mais-1"),
-    at("2026-08-15", "n-mais-1"), // outside the 60-day window after
+    at("2026-03-01", "n-plus-1"), // outside the 60-day window before
+    at("2026-04-10", "n-plus-1"),
+    at("2026-04-20", "naming-style"),
+    at("2026-05-01", "naming-style"),
+    at("2026-05-30", "naming-style"),
+    at("2026-06-02", "n-plus-1"),
+    at("2026-06-03", "n-plus-1"),
+    at("2026-07-01", "naming-style"),
+    at("2026-07-20", "n-plus-1"),
+    at("2026-08-15", "n-plus-1"), // outside the 60-day window after
   ];
 
   it("compares the theme share in equal windows before and after the rule", () => {
     const effect = ruleEffect({
-      theme: "n-mais-1",
+      theme: "n-plus-1",
       addedAt: "2026-06-01T00:00:00Z",
       since: "2026-01-01T00:00:00Z",
       until: "2026-12-01T00:00:00Z",
@@ -256,7 +256,7 @@ describe("ruleEffect", () => {
 
   it("clips both windows to the scan window, keeping them the same length", () => {
     const effect = ruleEffect({
-      theme: "n-mais-1",
+      theme: "n-plus-1",
       addedAt: "2026-06-01T00:00:00Z",
       since: "2026-01-01T00:00:00Z",
       until: "2026-06-11T00:00:00Z",
@@ -270,7 +270,7 @@ describe("ruleEffect", () => {
   });
 
   it("has no data for a rule older than the scan window", () => {
-    const effect = ruleEffect({ theme: "n-mais-1", addedAt: "2025-06-01T00:00:00Z", since: "2026-01-01T00:00:00Z", until: "2026-12-01T00:00:00Z", threads });
+    const effect = ruleEffect({ theme: "n-plus-1", addedAt: "2025-06-01T00:00:00Z", since: "2026-01-01T00:00:00Z", until: "2026-12-01T00:00:00Z", threads });
     assert.equal(effect.windowDays, 0);
     assert.equal(effect.before.threads, 0);
     assert.equal(effect.enoughData, false);
@@ -284,7 +284,7 @@ describe("rule classifier", () => {
       assert.ok(RULE_SYSTEM_PROMPT.includes(`- ${slug}:`), slug);
       assert.ok(themeEnum.includes(slug), slug);
     }
-    assert.ok(themeEnum.includes("outro"));
+    assert.ok(themeEnum.includes("other"));
     assert.ok(themeEnum.includes("nenhum"));
   });
 
@@ -293,10 +293,10 @@ describe("rule classifier", () => {
     const run: RunCommand = async (_bin, args, input, options) => {
       call = { args, input, env: options.env };
       const itens = [
-        { id: "r1", tema: "spec-espelho-faltando", novo_rotulo: "ignored" },
+        { id: "r1", tema: "missing-test-file", novo_rotulo: "ignored" },
         { id: "r2", tema: "nenhum", novo_rotulo: null },
-        { id: "r3", tema: "outro", novo_rotulo: "commit-pequeno" },
-        { id: "r9", tema: "n-mais-1", novo_rotulo: null },
+        { id: "r3", tema: "other", novo_rotulo: "commit-pequeno" },
+        { id: "r9", tema: "n-plus-1", novo_rotulo: null },
         { id: "r4", tema: "inventado", novo_rotulo: null },
       ];
       return { code: 0, stdout: JSON.stringify({ is_error: false, structured_output: { itens } }), stderr: "" };
@@ -317,9 +317,9 @@ describe("rule classifier", () => {
     assert.equal(call?.env.ANTHROPIC_API_KEY, undefined);
     assert.match(call?.input ?? "", /### id: r1\norigem: CLAUDE\.md\nregra:\n    Toda classe nova tem spec espelho\./);
     assert.deepEqual([...result], [
-      ["k1", { theme: "spec-espelho-faltando", newLabel: null }],
+      ["k1", { theme: "missing-test-file", newLabel: null }],
       ["k2", { theme: null, newLabel: null }],
-      ["k3", { theme: "outro", newLabel: "commit-pequeno" }],
+      ["k3", { theme: "other", newLabel: "commit-pequeno" }],
     ]);
   });
 
@@ -328,7 +328,7 @@ describe("rule classifier", () => {
     const run: RunCommand = async (_bin, args, input, options) => {
       const flag = (name: string) => args[args.indexOf(name) + 1]!;
       call = { args, input, env: options.env, schema: readFileSync(flag("--output-schema"), "utf8") };
-      writeFileSync(flag("--output-last-message"), JSON.stringify({ itens: [{ id: "r1", tema: "n-mais-1", novo_rotulo: null }] }));
+      writeFileSync(flag("--output-last-message"), JSON.stringify({ itens: [{ id: "r1", tema: "n-plus-1", novo_rotulo: null }] }));
       return { code: 0, stdout: "", stderr: "" };
     };
     const classifier = createCodexRuleClassifier({ model: "gpt-5.1", run, env: { OPENAI_API_KEY: "sk-x" } });
@@ -340,7 +340,7 @@ describe("rule classifier", () => {
     assert.deepEqual(JSON.parse(call?.schema ?? "null"), JSON.parse(JSON.stringify(RULE_OUTPUT_SCHEMA)));
     assert.equal(call?.env.OPENAI_API_KEY, undefined);
     assert.ok(call?.input.startsWith(RULE_SYSTEM_PROMPT));
-    assert.deepEqual([...result], [["k1", { theme: "n-mais-1", newLabel: null }]]);
+    assert.deepEqual([...result], [["k1", { theme: "n-plus-1", newLabel: null }]]);
     assert.equal(createRuleClassifier("claude", undefined, {}).name, "claude-code:sonnet");
     assert.equal(createRuleClassifier("codex", undefined, {}).name, "codex:default");
   });
@@ -379,7 +379,7 @@ new file mode 100644
     async classify(batch) {
       return new Map(batch.map((item): [string, Classification] => [
         item.thread.id,
-        { theme: item.thread.id.startsWith("SPEC") ? "spec-espelho-faltando" : "nomeacao-estilo", newLabel: null, verdict: "sem_resposta" },
+        { theme: item.thread.id.startsWith("SPEC") ? "missing-test-file" : "naming-style", newLabel: null, verdict: "no_reply" },
       ]));
     },
   };
@@ -391,7 +391,7 @@ new file mode 100644
       calls,
       async classifyRules(batch) {
         calls.push(batch.map((rule) => rule.text));
-        return new Map(batch.map((rule) => [rule.key, { theme: rule.text.includes("spec") ? "spec-espelho-faltando" : null, newLabel: null }]));
+        return new Map(batch.map((rule) => [rule.key, { theme: rule.text.includes("spec") ? "missing-test-file" : null, newLabel: null }]));
       },
     };
   }
@@ -433,7 +433,7 @@ new file mode 100644
       assert.equal(report.teamRules.minThreads, 20);
       const [spec, npm] = report.teamRules.rules;
       assert.equal(spec?.text, "Toda classe nova tem spec espelho.");
-      assert.equal(spec?.theme, "spec-espelho-faltando");
+      assert.equal(spec?.theme, "missing-test-file");
       assert.equal(spec?.file, "AGENTS.md");
       assert.equal(spec?.sha, "4444444");
       assert.equal(spec?.addedAt, "2026-06-01T00:00:00.000Z");
@@ -445,16 +445,16 @@ new file mode 100644
       });
       assert.equal(npm?.theme, null);
       assert.equal(npm?.effect, null, "a text that is not a rule about code has no effect");
-      assert.deepEqual(rulesForTheme(report.teamRules.rules, "spec-espelho-faltando").map((rule) => rule.text), ["Toda classe nova tem spec espelho."]);
+      assert.deepEqual(rulesForTheme(report.teamRules.rules, "missing-test-file").map((rule) => rule.text), ["Toda classe nova tem spec espelho."]);
 
       const stored = JSON.parse(await readFile(join(dir, "rule-classifications.json"), "utf8"));
       assert.equal(Object.keys(stored).length, 2);
-      assert.equal(Object.values<{ taxonomyVersion: number }>(stored)[0]?.taxonomyVersion, 1);
+      assert.equal(Object.values<{ taxonomyVersion: number }>(stored)[0]?.taxonomyVersion, TAXONOMY_VERSION);
 
       ruleClassifier.calls.length = 0;
       const again = await runScan(options, deps);
       assert.deepEqual(ruleClassifier.calls, [], "cached rules are not sent again");
-      assert.equal(again.teamRules?.available && again.teamRules.rules[0]?.theme, "spec-espelho-faltando");
+      assert.equal(again.teamRules?.available && again.teamRules.rules[0]?.theme, "missing-test-file");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

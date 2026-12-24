@@ -5,6 +5,7 @@ import type { Classifier } from "../classify/classifier.ts";
 import type { RuleClassifier } from "../classify/rules.ts";
 import type { BotPrice } from "../domain/bot-cost.ts";
 import { parseSince } from "../domain/since.ts";
+import { THEME_SLUGS } from "../domain/taxonomy.ts";
 import type { PullRequest, RepoRef } from "../domain/types.ts";
 import type { Git } from "../git.ts";
 import { formatResetTime, GitHubRateLimitError, type GraphQL } from "../github/graphql.ts";
@@ -32,7 +33,7 @@ export interface ScanOptions {
   reclassify: boolean;
   /** Ignores the cached PRs and reads the window again from the newest one. */
   refresh?: boolean;
-  graveThemes?: readonly string[];
+  severeThemes?: readonly string[];
   /** `costs` from `.apontiq.json`. */
   costs?: Readonly<Record<string, BotPrice>>;
 }
@@ -102,9 +103,10 @@ export async function runScan(options: ScanOptions, deps: ScanDeps): Promise<Sca
     prs,
     rows,
     classifiers,
-    graveThemes: options.graveThemes,
+    severeThemes: options.severeThemes,
     costs: options.costs,
-    preflightRuns: await deps.cache.loadPreflightRuns(),
+    // A run from before 0.7.0 has the old slugs, which no classification of this version matches.
+    preflightRuns: (await deps.cache.loadPreflightRuns()).filter((run) => run.themes.every((theme) => THEME_SLUGS.includes(theme))),
   });
   if (!deps.rules) return report;
 
@@ -159,7 +161,7 @@ export const scanCommand: Command = {
     const ruleClassifier = resolveRuleClassifier(values, config, context.env);
 
     const report = await runScan(
-      { ...options, repo, graveThemes: config.graveThemes, costs: config.costs },
+      { ...options, repo, severeThemes: config.check.severeThemes, costs: config.costs },
       {
         graphql: await context.graphql(),
         classifier,

@@ -14,7 +14,7 @@ paths:
 # Saída da CLI
 
 - Tudo o que o usuário lê sai das tabelas de `src/i18n/`, no idioma de `context.language` (ADR-0011). Uma mensagem nova nasce em `en.ts` e em `pt-br.ts` no mesmo PR. O tipo vem da tabela em inglês, então a chave que falta numa delas é erro de tipo. Mensagem com valor variável é uma função na tabela.
-- Os estados, os slugs de tema, o `apontiq/fechamento` e as chaves do `.apontiq.json` são identificadores: não passam pelas tabelas.
+- Os estados, os slugs de tema, o `apontiq/closure` e as chaves do `.apontiq.json` são identificadores: não passam pelas tabelas.
 - Erro para o usuário é `throw new Error(<mensagem da tabela>)`. O `main` imprime `apontiq: <mensagem>` no stderr e sai com 1. Um comando desconhecido sai com 2.
 - Onde o idioma não chega (`.apontiq.json`, acesso ao GitHub e ao git, valores das opções, `src/domain/`, classificadores), o erro é `new LocalizedError((messages) => messages.<grupo>.<chave>(...))`, e as classes de erro dessas áreas herdam dele. O `main` o mostra no idioma da execução. Quem põe um erro numa linha de log usa `errorText(error, language)`, nunca `error.message`, que fica em pt-BR.
 - Quando um comando precisa de outro código de saída, ele o devolve em `run()`. O `--run` repassa o código do agente.

@@ -53,12 +53,12 @@ function fakeGraphQL(node: PullRequestNode): GraphQL {
 }
 
 const THEMES: Record<string, Classification> = {
-  T_LIMIT: { theme: "sem-teto", newLabel: null, verdict: "sem_resposta" },
-  T_N1: { theme: "n-mais-1", newLabel: null, verdict: "sem_resposta" },
-  T_N1_DUP: { theme: "n-mais-1", newLabel: null, verdict: "sem_resposta" },
-  T_TENANT: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
-  T_TENANT_OLD: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
-  T_FIXED: { theme: "nomeacao-estilo", newLabel: null, verdict: "aceite" },
+  T_LIMIT: { theme: "missing-limit", newLabel: null, verdict: "no_reply" },
+  T_N1: { theme: "n-plus-1", newLabel: null, verdict: "no_reply" },
+  T_N1_DUP: { theme: "n-plus-1", newLabel: null, verdict: "no_reply" },
+  T_TENANT: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
+  T_TENANT_OLD: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
+  T_FIXED: { theme: "naming-style", newLabel: null, verdict: "accepted" },
 };
 
 const classifier: Classifier = {
@@ -77,28 +77,28 @@ async function withCacheDir(fn: (dir: string) => Promise<void>): Promise<void> {
   }
 }
 
-const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 2, graveThemes: ["sem-teto"], language: "pt-BR" as const };
+const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 2, severeThemes: ["missing-limit"], language: "pt-BR" as const };
 
 async function resolveBrief(node: PullRequestNode, dir: string) {
   return runResolve(OPTIONS, { graphql: fakeGraphQL(node), classifier, cache: createCache(dir), log: () => {} });
 }
 
 describe("runResolve", () => {
-  it("collapses duplicates, groups by file with graves first, and drops decided findings", async () => {
+  it("collapses duplicates, groups by file with severe findings first, and drops decided findings", async () => {
     await withCacheDir(async (dir) => {
       const brief = await resolveBrief(openPr(), dir);
 
-      assert.deepEqual(brief.summary, { items: 3, threads: 5, files: 2, graves: 2 });
+      assert.deepEqual(brief.summary, { items: 3, threads: 5, files: 2, severe: 2 });
       assert.deepEqual(
         brief.items.map((item) => item.threads.map((entry) => entry.threadId)),
         [["T_TENANT", "T_TENANT_OLD"], ["T_LIMIT"], ["T_N1", "T_N1_DUP"]],
-        "app/z.rb holds the graves so it leads; the N+1 pair in app/b.rb follows",
+        "app/z.rb holds the severe findings so it leads; the N+1 pair in app/b.rb follows",
       );
       const [tenant, , n1] = brief.items;
       assert.deepEqual(tenant!.ids, [findingShortId("T_TENANT"), findingShortId("T_TENANT_OLD")]);
-      assert.equal(tenant!.grave, true);
-      assert.equal(tenant!.theme, "autorizacao-tenant");
-      assert.equal(n1!.grave, false);
+      assert.equal(tenant!.severe, true);
+      assert.equal(tenant!.theme, "tenant-authorization");
+      assert.equal(n1!.severe, false);
       assert.ok(!brief.items.some((item) => item.threads.some((entry) => entry.threadId === "T_FIXED")));
     });
   });
@@ -171,17 +171,17 @@ describe("renderResolveMarkdown", () => {
     });
   });
 
-  it("numbers items per file, graves first, listing every thread of a duplicate group", async () => {
+  it("numbers items per file, severe findings first, listing every thread of a duplicate group", async () => {
     await withCacheDir(async (dir) => {
       const markdown = renderResolveMarkdown(await resolveBrief(openPr(), dir), "pt-BR");
       const lines = markdown.split("\n");
       const headings = lines.filter((line) => line.startsWith("##"));
       assert.deepEqual(headings.slice(1), [
         "## `app/z.rb`",
-        "### 1. **GRAVE** · `autorizacao-tenant`",
-        "### 2. **GRAVE** · `sem-teto`",
+        "### 1. **GRAVE** · `tenant-authorization`",
+        "### 2. **GRAVE** · `missing-limit`",
         "## `app/b.rb`",
-        "### 3. `n-mais-1` · severidade alta (Major)",
+        "### 3. `n-plus-1` · severidade alta (Major)",
       ]);
 
       assert.match(markdown, new RegExp(`Ids: \`${findingShortId("T_N1")}\`, \`${findingShortId("T_N1_DUP")}\``));
@@ -219,10 +219,10 @@ describe("apontiq resolve (CLI)", () => {
       const ctx = context(dir, fakeGraphQL(openPr()));
       assert.equal(await main(["resolve", "7", "--repo", "acme/api", "--no-classify", "--json"], ctx), 0, ctx.logs.join("\n"));
       const brief = JSON.parse(ctx.out.join(""));
-      assert.equal(brief.schemaVersion, 2);
+      assert.equal(brief.schemaVersion, 3);
       assert.ok((brief as ResolveBrief).items.flatMap((item) => item.ids).every((id) => /^a-[0-9a-f]{7}$/.test(id)), "ids carry the a- prefix");
       assert.deepEqual(Object.keys(brief), ["schemaVersion", "repo", "pullRequest", "classifiers", "summary", "items"]);
-      assert.deepEqual(Object.keys(brief.items[0]), ["ids", "theme", "grave", "severity", "path", "line", "threads"]);
+      assert.deepEqual(Object.keys(brief.items[0]), ["ids", "theme", "severe", "severity", "path", "line", "threads"]);
     });
   });
 
@@ -452,10 +452,10 @@ describe("resolve in English", () => {
       const headings = markdown.split("\n").filter((line) => line.startsWith("##"));
       assert.deepEqual(headings.slice(1), [
         "## `app/z.rb`",
-        "### 1. **SEVERE** · `autorizacao-tenant`",
-        "### 2. **SEVERE** · `sem-teto`",
+        "### 1. **SEVERE** · `tenant-authorization`",
+        "### 2. **SEVERE** · `missing-limit`",
         "## `app/b.rb`",
-        "### 3. `n-mais-1` · severity high (Major)",
+        "### 3. `n-plus-1` · severity high (Major)",
       ]);
       assert.ok(markdown.includes(`Ids: \`${findingShortId("T_N1")}\`, \`${findingShortId("T_N1_DUP")}\`\nDuplicate: the 2 threads below point out the same problem. Decide once and record each id.`));
       assert.match(markdown, new RegExp(`\\[${findingShortId("T_TENANT_OLD")}\\]\\([^)]*\\) · \`app/z\\.rb:44\` · bruno \\(peer\\) · duplicate of ${findingShortId("T_TENANT")}\\n\\n  > mesmo vazamento\\n`));
@@ -468,16 +468,16 @@ describe("resolve in English", () => {
     await withCacheDir(async (dir) => {
       const brief = await resolveBrief(openPr(), dir);
       const [first] = brief.items;
-      const bare = { ...first!, ids: [first!.ids[0]!], theme: null, grave: false, threads: [{ ...first!.threads[0]!, line: null, originalLine: 40, comment: "" }] };
+      const bare = { ...first!, ids: [first!.ids[0]!], theme: null, severe: false, threads: [{ ...first!.threads[0]!, line: null, originalLine: 40, comment: "" }] };
       const markdown = renderResolveMarkdown({ ...brief, items: [bare] }, "en");
       assert.match(markdown, /### 1\. _no theme_\n\nId: /);
       assert.match(markdown, /`app\/z\.rb:40` \(outdated\) · coderabbitai \(bot\)\n\n  > _no text_\n/);
 
       assert.match(renderResolveMarkdown({ ...brief, pullRequest: { ...brief.pullRequest, state: "MERGED" } }, "en"), /\nThe PR is already merged: there is nothing to resolve on it\. The findings without a decision are in `apontiq status`\.\n/);
       assert.match(renderResolveMarkdown({ ...brief, pullRequest: { ...brief.pullRequest, state: "CLOSED" } }, "en"), /\nThe PR was closed without merge: there is nothing to resolve on it\.\n/);
-      const none = { ...brief, items: [], summary: { items: 0, threads: 0, files: 0, graves: 0 } };
+      const none = { ...brief, items: [], summary: { items: 0, threads: 0, files: 0, severe: 0 } };
       assert.match(renderResolveMarkdown(none, "en"), /\nNo pending finding on this PR: there is nothing to resolve\.\n/);
-      const single = { ...brief, items: [bare], summary: { items: 1, threads: 1, files: 1, graves: 0 } };
+      const single = { ...brief, items: [bare], summary: { items: 1, threads: 1, files: 1, severe: 0 } };
       assert.match(renderResolveMarkdown(single, "en"), /pending findings: 1 item in 1 file\. Severe ones come first\./);
     });
   });
@@ -514,7 +514,7 @@ describe("resolve in English", () => {
       assert.match(await output("pt-BR", []), /^# Resolver o PR #7/);
       const json = await output("en", ["--json"]);
       assert.equal(json, await output("pt-BR", ["--json"]));
-      assert.equal(JSON.parse(json).schemaVersion, 2);
+      assert.equal(JSON.parse(json).schemaVersion, 3);
     });
   });
 

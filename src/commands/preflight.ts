@@ -9,6 +9,7 @@ import type { Git } from "../git.ts";
 import { loadTeamRules } from "../rules/load-team-rules.ts";
 import type { ClassifiedTeamRule } from "../domain/team-rules.ts";
 import { formatRepo } from "../github/repo.ts";
+import { THEME_DESCRIPTIONS_EN } from "../i18n/theme-descriptions.ts";
 import { messagesFor, type Language } from "../i18n/language.ts";
 import { renderBrief } from "../report/brief.ts";
 import { preflightNextSteps, runModeSection } from "../report/run-mode.ts";
@@ -23,7 +24,7 @@ export interface PreflightOptions {
   since: Date;
   now: Date;
   prior: PriorOptions;
-  graveThemes?: readonly string[];
+  severeThemes?: readonly string[];
   language: Language;
 }
 
@@ -101,7 +102,7 @@ export async function runPreflight(options: PreflightOptions, deps: PreflightDep
 
   const history = historyThreads(options.since, prs, await deps.cache.loadClassifications());
   const teamRules = await cachedTeamRules(options, deps);
-  const predictions = predictReview(history.threads, files, options.prior, options.graveThemes, teamRules);
+  const predictions = predictReview(history.threads, files, options.prior, options.severeThemes, teamRules);
 
   const byPath = rulesByPath(teamRules, files, predictions.map((prediction) => prediction.theme));
 
@@ -163,13 +164,15 @@ export const preflightCommand: Command = {
         since,
         now,
         prior: { ...DEFAULT_PRIOR_OPTIONS, minLift: config.preflight.minLift, minThemeThreads: config.preflight.minSupport },
-        graveThemes: config.graveThemes,
+        severeThemes: config.check.severeThemes,
         language: context.language,
       },
       { git: context.git, cwd: context.cwd, cache: createCache(cacheDir(repo, context.env)) },
     );
     if (values.json) {
-      context.stdout(`${JSON.stringify(brief, null, 2)}\n`);
+      // The brief keeps the taxonomy's description for the pt-BR text; the JSON speaks English in every language (ADR-0020).
+      const predictions = brief.predictions.map((item) => ({ ...item, description: THEME_DESCRIPTIONS_EN[item.theme] ?? item.description }));
+      context.stdout(`${JSON.stringify({ ...brief, predictions }, null, 2)}\n`);
       return;
     }
     const markdown = renderBrief(brief, context.language);

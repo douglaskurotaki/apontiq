@@ -17,7 +17,7 @@ import { createCache } from "../src/store/cache.ts";
 import { comment, prNode, pullRequest, thread, threadNode } from "./fixtures.ts";
 
 const REPO = { owner: "acme", name: "api" };
-const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 1, graveThemes: [], language: "pt-BR" as const };
+const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 1, severeThemes: [], language: "pt-BR" as const };
 const REFUSAL = "Não vou aplicar: o limite vem do gateway.";
 
 function openPr(replies: Array<[string, string, string?]>): PullRequestNode {
@@ -41,8 +41,8 @@ function verdictClassifier(calls: string[][]): Classifier {
       return new Map(
         batch.map((item): [string, Classification] => {
           const last = item.thread.comments.at(-1)!;
-          const verdict = item.thread.comments.length === 1 ? "sem_resposta" : last.body.startsWith("Não vou aplicar") ? "recusa" : "ambigua";
-          return [item.thread.id, { theme: "sem-teto", newLabel: null, verdict, peopleVerdict: verdict }];
+          const verdict = item.thread.comments.length === 1 ? "no_reply" : last.body.startsWith("Não vou aplicar") ? "refused" : "ambiguous";
+          return [item.thread.id, { theme: "missing-limit", newLabel: null, verdict, peopleVerdict: verdict }];
         }),
       );
     },
@@ -59,16 +59,16 @@ async function withCacheDir(fn: (dir: string) => Promise<void>): Promise<void> {
 }
 
 describe("cached verdicts and new replies", () => {
-  it("reclassifies a sem_resposta thread once it gets a refusal, and status shows recusado", async () => {
+  it("reclassifies a no_reply thread once it gets a refusal, and status shows it refused", async () => {
     await withCacheDir(async (dir) => {
       const calls: string[][] = [];
       const cache = createCache(dir);
       const before = await runStatus(OPTIONS, { graphql: fakeGraphQL(openPr([])), classifier: verdictClassifier(calls), cache, log: () => {} });
-      assert.equal(before.findings[0]!.state, "pendente");
+      assert.equal(before.findings[0]!.state, "pending");
 
       const after = await runStatus(OPTIONS, { graphql: fakeGraphQL(openPr([["ana", REFUSAL]])), classifier: verdictClassifier(calls), cache, log: () => {} });
       assert.deepEqual(calls, [["T_LIMIT"], ["T_LIMIT"]], "the new reply sends the thread back to the classifier");
-      assert.equal(after.findings[0]!.state, "recusado");
+      assert.equal(after.findings[0]!.state, "refused");
 
       calls.length = 0;
       await runStatus(OPTIONS, { graphql: fakeGraphQL(openPr([["ana", REFUSAL]])), classifier: verdictClassifier(calls), cache, log: () => {} });
@@ -79,21 +79,21 @@ describe("cached verdicts and new replies", () => {
   it("answers from the cache a thread bots and people both replied to, since status never reads the people-only verdict", async () => {
     await withCacheDir(async (dir) => {
       const cache = createCache(dir);
-      const cached = { theme: "sem-teto", newLabel: null, verdict: "recusa" as const, classifier: "old:model", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-11-01T00:00:00.000Z" };
+      const cached = { theme: "missing-limit", newLabel: null, verdict: "refused" as const, classifier: "old:model", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-11-01T00:00:00.000Z" };
       await cache.saveClassifications({ T_LIMIT: { ...cached, replies: "2:2026-11-01T00:00:00Z" } });
 
       const calls: string[][] = [];
       const pr = openPr([["ana", REFUSAL], ["coderabbitai", "Entendido.", "Bot"]]);
       const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(pr), classifier: verdictClassifier(calls), cache, log: () => {} });
       assert.deepEqual(calls, [], "a classifier failure here would keep status from posting a closure the cache already has");
-      assert.equal(report.findings[0]!.state, "recusado");
+      assert.equal(report.findings[0]!.state, "refused");
     });
   });
 });
 
 describe("classifyWithCache freshness", () => {
   const legacy = (verdict: Classification["verdict"]) => ({
-    theme: "sem-teto",
+    theme: "missing-limit",
     newLabel: null,
     verdict,
     classifier: "old:model",
@@ -106,14 +106,14 @@ describe("classifyWithCache freshness", () => {
       const quiet = thread([comment("bruno", "sem limite")]);
       const answered = thread([comment("bruno", "sem limite"), comment("ana", REFUSAL)]);
       const cache = createCache(dir);
-      await cache.saveClassifications({ [quiet.id]: legacy("sem_resposta"), [answered.id]: legacy("sem_resposta") });
+      await cache.saveClassifications({ [quiet.id]: legacy("no_reply"), [answered.id]: legacy("no_reply") });
 
       const calls: string[][] = [];
       const options = { classifier: verdictClassifier(calls), cache, batchSize: 30, concurrency: 1, reclassify: false, log: () => {}, language: "pt-BR" as const };
       const { classifications } = await classifyWithCache([pullRequest(1, [quiet, answered])], options);
       assert.deepEqual(calls, [[answered.id]]);
-      assert.equal(classifications.get(quiet.id)!.verdict, "sem_resposta");
-      assert.equal(classifications.get(answered.id)!.verdict, "recusa");
+      assert.equal(classifications.get(quiet.id)!.verdict, "no_reply");
+      assert.equal(classifications.get(answered.id)!.verdict, "refused");
     });
   });
 
@@ -121,11 +121,11 @@ describe("classifyWithCache freshness", () => {
     await withCacheDir(async (dir) => {
       const answered = thread([comment("bruno", "sem limite"), comment("ana", "na verdade não, fica assim")]);
       const cache = createCache(dir);
-      await cache.saveClassifications({ [answered.id]: { ...legacy("aceite"), peopleVerdict: "aceite" } });
+      await cache.saveClassifications({ [answered.id]: { ...legacy("accepted"), peopleVerdict: "accepted" } });
 
       const options = { classifier: null, cache, batchSize: 30, concurrency: 1, reclassify: false, log: () => {}, language: "pt-BR" as const };
       const { classifications } = await classifyWithCache([pullRequest(1, [answered])], options);
-      assert.deepEqual(classifications.get(answered.id), { ...legacy("aceite"), verdict: "ambigua", peopleVerdict: "ambigua", staleVerdict: true });
+      assert.deepEqual(classifications.get(answered.id), { ...legacy("accepted"), verdict: "ambiguous", peopleVerdict: "ambiguous", staleVerdict: true });
     });
   });
 
@@ -133,7 +133,7 @@ describe("classifyWithCache freshness", () => {
     await withCacheDir(async (dir) => {
       const answered = thread([comment("coderabbitai", "sem limite", { authorIsBot: true }), comment("ana", "boa, ajustei")]);
       const cache = createCache(dir);
-      await cache.saveClassifications({ [answered.id]: { ...legacy("sem_resposta"), peopleVerdict: "sem_resposta", replies: "0:" } });
+      await cache.saveClassifications({ [answered.id]: { ...legacy("no_reply"), peopleVerdict: "no_reply", replies: "0:" } });
 
       const options = { classifier: null, cache, batchSize: 30, concurrency: 1, reclassify: false, log: () => {}, language: "pt-BR" as const };
       const prs = [pullRequest(1, [answered])];
@@ -158,13 +158,13 @@ describe("classifyWithCache freshness", () => {
       const quiet = thread([comment("bruno", "sem limite")]);
       const threads = [mixed, people, bots, quiet];
       const cache = createCache(dir);
-      await cache.saveClassifications(Object.fromEntries(threads.map((item) => [item.id, { ...legacy("ambigua"), replies: repliesFingerprint(item) }])));
+      await cache.saveClassifications(Object.fromEntries(threads.map((item) => [item.id, { ...legacy("ambiguous"), replies: repliesFingerprint(item) }])));
 
       const calls: string[][] = [];
       const options = { classifier: verdictClassifier(calls), cache, batchSize: 30, concurrency: 1, reclassify: false, needsPeopleVerdict: true, log: () => {}, language: "pt-BR" as const };
       const { classifications } = await classifyWithCache([pullRequest(1, threads)], options);
       assert.deepEqual(calls, [[mixed.id]], "only there can the verdict over people's replies differ from the full one");
-      assert.equal(classifications.get(mixed.id)!.peopleVerdict, "ambigua");
+      assert.equal(classifications.get(mixed.id)!.peopleVerdict, "ambiguous");
 
       calls.length = 0;
       await classifyWithCache([pullRequest(1, threads)], options);
@@ -189,7 +189,7 @@ describe("classification cache saves", () => {
   const entry = (theme: string, classifiedAt: string) => ({
     theme,
     newLabel: null,
-    verdict: "sem_resposta" as const,
+    verdict: "no_reply" as const,
     classifier: "fake:model",
     taxonomyVersion: TAXONOMY_VERSION,
     classifiedAt,
@@ -203,8 +203,8 @@ describe("classification cache saves", () => {
       const second = createCache(dir);
       const firstView = await first.loadClassifications();
       const secondView = await second.loadClassifications();
-      firstView.T_A = entry("sem-teto", "2026-12-07T10:00:00.000Z");
-      secondView.T_B = entry("n-mais-1", "2026-12-07T10:00:01.000Z");
+      firstView.T_A = entry("missing-limit", "2026-12-07T10:00:00.000Z");
+      secondView.T_B = entry("n-plus-1", "2026-12-07T10:00:01.000Z");
       await Promise.all([first.saveClassifications(firstView), second.saveClassifications(secondView)]);
 
       const saved = await createCache(dir).loadClassifications();
@@ -215,9 +215,9 @@ describe("classification cache saves", () => {
   it("keeps the newer classification of a thread both processes saved", async () => {
     await withCacheDir(async (dir) => {
       const cache = createCache(dir);
-      await cache.saveClassifications({ T_A: entry("n-mais-1", "2026-12-07T11:00:00.000Z") });
-      await cache.saveClassifications({ T_A: entry("sem-teto", "2026-12-07T10:00:00.000Z") });
-      assert.equal((await cache.loadClassifications()).T_A!.theme, "n-mais-1");
+      await cache.saveClassifications({ T_A: entry("n-plus-1", "2026-12-07T11:00:00.000Z") });
+      await cache.saveClassifications({ T_A: entry("missing-limit", "2026-12-07T10:00:00.000Z") });
+      assert.equal((await cache.loadClassifications()).T_A!.theme, "n-plus-1");
     });
   });
 });

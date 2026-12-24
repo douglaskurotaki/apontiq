@@ -19,7 +19,7 @@ const SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 
 type Node = PullRequestNode["reviewThreads"]["nodes"][number];
 
-function grave(id: string, path: string, flags: Partial<Node>, replies: Array<[string, string]> = []): Node {
+function severe(id: string, path: string, flags: Partial<Node>, replies: Array<[string, string]> = []): Node {
   return { ...threadNode(id, [["coderabbitai", `**Achado ${id}**`, "Bot"], ...replies]), path, line: 10, originalLine: 10, ...flags };
 }
 
@@ -27,12 +27,12 @@ function grave(id: string, path: string, flags: Partial<Node>, replies: Array<[s
 function openPr(): PullRequestNode {
   return {
     ...prNode(7, "2026-12-01T00:00:00Z", [
-      grave("T_SILENT", "app/a.rb", { isResolved: true, resolvedBy: { login: "ana" } }),
-      grave("T_GHOST", "app/b.rb", { isResolved: true, resolvedBy: null }),
-      grave("T_CHANGED", "app/c.rb", { isResolved: true, isOutdated: true, line: null, resolvedBy: { login: "ana" } }),
-      grave("T_TRUSTED", "app/d.rb", { isResolved: true, resolvedBy: { login: "lead" } }),
-      grave("T_MINOR", "app/e.rb", { isResolved: true, resolvedBy: { login: "ana" } }),
-      grave("T_SHA", "app/f.rb", { isResolved: true, resolvedBy: { login: "ana" } }, [["ana", `feito em ${SHA.slice(0, 7)}`]]),
+      severe("T_SILENT", "app/a.rb", { isResolved: true, resolvedBy: { login: "ana" } }),
+      severe("T_GHOST", "app/b.rb", { isResolved: true, resolvedBy: null }),
+      severe("T_CHANGED", "app/c.rb", { isResolved: true, isOutdated: true, line: null, resolvedBy: { login: "ana" } }),
+      severe("T_TRUSTED", "app/d.rb", { isResolved: true, resolvedBy: { login: "lead" } }),
+      severe("T_MINOR", "app/e.rb", { isResolved: true, resolvedBy: { login: "ana" } }),
+      severe("T_SHA", "app/f.rb", { isResolved: true, resolvedBy: { login: "ana" } }, [["ana", `feito em ${SHA.slice(0, 7)}`]]),
     ]),
     state: "OPEN",
     mergedAt: null,
@@ -40,12 +40,12 @@ function openPr(): PullRequestNode {
 }
 
 const THEMES: Record<string, Classification> = {
-  T_SILENT: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
-  T_GHOST: { theme: "segredo-ou-dado-sensivel", newLabel: null, verdict: "sem_resposta" },
-  T_CHANGED: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
-  T_TRUSTED: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
-  T_MINOR: { theme: "nomeacao-estilo", newLabel: null, verdict: "sem_resposta" },
-  T_SHA: { theme: "autorizacao-tenant", newLabel: null, verdict: "aceite" },
+  T_SILENT: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
+  T_GHOST: { theme: "secret-or-sensitive-data", newLabel: null, verdict: "no_reply" },
+  T_CHANGED: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
+  T_TRUSTED: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
+  T_MINOR: { theme: "naming-style", newLabel: null, verdict: "no_reply" },
+  T_SHA: { theme: "tenant-authorization", newLabel: null, verdict: "accepted" },
 };
 
 function fakeGraphQL(node: PullRequestNode): GraphQL {
@@ -94,9 +94,9 @@ async function run(
   }
 }
 
-const RULE = { silentGraveResolve: "pendente", graveResolvers: ["lead"] };
+const RULE = { silentSevereResolve: "pending", severeResolvers: ["lead"] };
 
-describe("a severe finding resolved without a record (check.silentGraveResolve)", () => {
+describe("a severe finding resolved without a record (check.silentSevereResolve)", () => {
   it("reads the thread's resolver from GraphQL, and keeps null when GitHub has no user", () => {
     assert.match(PULL_REQUEST_QUERY, /resolvedBy \{ login \}/);
     const pr = toPullRequest(openPr());
@@ -104,44 +104,44 @@ describe("a severe finding resolved without a record (check.silentGraveResolve)"
     assert.equal(pr.threads.find((thread) => thread.id === "T_GHOST")!.resolvedBy, null);
   });
 
-  it("changes nothing without the option, or with passa", async () => {
-    for (const check of [undefined, { silentGraveResolve: "passa" }]) {
+  it("changes nothing without the option, or with pass", async () => {
+    for (const check of [undefined, { silentSevereResolve: "pass" }]) {
       const { calls } = await run(check, ["status", "7", "--post"]);
       assert.deepEqual((calls[0]!.body as { state: string }).state, "success");
     }
   });
 
-  it("keeps it pending with pendente, unless the line changed, a listed login resolved it or a decision was recorded", async () => {
+  it("keeps it pending with pending, unless the line changed, a listed login resolved it or a decision was recorded", async () => {
     const { out } = await run(RULE, ["status", "7", "--json"]);
     const report = JSON.parse(out);
     const byThread = new Map<string, { state: string; resolvedSilently: boolean }>(report.findings.map((finding: { threadId: string }) => [finding.threadId, finding]));
     assert.deepEqual(
       Object.fromEntries([...byThread].map(([id, finding]) => [id, [finding.state, finding.resolvedSilently]])),
       {
-        T_SILENT: ["pendente", true],
-        T_GHOST: ["pendente", true],
-        T_CHANGED: ["resolvido_sem_registro", false],
-        T_TRUSTED: ["resolvido_sem_registro", false],
-        T_MINOR: ["resolvido_sem_registro", false],
-        T_SHA: ["corrigido", false],
+        T_SILENT: ["pending", true],
+        T_GHOST: ["pending", true],
+        T_CHANGED: ["resolved_without_record", false],
+        T_TRUSTED: ["resolved_without_record", false],
+        T_MINOR: ["resolved_without_record", false],
+        T_SHA: ["fixed", false],
       },
     );
-    assert.equal(report.schemaVersion, 2);
-    assert.equal(report.summary.gravePending, 2);
+    assert.equal(report.schemaVersion, 3);
+    assert.equal(report.summary.severePending, 2);
     assert.equal(report.summary.pending, 2);
   });
 
-  it("matches the logins of graveResolvers whatever their case, as GitHub does", async () => {
-    const { out } = await run({ silentGraveResolve: "pendente", graveResolvers: ["LEAD"] }, ["status", "7", "--json"]);
+  it("matches the logins of severeResolvers whatever their case, as GitHub does", async () => {
+    const { out } = await run({ silentSevereResolve: "pending", severeResolvers: ["LEAD"] }, ["status", "7", "--json"]);
     const trusted = JSON.parse(out).findings.find((finding: { threadId: string }) => finding.threadId === "T_TRUSTED");
-    assert.deepEqual([trusted.state, trusted.resolvedSilently], ["resolvido_sem_registro", false]);
+    assert.deepEqual([trusted.state, trusted.resolvedSilently], ["resolved_without_record", false]);
   });
 
   it("fails the closure status, counting both as pending severe findings", async () => {
     const { calls } = await run(RULE, ["status", "7", "--post"]);
     assert.deepEqual(calls[0]!.body, {
       state: "failure",
-      context: "apontiq/fechamento",
+      context: "apontiq/closure",
       description: "2 graves pendentes · 2 pendentes · 4 decididos",
       target_url: "https://github.com/acme/api/pull/7",
     });
@@ -168,7 +168,7 @@ describe("a severe finding resolved without a record (check.silentGraveResolve)"
 
   it("lists it in resolve, with the flag in --json and the note in the brief", async () => {
     const json = JSON.parse((await run(RULE, ["resolve", "7", "--json"])).out);
-    assert.equal(json.schemaVersion, 2);
+    assert.equal(json.schemaVersion, 3);
     assert.deepEqual(
       json.items.map((item: { threads: Array<{ threadId: string; resolvedSilently: boolean }> }) => [item.threads[0]!.threadId, item.threads[0]!.resolvedSilently]),
       [
@@ -190,30 +190,30 @@ describe("a severe finding resolved without a record (check.silentGraveResolve)"
   });
 });
 
-describe("check.silentGraveResolve and check.graveResolvers in .apontiq.json", () => {
-  it("default to passa and an empty list, and take valid values", () => {
-    assert.deepEqual(parseConfig({}).check, { mode: "aviso", silentGraveResolve: "passa", graveResolvers: [] });
-    assert.deepEqual(parseConfig({ check: { silentGraveResolve: "pendente", graveResolvers: ["lead", "ana"] } }).check, {
-      mode: "aviso",
-      silentGraveResolve: "pendente",
-      graveResolvers: ["lead", "ana"],
+describe("check.silentSevereResolve and check.severeResolvers in .apontiq.json", () => {
+  it("default to pass and an empty list, and take valid values", () => {
+    assert.deepEqual(parseConfig({}).check, { severeThemes: [], silentSevereResolve: "pass", severeResolvers: [] });
+    assert.deepEqual(parseConfig({ check: { silentSevereResolve: "pending", severeResolvers: ["lead", "ana"] } }).check, {
+      severeThemes: [],
+      silentSevereResolve: "pending",
+      severeResolvers: ["lead", "ana"],
     });
   });
 
   it("rejects an unknown value and a list that is not of logins, in both languages", () => {
     let error: unknown;
     try {
-      parseConfig({ check: { silentGraveResolve: "talvez", graveResolvers: ["lead", 3] } });
+      parseConfig({ check: { silentSevereResolve: "talvez", severeResolvers: ["lead", 3] } });
     } catch (thrown) {
       error = thrown;
     }
     assert.equal(
       errorText(error, "en"),
-      'Invalid .apontiq.json: "check.silentGraveResolve" must be "passa" or "pendente"; "check.graveResolvers" must be a list of GitHub logins.',
+      'Invalid .apontiq.json: "check.silentSevereResolve" must be "pass" or "pending"; "check.severeResolvers" must be a list of GitHub logins.',
     );
     assert.equal(
       errorText(error, "pt-BR"),
-      '.apontiq.json inválido: "check.silentGraveResolve" precisa ser "passa" ou "pendente"; "check.graveResolvers" precisa ser uma lista de logins do GitHub.',
+      '.apontiq.json inválido: "check.silentSevereResolve" precisa ser "pass" ou "pending"; "check.severeResolvers" precisa ser uma lista de logins do GitHub.',
     );
   });
 });

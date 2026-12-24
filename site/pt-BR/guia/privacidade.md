@@ -83,7 +83,7 @@ Só dois comandos escrevem no GitHub, e os dois pela conta do token em uso: `GH_
 
 | Comando | O que publica | Conta |
 |---|---|---|
-| [`status --post`](/pt-BR/comandos/status#post) | Commit status `apontiq/fechamento` no head do PR | A sua, pelo token |
+| [`status --post`](/pt-BR/comandos/status#post) | Commit status `apontiq/closure` no head do PR | A sua, pelo token |
 | [`reply`](/pt-BR/comandos/reply) | Uma resposta na thread do achado (nunca resolve a thread) | A sua, pelo token |
 | [GitHub Action](/pt-BR/github-action) | O mesmo commit status, a cada evento do PR | `github-actions[bot]`, pelo `github-token` do workflow |
 

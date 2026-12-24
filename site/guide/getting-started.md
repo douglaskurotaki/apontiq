@@ -107,12 +107,12 @@ apontiq resolve                       # brief with the pending findings, for you
 # fix, commit and push
 apontiq reply a-94181a2 --sha 3f9c2ab                   # records the fix in the thread
 apontiq reply a-b252de6 --refuse "out of scope"         # or the refusal, with a reason
-apontiq status --post                 # publishes the apontiq/fechamento (closure) commit status
+apontiq status --post                 # publishes the apontiq/closure commit status
 ```
 
 With the skill, from `init` or from the plugin, Claude Code runs `preflight`, `resolve` and `reply` on its own. In a repository with few merged PRs, `preflight` says there is no history to predict themes from yet; everything else works the same.
 
-**4. Optional: the Action.** To publish `apontiq/fechamento` on every PR without running anything on your machine, copy the workflow from the [GitHub Action](/github-action) page.
+**4. Optional: the Action.** To publish `apontiq/closure` on every PR without running anything on your machine, copy the workflow from the [GitHub Action](/github-action) page.
 
 ## Next steps
 

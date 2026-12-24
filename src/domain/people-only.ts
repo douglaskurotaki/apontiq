@@ -27,7 +27,7 @@ export interface PeopleOnlyEntry {
   /** Of `peerChangedCode`: no bot in the finding's duplicate group of the PR. */
   peopleOnly: number;
   /** Of `peopleOnly`: severe theme. */
-  peopleOnlyGrave: number;
+  peopleOnlySevere: number;
   /** Peer findings, whatever their closure, on a spot a bot had pointed out earlier in the PR. */
   repeatedBot: number;
 }
@@ -44,7 +44,7 @@ export interface PeopleOnlySection {
  * the code with no bot in the same duplicate group of the PR. Only peers count, not
  * the PR author on their own PR, and only aggregated by path, never by person.
  */
-export function peopleOnly(findings: readonly ReviewedFinding[], isGrave: (theme: string) => boolean, limit: number = MAX_PEOPLE_ONLY): PeopleOnlySection {
+export function peopleOnly(findings: readonly ReviewedFinding[], isSevere: (theme: string) => boolean, limit: number = MAX_PEOPLE_ONLY): PeopleOnlySection {
   const byPr = new Map<number, ReviewedFinding[]>();
   for (const finding of findings) {
     if (finding.theme !== OTHER_THEME) byPr.set(finding.pr, [...(byPr.get(finding.pr) ?? []), finding]);
@@ -57,13 +57,13 @@ export function peopleOnly(findings: readonly ReviewedFinding[], isGrave: (theme
         if (finding.kind !== "peer") continue;
         const prefix = pathPrefix(finding.path, DEFAULT_PRIOR_OPTIONS.depth);
         if (prefix === ROOT_PREFIX) continue;
-        const entry = byPrefix.get(prefix) ?? { prefix, peerChangedCode: 0, peopleOnly: 0, peopleOnlyGrave: 0, repeatedBot: 0 };
+        const entry = byPrefix.get(prefix) ?? { prefix, peerChangedCode: 0, peopleOnly: 0, peopleOnlySevere: 0, repeatedBot: 0 };
         if (bots.some((bot) => Date.parse(bot.openedAt) < Date.parse(finding.openedAt))) entry.repeatedBot += 1;
         if (finding.changedCode) {
           entry.peerChangedCode += 1;
           if (bots.length === 0) {
             entry.peopleOnly += 1;
-            if (isGrave(finding.theme)) entry.peopleOnlyGrave += 1;
+            if (isSevere(finding.theme)) entry.peopleOnlySevere += 1;
           }
         }
         byPrefix.set(prefix, entry);

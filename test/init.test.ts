@@ -39,13 +39,13 @@ describe("runInit", () => {
     assert.deepEqual(
       result.map(({ file, action }) => [file, action]),
       [
-        [".apontiq.json", "criado"],
-        [".claude/skills/apontiq/SKILL.md", "criado"],
-        ["AGENTS.md", "criado"],
+        [".apontiq.json", "created"],
+        [".claude/skills/apontiq/SKILL.md", "created"],
+        ["AGENTS.md", "created"],
       ],
     );
     assert.deepEqual(parseConfig(JSON.parse(fs.files.get(CONFIG)!)), DEFAULT_CONFIG);
-    assert.deepEqual(JSON.parse(fs.files.get(CONFIG)!), { classifier: { provider: "claude" }, graveThemes: [], check: { mode: "aviso", silentGraveResolve: "passa", graveResolvers: [] }, preflight: { window: "90d", minLift: 2, minSupport: 3 }, run: { agent: "claude" } });
+    assert.deepEqual(JSON.parse(fs.files.get(CONFIG)!), { classifier: { provider: "claude" }, check: { severeThemes: [], silentSevereResolve: "pass", severeResolvers: [] }, preflight: { window: "90d", minLift: 2, minSupport: 3 }, run: { agent: "claude" } });
 
     const skill = fs.files.get(SKILL)!;
     assert.match(skill, /^---\nname: apontiq\ndescription: .+\n---\n/);
@@ -95,40 +95,40 @@ describe("runInit", () => {
     fs.writes.length = 0;
 
     const result = await run(fs);
-    assert.deepEqual(result.map(({ action }) => action), ["pulado", "sem mudança", "sem mudança"]);
+    assert.deepEqual(result.map(({ action }) => action), ["skipped", "unchanged", "unchanged"]);
     assert.deepEqual(fs.writes, []);
     assert.deepEqual(fs.files, before);
   });
 
   it("never overwrites an existing config, not even with --force", async () => {
-    const fs = memoryFs({ [CONFIG]: '{ "graveThemes": ["n-mais-1"] }\n' });
+    const fs = memoryFs({ [CONFIG]: '{ "check": { "severeThemes": ["n-plus-1"] } }\n' });
     const [config] = await run(fs, { force: true });
-    assert.equal(config!.action, "pulado");
-    assert.equal(fs.files.get(CONFIG), '{ "graveThemes": ["n-mais-1"] }\n');
+    assert.equal(config!.action, "skipped");
+    assert.equal(fs.files.get(CONFIG), '{ "check": { "severeThemes": ["n-plus-1"] } }\n');
   });
 
   it("keeps an edited skill unless --force", async () => {
     const fs = memoryFs({ [SKILL]: "minha versão\n" });
     const [, skipped] = await run(fs);
-    assert.equal(skipped!.action, "pulado");
+    assert.equal(skipped!.action, "skipped");
     assert.match(skipped!.note!, /--force/);
     assert.equal(fs.files.get(SKILL), "minha versão\n");
 
     const [, forced] = await run(fs, { force: true });
-    assert.equal(forced!.action, "atualizado");
+    assert.equal(forced!.action, "updated");
     assert.match(fs.files.get(SKILL)!, /name: apontiq/);
   });
 
   it("adds the block to an existing AGENTS.md without touching the rest, then updates only the block", async () => {
     const fs = memoryFs({ [AGENTS]: "# Guia\n\n- Rode os testes.\n" });
     const [, , first] = await run(fs);
-    assert.equal(first!.action, "atualizado");
+    assert.equal(first!.action, "updated");
     const added = fs.files.get(AGENTS)!;
     assert.ok(added.startsWith("# Guia\n\n- Rode os testes.\n\n<!-- apontiq:start -->"));
 
     fs.files.set(AGENTS, added.replace(/<!-- apontiq:start -->[\s\S]*<!-- apontiq:end -->/, `${BLOCK_START}\nversão antiga\n${BLOCK_END}`) + "\n## Depois\n");
     const [, , second] = await run(fs);
-    assert.equal(second!.action, "atualizado");
+    assert.equal(second!.action, "updated");
     assert.equal(fs.files.get(AGENTS), `${added}\n## Depois\n`);
     assert.equal(fs.files.get(AGENTS)!.split(BLOCK_START).length, 2);
   });
@@ -136,7 +136,7 @@ describe("runInit", () => {
   it("--dry-run reports the same actions and writes nothing", async () => {
     const fs = memoryFs({ [AGENTS]: "# Guia\n" });
     const result = await run(fs, { dryRun: true });
-    assert.deepEqual(result.map(({ action }) => action), ["criado", "criado", "atualizado"]);
+    assert.deepEqual(result.map(({ action }) => action), ["created", "created", "updated"]);
     assert.deepEqual(fs.writes, []);
     assert.equal(fs.files.get(AGENTS), "# Guia\n");
   });
@@ -152,7 +152,7 @@ describe("runInit in English", () => {
   it("writes the skill and the AGENTS.md block in English, naming the same commands and flags as in pt-BR, and the same config", async () => {
     const english = memoryFs();
     const portuguese = memoryFs();
-    assert.deepEqual((await run(english, { language: "en" })).map(({ action }) => action), ["criado", "criado", "criado"]);
+    assert.deepEqual((await run(english, { language: "en" })).map(({ action }) => action), ["created", "created", "created"]);
     await run(portuguese);
 
     assert.equal(english.files.get(CONFIG), portuguese.files.get(CONFIG));
@@ -193,9 +193,9 @@ describe("runInit in the other language", () => {
 
     const switched = await run(fs, { language: "en" });
     assert.deepEqual(switched, [
-      { file: ".apontiq.json", action: "pulado", note: "already exists; init never overwrites the configuration" },
-      { file: ".claude/skills/apontiq/SKILL.md", action: "pulado", note: "it is the pt-BR version; use --force to replace it with the English one" },
-      { file: "AGENTS.md", action: "atualizado", note: "only the apontiq block" },
+      { file: ".apontiq.json", action: "skipped", note: "already exists; init never overwrites the configuration" },
+      { file: ".claude/skills/apontiq/SKILL.md", action: "skipped", note: "it is the pt-BR version; use --force to replace it with the English one" },
+      { file: "AGENTS.md", action: "updated", note: "only the apontiq block" },
     ]);
     assert.deepEqual(fs.writes, [AGENTS]);
     assert.equal(fs.files.get(SKILL), portugueseSkill);
@@ -206,7 +206,7 @@ describe("runInit in the other language", () => {
 
     fs.writes.length = 0;
     const again = await run(fs, { language: "en" });
-    assert.deepEqual(again.map(({ action }) => action), ["pulado", "pulado", "sem mudança"]);
+    assert.deepEqual(again.map(({ action }) => action), ["skipped", "skipped", "unchanged"]);
     assert.deepEqual(fs.writes, []);
   });
 
@@ -215,11 +215,11 @@ describe("runInit in the other language", () => {
     await run(fs);
 
     const [, forced] = await run(fs, { language: "en", force: true });
-    assert.deepEqual(forced, { file: ".claude/skills/apontiq/SKILL.md", action: "atualizado" });
+    assert.deepEqual(forced, { file: ".claude/skills/apontiq/SKILL.md", action: "updated" });
     assert.match(fs.files.get(SKILL)!, /## Apontiq: predicted review and recorded decisions/);
 
     const [, back] = await run(fs);
-    assert.deepEqual(back, { file: ".claude/skills/apontiq/SKILL.md", action: "pulado", note: "é a versão em inglês; use --force para trocar pela versão em pt-BR" });
+    assert.deepEqual(back, { file: ".claude/skills/apontiq/SKILL.md", action: "skipped", note: "é a versão em inglês; use --force para trocar pela versão em pt-BR" });
     assert.match(fs.files.get(SKILL)!, /## Apontiq: predicted review and recorded decisions/);
   });
 });

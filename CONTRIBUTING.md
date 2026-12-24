@@ -53,7 +53,7 @@ The code rules, the safeguards of `--run` and of the classifiers, and the vocabu
 
 - Only syntax that type stripping erases: no `enum`, `namespace` or parameter properties. Relative imports with the `.ts` extension, and `import type` for types.
 - No runtime dependency without an ADR in `docs/adr/`.
-- User-facing messages exist in English and in pt-BR, in the tables of `src/i18n/` (`en.ts` and `pt-br.ts`): a new message goes into both in the same PR. In pt-BR, use the terms in [`GLOSSARY.md`](GLOSSARY.md), such as *achado* (finding), *fechamento* (closure) and *grave* (severe). States and theme slugs are identifiers and stay in pt-BR in both languages.
+- User-facing messages exist in English and in pt-BR, in the tables of `src/i18n/` (`en.ts` and `pt-br.ts`): a new message goes into both in the same PR. In pt-BR, use the terms in [`GLOSSARY.md`](GLOSSARY.md), such as *achado* (finding), *fechamento* (closure) and *grave* (severe). States, theme slugs and `.apontiq.json` keys are identifiers: they are in English in both languages ([ADR-0020](docs/adr/0020-identificadores-em-ingles.md)).
 - `--json` outputs only gain fields; renaming or removing a field bumps the `schemaVersion`.
 - A technical decision that is hard to reverse becomes an ADR in `docs/adr/NNNN-slug.md`, numbered sequentially.
 

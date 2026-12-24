@@ -146,8 +146,8 @@ describe("runScan", () => {
         async classify(batch) {
           calls.push(batch.map((item) => item.thread.id));
           const themes: Record<string, Classification> = {
-            T1: { theme: "n-mais-1", newLabel: null, verdict: "aceite" },
-            T2: { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" },
+            T1: { theme: "n-plus-1", newLabel: null, verdict: "accepted" },
+            T2: { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" },
           };
           return new Map(batch.map((item) => [item.thread.id, themes[item.thread.id]!]));
         },
@@ -166,13 +166,19 @@ describe("runScan", () => {
       const first = await runScan(options, { graphql, classifier, cache, log: (line) => logs.push(line), language: "pt-BR" });
       assert.deepEqual(calls.flat().sort(), ["T1", "T2"]);
       assert.equal(first.classified, 2);
-      assert.equal(first.closure.corrigido, 1);
-      assert.equal(first.graveIgnored.threads, 1);
+      assert.equal(first.closure.fixed, 1);
+      assert.equal(first.severeIgnored.threads, 1);
       assert.deepEqual(first.classifiers, ["fake:model"]);
 
+      const oldRun = { at: "2026-11-19T00:00:00Z", branch: "feature-2", headSha: "x", base: "origin/main", themes: ["n-mais-1"], predictions: [{ theme: "n-mais-1", prefix: "app" }] };
+      await cache.appendPreflightRun(oldRun);
+      await cache.appendPreflightRun({ ...oldRun, themes: ["n-plus-1"], predictions: [{ theme: "n-plus-1", prefix: "app" }] });
+      const measured = await runScan(options, { graphql, classifier, cache, log: () => {}, language: "pt-BR" });
+      assert.equal(measured.preflight.runs, 1, "a run with the slugs from before 0.7.0 is left out of the measurement");
+
       const stored = JSON.parse(await readFile(join(dir, "classifications.json"), "utf8"));
-      assert.equal(stored.T2.theme, "autorizacao-tenant");
-      assert.equal(stored.T2.taxonomyVersion, 1);
+      assert.equal(stored.T2.theme, "tenant-authorization");
+      assert.equal(stored.T2.taxonomyVersion, TAXONOMY_VERSION);
 
       calls.length = 0;
       const second = await runScan(options, { graphql, classifier, cache, log: () => {}, language: "pt-BR" });
@@ -292,7 +298,7 @@ describe("runScan", () => {
       const classifier: Classifier = {
         name: "fake:model",
         async classify(batch) {
-          return new Map(batch.map((item) => [item.thread.id, { theme: "n-mais-1", newLabel: null, verdict: "sem_resposta" } as Classification]));
+          return new Map(batch.map((item) => [item.thread.id, { theme: "n-plus-1", newLabel: null, verdict: "no_reply" } as Classification]));
         },
       };
       const cache = createCache(dir);
@@ -301,8 +307,8 @@ describe("runScan", () => {
         branch: "feature-2",
         headSha: "f".repeat(40),
         base: "origin/main",
-        themes: ["n-mais-1"],
-        predictions: [{ theme: "n-mais-1", prefix: "app/models" }],
+        themes: ["n-plus-1"],
+        predictions: [{ theme: "n-plus-1", prefix: "app/models" }],
       });
       const options = {
         repo: { owner: "acme", name: "api" },
@@ -316,7 +322,7 @@ describe("runScan", () => {
       const report = await runScan(options, { graphql, classifier, cache, log: () => {}, language: "pt-BR" });
 
       assert.equal(report.preflight.runs, 1);
-      assert.deepEqual(report.preflight.withPreflight.map((pr) => [pr.number, pr.hits]), [[2, ["n-mais-1"]]]);
+      assert.deepEqual(report.preflight.withPreflight.map((pr) => [pr.number, pr.hits]), [[2, ["n-plus-1"]]]);
       assert.deepEqual(report.preflight.themes[0]!.withPreflight, { prs: 1, appeared: 1 });
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -333,11 +339,11 @@ describe("runScan", () => {
         name: "fake:model",
         async classify(batch) {
           calls.push(batch.map((item) => item.thread.id));
-          return new Map(batch.map((item): [string, Classification] => [item.thread.id, { theme: "n-mais-1", newLabel: null, verdict: "aceite", peopleVerdict: "ambigua" }]));
+          return new Map(batch.map((item): [string, Classification] => [item.thread.id, { theme: "n-plus-1", newLabel: null, verdict: "accepted", peopleVerdict: "ambiguous" }]));
         },
       };
       const cache = createCache(dir);
-      const old = { theme: "n-mais-1", newLabel: null, verdict: "aceite" as const, classifier: "old:model", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-11-21T00:00:00.000Z" };
+      const old = { theme: "n-plus-1", newLabel: null, verdict: "accepted" as const, classifier: "old:model", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-11-21T00:00:00.000Z" };
       await cache.saveClassifications({ T1: { ...old, replies: "2:2026-11-01T00:00:00Z" } });
       const options = {
         repo: { owner: "acme", name: "api" },
@@ -351,8 +357,8 @@ describe("runScan", () => {
       const report = await runScan(options, { graphql, classifier, cache, log: () => {}, language: "pt-BR" });
 
       assert.deepEqual(calls, [["T1"]]);
-      assert.equal(report.closure.corrigido, 1, "the closure section reads the full verdict");
-      assert.equal(report.reviewerScorecard[0]!.closure.corrigido, 0);
+      assert.equal(report.closure.fixed, 1, "the closure section reads the full verdict");
+      assert.equal(report.reviewerScorecard[0]!.closure.fixed, 0);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

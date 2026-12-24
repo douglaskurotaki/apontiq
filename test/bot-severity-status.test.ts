@@ -34,10 +34,10 @@ function openPr(): PullRequestNode {
 }
 
 const THEMES: Record<string, Classification> = {
-  T_P0: { theme: "sem-teto", newLabel: null, verdict: "sem_resposta" },
-  T_P2: { theme: "corrida-lock", newLabel: null, verdict: "sem_resposta" },
-  T_MAJOR: { theme: "logica-incorreta", newLabel: null, verdict: "sem_resposta" },
-  T_HUMAN: { theme: "nomeacao-estilo", newLabel: null, verdict: "sem_resposta" },
+  T_P0: { theme: "missing-limit", newLabel: null, verdict: "no_reply" },
+  T_P2: { theme: "race-or-lock", newLabel: null, verdict: "no_reply" },
+  T_MAJOR: { theme: "incorrect-logic", newLabel: null, verdict: "no_reply" },
+  T_HUMAN: { theme: "naming-style", newLabel: null, verdict: "no_reply" },
 };
 
 const classifier: Classifier = {
@@ -61,38 +61,38 @@ async function withCacheDir(fn: (dir: string) => Promise<void>): Promise<void> {
 const OPTIONS = { repo: REPO, number: 7, batchSize: 30, concurrency: 2, language: "pt-BR" as const };
 
 describe("bot severity in status", () => {
-  it("makes the top severity grave regardless of theme; the theme alone still decides the rest", async () => {
+  it("makes the top severity severe regardless of theme; the theme alone still decides the rest", async () => {
     await withCacheDir(async (dir) => {
       const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(openPr()), classifier, cache: createCache(dir), log: () => {} });
       const byId = new Map(report.findings.map((finding) => [finding.threadId, finding]));
 
-      assert.deepEqual(byId.get("T_P0")!.severity, { level: "maxima", label: "máxima (P0)" });
-      assert.equal(byId.get("T_P0")!.grave, true, "sem-teto is not a grave theme, P0 is");
-      assert.deepEqual(byId.get("T_P2")!.severity, { level: "media", label: "média (P2)" });
-      assert.equal(byId.get("T_P2")!.grave, true, "corrida-lock is a grave theme even at P2");
-      assert.deepEqual(byId.get("T_MAJOR")!.severity, { level: "alta", label: "alta (Major)" });
-      assert.equal(byId.get("T_MAJOR")!.grave, false, "Major shows but does not make a finding grave");
+      assert.deepEqual(byId.get("T_P0")!.severity, { level: "highest", label: "highest (P0)" });
+      assert.equal(byId.get("T_P0")!.severe, true, "missing-limit is not a severe theme, P0 is");
+      assert.deepEqual(byId.get("T_P2")!.severity, { level: "medium", label: "medium (P2)" });
+      assert.equal(byId.get("T_P2")!.severe, true, "race-or-lock is a severe theme even at P2");
+      assert.deepEqual(byId.get("T_MAJOR")!.severity, { level: "high", label: "high (Major)" });
+      assert.equal(byId.get("T_MAJOR")!.severe, false, "Major shows but does not make a finding severe");
       assert.equal(byId.get("T_HUMAN")!.severity, null, "a person pasting a badge is not a bot severity");
-      assert.equal(byId.get("T_HUMAN")!.grave, false);
-      assert.equal(report.summary.gravePending, 2);
-      assert.equal(report.schemaVersion, 2);
+      assert.equal(byId.get("T_HUMAN")!.severe, false);
+      assert.equal(report.summary.severePending, 2);
+      assert.equal(report.schemaVersion, 3);
 
       const markdown = renderStatusMarkdown(report, "pt-BR");
-      assert.match(markdown, /- \*\*GRAVE\*\* · `sem-teto` · severidade máxima \(P0\) · `app\/a\.rb:5`/);
-      assert.match(markdown, /- `logica-incorreta` · severidade alta \(Major\) · `app\/c\.rb:12`/);
-      assert.doesNotMatch(markdown, /nomeacao-estilo` · severidade/);
+      assert.match(markdown, /- \*\*GRAVE\*\* · `missing-limit` · severidade máxima \(P0\) · `app\/a\.rb:5`/);
+      assert.match(markdown, /- `incorrect-logic` · severidade alta \(Major\) · `app\/c\.rb:12`/);
+      assert.doesNotMatch(markdown, /naming-style` · severidade/);
     });
   });
 
-  it("grave by severity needs no classifier", async () => {
+  it("severe by severity needs no classifier", async () => {
     await withCacheDir(async (dir) => {
       const report = await runStatus(OPTIONS, { graphql: fakeGraphQL(openPr()), classifier: null, cache: createCache(dir), log: () => {} });
-      assert.equal(report.summary.gravePending, 1);
-      assert.equal(report.findings.find((finding) => finding.threadId === "T_P0")!.grave, true);
+      assert.equal(report.summary.severePending, 1);
+      assert.equal(report.findings.find((finding) => finding.threadId === "T_P0")!.severe, true);
     });
   });
 
-  it("--post fails on a pending P0 even without a grave theme", async () => {
+  it("--post fails on a pending P0 even without a severe theme", async () => {
     await withCacheDir(async (dir) => {
       const calls: Array<{ method: string; path: string; body: unknown }> = [];
       const ctx = fakeContext({
@@ -123,14 +123,14 @@ describe("bot severity in status", () => {
       });
       assert.equal(await main(["status", "7", "--repo", "acme/api", "--no-classify", "--json"], ctx), 0, ctx.logs.join("\n"));
       const json = JSON.parse(ctx.out.join(""));
-      assert.equal(json.schemaVersion, 2);
+      assert.equal(json.schemaVersion, 3);
       assert.deepEqual(
         json.findings.map((finding: { threadId: string; severity: unknown }) => [finding.threadId, finding.severity]).sort(),
         [
           ["T_HUMAN", null],
-          ["T_MAJOR", { level: "alta", label: "alta (Major)" }],
-          ["T_P0", { level: "maxima", label: "máxima (P0)" }],
-          ["T_P2", { level: "media", label: "média (P2)" }],
+          ["T_MAJOR", { level: "high", label: "high (Major)" }],
+          ["T_P0", { level: "highest", label: "highest (P0)" }],
+          ["T_P2", { level: "medium", label: "medium (P2)" }],
         ],
       );
     });
@@ -142,11 +142,11 @@ describe("bot severity in resolve", () => {
     await withCacheDir(async (dir) => {
       const brief = await runResolve(OPTIONS, { graphql: fakeGraphQL(openPr()), classifier, cache: createCache(dir), log: () => {} });
       const p0 = brief.items.find((item) => item.threads[0]!.threadId === "T_P0")!;
-      assert.equal(p0.grave, true);
-      assert.deepEqual(p0.severity, { level: "maxima", label: "máxima (P0)" });
+      assert.equal(p0.severe, true);
+      assert.deepEqual(p0.severity, { level: "highest", label: "highest (P0)" });
       assert.deepEqual(p0.threads[0]!.severity, p0.severity);
       assert.equal(brief.items.find((item) => item.threads[0]!.threadId === "T_HUMAN")!.severity, null);
-      assert.match(renderResolveMarkdown(brief, "pt-BR"), /### \d+\. \*\*GRAVE\*\* · `sem-teto` · severidade máxima \(P0\)/);
+      assert.match(renderResolveMarkdown(brief, "pt-BR"), /### \d+\. \*\*GRAVE\*\* · `missing-limit` · severidade máxima \(P0\)/);
     });
   });
 });

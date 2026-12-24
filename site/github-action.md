@@ -1,6 +1,6 @@
 # GitHub Action: closure on every PR, with nothing to install
 
-Posts the `apontiq/fechamento` (closure) status on every review, comment or commit, without running anything on your machine and with no server. On each trigger, it installs Apontiq from source, restores the classification cache, runs `apontiq status <PR> --post` and saves the cache. The status is posted as `github-actions[bot]`.
+Posts the `apontiq/closure` status on every review, comment or commit, without running anything on your machine and with no server. On each trigger, it installs Apontiq from source, restores the classification cache, runs `apontiq status <PR> --post` and saves the cache. The status is posted as `github-actions[bot]`.
 
 Create `.github/workflows/apontiq.yml` in your team's repository:
 
@@ -155,11 +155,11 @@ The `language` input sets the language of the commit status description and of t
 ```
 
 ```text
-apontiq/fechamento · failure · 1 severe pending · 3 pending · 2 decided      # language: en (default)
-apontiq/fechamento · failure · 1 grave pendente · 3 pendentes · 2 decididos  # language: pt-BR
+apontiq/closure · failure · 1 severe pending · 3 pending · 2 decided      # language: en (default)
+apontiq/closure · failure · 1 grave pendente · 3 pendentes · 2 decididos  # language: pt-BR
 ```
 
-The Action writes in English unless you pass `language: pt-BR`. The language changes only the description: the context, `apontiq/fechamento`, and the state (`success` or `failure`) are the same in both languages, so a branch protection rule that requires the status keeps working.
+The Action writes in English unless you pass `language: pt-BR`. The language changes only the description: the context, `apontiq/closure`, and the state (`success` or `failure`) are the same in both languages, so a branch protection rule that requires the status keeps working.
 
 ## Permissions
 
@@ -217,8 +217,8 @@ The Action runs without a checkout, so it reads `.apontiq.json` through the GitH
 An invalid file on the base branch (broken JSON, an unknown theme, or an unknown key inside `check`, a rule the gate cannot honor) fails the job and posts `failure` on the PR's head commit, so an earlier `success` does not stand. The log has the cause:
 
 ```text
-apontiq: base branch configuration: Invalid .apontiq.json: unknown theme in "graveThemes": "tema-que-nao-existe".
-Status published on 7f3a1e0: apontiq/fechamento · failure · invalid configuration on the base branch
+apontiq: base branch configuration: Invalid .apontiq.json: unknown theme in "check.severeThemes": "tema-que-nao-existe".
+Status published on 7f3a1e0: apontiq/closure · failure · invalid configuration on the base branch
 ```
 
 On a PR from a fork, the job fails without posting, because the token is read-only. A GitHub API error also fails the job without posting, and the earlier status stays on the commit until the next run. So does a base branch that no longer exists: the Action does not fall back to the defaults.
@@ -243,11 +243,11 @@ The classification cache lives in `actions/cache`, with a rolling key per reposi
 
 ## Warning mode
 
-The status is a warning: the merge is only blocked if the team marks `apontiq/fechamento` as required (see [Warning or blocking](/commands/status#warning-or-blocking)). If a classification batch fails, the status comes out `failure` with the number of threads left without a theme, and the step fails; the next run classifies only what was left. If another open PR has the same head commit, the status also comes out `failure`, naming that PR, and the step fails (see [Public repository](#public-repository)).
+The status is a warning: the merge is only blocked if the team marks `apontiq/closure` as required (see [Warning or blocking](/commands/status#warning-or-blocking)). If a classification batch fails, the status comes out `failure` with the number of threads left without a theme, and the step fails; the next run classifies only what was left. If another open PR has the same head commit, the status also comes out `failure`, naming that PR, and the step fails (see [Public repository](#public-repository)).
 
 ## Resolving or reopening a thread {#resolving-or-reopening-a-thread}
 
-Resolving or reopening a thread does not run the workflow: GitHub has no [workflow trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) for it, and none of `pull_request`, `pull_request_review` or `pull_request_review_comment` fires on it. The closure counts the resolved thread ([ADR-0005](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0005-fechamento-mecanico-primeiro.md)), so until the next run `apontiq/fechamento` keeps the state of the last one:
+Resolving or reopening a thread does not run the workflow: GitHub has no [workflow trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) for it, and none of `pull_request`, `pull_request_review` or `pull_request_review_comment` fires on it. The closure counts the resolved thread ([ADR-0005](https://github.com/douglaskurotaki/apontiq/blob/main/docs/adr/0005-fechamento-mecanico-primeiro.md)), so until the next run `apontiq/closure` keeps the state of the last one:
 
 - a severe thread that was resolved still shows `failure`, and holds the merge if the status is required;
 - a severe thread that was reopened without a comment is pending again, but the status stays `success`.

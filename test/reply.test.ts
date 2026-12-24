@@ -189,8 +189,8 @@ describe("matchPrCommit and replyBody", () => {
     const fixed = replyBody({ kind: "fixed", sha: SHA.slice(0, 7) }, "pt-BR");
     const refused = replyBody({ kind: "refused", reason: "não vale a pena" }, "pt-BR");
     const open = comment("bot", "achado");
-    assert.equal(closureOf(thread([open, comment("ana", fixed)]), { author: "ana", commitShas: [SHA] }), "corrigido");
-    assert.equal(closureOf(thread([open, comment("ana", refused)]), { author: "ana", commitShas: [SHA] }, "recusa"), "recusado");
+    assert.equal(closureOf(thread([open, comment("ana", fixed)]), { author: "ana", commitShas: [SHA] }), "fixed");
+    assert.equal(closureOf(thread([open, comment("ana", refused)]), { author: "ana", commitShas: [SHA] }, "refused"), "refused");
   });
 });
 
@@ -272,7 +272,7 @@ describe("runReply on a thread that needs no reply", () => {
     const dir = await mkdtemp(join(tmpdir(), "apontiq-reply-"));
     try {
       const cache = createCache(dir);
-      const cached = { theme: "autorizacao-tenant", newLabel: null, verdict: "sem_resposta" as const, classifier: "fake", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-12-01T00:00:00Z" };
+      const cached = { theme: "tenant-authorization", newLabel: null, verdict: "no_reply" as const, classifier: "fake", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-12-01T00:00:00Z" };
       await cache.saveClassifications({ T_LEAD: cached, T_DUP: cached });
       await fn(cache);
     } finally {
@@ -364,7 +364,7 @@ describe("reply in the chosen language", () => {
     for (const [language, body] of [["en", `Fixed in ${short}.`], ["pt-BR", `Corrigido em ${short}.`]] as const) {
       const reply = replyBody({ kind: "fixed", sha: short }, language);
       assert.equal(reply, body);
-      assert.equal(closureOf(thread([open, comment("ana", reply)]), pr), "corrigido", language);
+      assert.equal(closureOf(thread([open, comment("ana", reply)]), pr), "fixed", language);
     }
   });
 
@@ -465,7 +465,7 @@ describe("runReply on a thread with a decision recorded in either language", () 
     const dir = await mkdtemp(join(tmpdir(), "apontiq-reply-"));
     try {
       const cache = createCache(dir);
-      const refusal = { theme: "outro", newLabel: null, verdict: "recusa" as const, classifier: "fake", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-12-01T00:00:00Z", replies: `1:${REPLIED_AT}` };
+      const refusal = { theme: "other", newLabel: null, verdict: "refused" as const, classifier: "fake", taxonomyVersion: TAXONOMY_VERSION, classifiedAt: "2026-12-01T00:00:00Z", replies: `1:${REPLIED_AT}` };
       await cache.saveClassifications({ T_REFUSED_PT: refusal, T_REFUSED_EN: refusal });
       await fn(cache);
     } finally {

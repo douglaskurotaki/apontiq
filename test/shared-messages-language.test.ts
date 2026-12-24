@@ -92,8 +92,7 @@ describe(".apontiq.json errors in English", () => {
     const error = thrown(() =>
       parseConfig({
         classifier: { provider: "gemini", model: 3, auth: "chave" },
-        graveThemes: ["inventado"],
-        check: { mode: "talvez" },
+        check: { severeThemes: ["inventado"], silentSevereResolve: "talvez" },
         preflight: { window: "ontem", minLift: 0, minSupport: 1.5 },
         run: { agent: "gemini" },
         extra: true,
@@ -102,7 +101,7 @@ describe(".apontiq.json errors in English", () => {
     assert.equal(
       errorText(error, "en"),
       'Invalid .apontiq.json: unknown key "extra"; "classifier.provider" must be "claude" or "codex"; "classifier.model" must be a string; ' +
-        '"classifier.auth" must be "subscription" or "api-key"; unknown theme in "graveThemes": "inventado"; "check.mode" must be "aviso" or "bloqueio"; ' +
+        '"classifier.auth" must be "subscription" or "api-key"; unknown theme in "check.severeThemes": "inventado"; "check.silentSevereResolve" must be "pass" or "pending"; ' +
         'invalid "preflight.window": use 90d, 6w, 6m or YYYY-MM-DD; "preflight.minLift" must be a positive number; ' +
         '"preflight.minSupport" must be a positive integer; "run.agent" must be "claude" or "codex".',
     );
@@ -111,10 +110,14 @@ describe(".apontiq.json errors in English", () => {
   });
 
   it("says in English that a section is not an object, or that the file is not a JSON object", () => {
-    const sections = thrown(() => parseConfig({ classifier: 1, graveThemes: "n-mais-1", check: [], preflight: null, run: "claude" }));
+    const sections = thrown(() => parseConfig({ classifier: 1, check: [], preflight: null, run: "claude" }));
     assert.equal(
       errorText(sections, "en"),
-      'Invalid .apontiq.json: "classifier" must be an object; "graveThemes" must be a list of themes; "check" must be an object; "preflight" must be an object; "run" must be an object.',
+      'Invalid .apontiq.json: "classifier" must be an object; "check" must be an object; "preflight" must be an object; "run" must be an object.',
+    );
+    assert.equal(
+      errorText(thrown(() => parseConfig({ check: { severeThemes: "n-plus-1" } })), "en"),
+      'Invalid .apontiq.json: "check.severeThemes" must be a list of themes.',
     );
     assert.equal(errorText(thrown(() => parseConfig([])), "en"), ".apontiq.json must be a JSON object.");
     assert.equal(errorText(thrown(() => parseConfigText("{oops")), "en"), ".apontiq.json is not valid JSON.");
@@ -123,10 +126,10 @@ describe(".apontiq.json errors in English", () => {
   it("prints a config error in the language of the run", async () => {
     await withDir(async (dir) => {
       const file = join(dir, "apontiq.json");
-      await writeFile(file, JSON.stringify({ check: { mode: "talvez" } }));
+      await writeFile(file, JSON.stringify({ check: { silentSevereResolve: "talvez" } }));
       const argv = ["status", "7", "--repo", "acme/api", "--no-classify", "--config-file", file];
-      assert.equal(await cliError(argv), 'apontiq: Invalid .apontiq.json: "check.mode" must be "aviso" or "bloqueio".');
-      assert.equal(await cliError(argv, "pt-BR"), 'apontiq: .apontiq.json inválido: "check.mode" precisa ser "aviso" ou "bloqueio".');
+      assert.equal(await cliError(argv), 'apontiq: Invalid .apontiq.json: "check.silentSevereResolve" must be "pass" or "pending".');
+      assert.equal(await cliError(argv, "pt-BR"), 'apontiq: .apontiq.json inválido: "check.silentSevereResolve" precisa ser "pass" ou "pending".');
     });
   });
 });
@@ -372,7 +375,7 @@ describe("classifier messages in English", () => {
 });
 
 describe("classifier progress in English", () => {
-  const VERDICT = { theme: "n-mais-1", newLabel: null, verdict: "sem_resposta", peopleVerdict: "sem_resposta" } as const;
+  const VERDICT = { theme: "n-plus-1", newLabel: null, verdict: "no_reply", peopleVerdict: "no_reply" } as const;
 
   /** Classifies every thread, except a batch with `failing` in it, which fails like a claude -p that printed nothing. */
   function fakeClassifier(failing?: string): Classifier {
@@ -429,7 +432,7 @@ new file mode 100644
         async classifyRules(batch) {
           calls += 1;
           if (calls === 2) throw new ClassifierError((messages) => messages.classifier.exited("claude -p", 1, "boom"));
-          return new Map(batch.map((rule) => [rule.key, { theme: "n-mais-1", newLabel: null }]));
+          return new Map(batch.map((rule) => [rule.key, { theme: "n-plus-1", newLabel: null }]));
         },
       };
       const logs: string[] = [];

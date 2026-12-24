@@ -75,10 +75,10 @@ export function withoutBotReplies(thread: ReviewThread, prAuthor: string): Revie
  */
 export function closureOf(thread: ReviewThread, pr: ClosureEvidence, verdict?: ReplyVerdict): Closure {
   const replies = thread.comments.slice(1);
-  if (replies.some((reply) => closesBySha(reply, pr))) return "corrigido";
-  if (replies.length > 0 && verdict === "aceite") return "corrigido";
-  if (replies.length > 0 && verdict === "recusa") return "recusado";
-  if (thread.isResolved) return "resolvido_sem_registro";
-  if (thread.isOutdated) return "alterado_sem_registro";
-  return "ignorado";
+  if (replies.some((reply) => closesBySha(reply, pr))) return "fixed";
+  if (replies.length > 0 && verdict === "accepted") return "fixed";
+  if (replies.length > 0 && verdict === "refused") return "refused";
+  if (thread.isResolved) return "resolved_without_record";
+  if (thread.isOutdated) return "changed_without_record";
+  return "ignored";
 }

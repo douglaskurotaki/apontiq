@@ -14,7 +14,7 @@ import {
   type FindingState,
 } from "../domain/finding.ts";
 import { isTopSeverity, openingSeverity, type BotSeverity } from "../domain/bot-severity.ts";
-import { isGrave } from "../domain/taxonomy.ts";
+import { isSevere } from "../domain/taxonomy.ts";
 import type { Classification, PullRequest, PullRequestState, ReplyVerdict, ReviewerKind } from "../domain/types.ts";
 
 /**
@@ -39,8 +39,8 @@ export interface StatusFinding {
   theme: string | null;
   newLabel: string | null;
   verdict: ReplyVerdict | null;
-  /** Grave theme, or the top severity a bot wrote (ADR-0007). */
-  grave: boolean;
+  /** Severe theme, or the top severity a bot wrote (ADR-0007). */
+  severe: boolean;
   /** Severity the bot wrote in the opening comment; null for a person's comment or a bot that writes none. */
   severity: BotSeverity | null;
   summary: string;
@@ -50,13 +50,13 @@ export interface StatusFinding {
   duplicateOf: string | null;
   /** State of the finding's duplicate group (`groupStateOf` of its members), shared by the leader and its duplicates; a finding on its own has its own state. */
   groupState: FindingState;
-  /** Severe, marked resolved with no record and the line unchanged, kept `pendente` by `check.silentGraveResolve` (ADR-0017). */
+  /** Severe, marked resolved with no record and the line unchanged, kept `pending` by `check.silentSevereResolve` (ADR-0017). */
   resolvedSilently: boolean;
 }
 
-/** v2: `id` carries the `a-` prefix, and `summary` counts findings (a duplicate group is one) apart from threads. */
+/** v3: identifiers in English (ADR-0020). v2: `id` carries the `a-` prefix, and `summary` counts findings (a duplicate group is one) apart from threads. */
 export interface StatusReport {
-  schemaVersion: 2;
+  schemaVersion: 3;
   repo: string;
   pullRequest: {
     number: number;
@@ -74,22 +74,22 @@ export interface StatusReport {
     /** Threads with a classification. */
     classified: number;
   };
-  /** Groups that need a decision first, graves on top; a group's members follow its leader. */
+  /** Groups that need a decision first, severe findings on top; a group's members follow its leader. */
   findings: StatusFinding[];
 }
 
 type Finding = Omit<StatusFinding, "duplicateOf" | "groupState">;
 
-/** `check.silentGraveResolve: "pendente"` of `.apontiq.json`, with the logins whose click still decides. */
-export interface SilentGraveRule {
-  graveResolvers: readonly string[];
+/** `check.silentSevereResolve: "pending"` of `.apontiq.json`, with the logins whose click still decides. */
+export interface SilentSevereRule {
+  severeResolvers: readonly string[];
 }
 
 function toFindings(
   pr: PullRequest,
   classifications: ReadonlyMap<string, Classification>,
-  grave: (theme: string) => boolean,
-  silentGrave: SilentGraveRule | undefined,
+  severe: (theme: string) => boolean,
+  silentSevere: SilentSevereRule | undefined,
 ): Finding[] {
   const findings: Finding[] = [];
   for (const thread of pr.threads) {
@@ -97,9 +97,9 @@ function toFindings(
     if (!opening) continue;
     const classification = classifications.get(thread.id);
     const severity = openingSeverity(opening, pr.author);
-    const isGraveFinding = (classification ? grave(classification.theme) : false) || isTopSeverity(severity);
+    const isSevereFinding = (classification ? severe(classification.theme) : false) || isTopSeverity(severity);
     const closure = findingStateOf(thread, pr, classification?.verdict);
-    const silent = silentGrave !== undefined && resolvedSilently(thread, closure, isGraveFinding, pr, silentGrave.graveResolvers);
+    const silent = silentSevere !== undefined && resolvedSilently(thread, closure, isSevereFinding, pr, silentSevere.severeResolvers);
     findings.push({
       id: findingShortId(thread.id),
       threadId: thread.id,
@@ -109,11 +109,11 @@ function toFindings(
       originalLine: thread.originalLine,
       reviewer: opening.author,
       reviewerKind: reviewerKind(opening, pr.author),
-      state: silent ? "pendente" : closure,
+      state: silent ? "pending" : closure,
       theme: classification?.theme ?? null,
       newLabel: classification?.newLabel ?? null,
       verdict: classification?.verdict ?? null,
-      grave: isGraveFinding,
+      severe: isSevereFinding,
       severity,
       summary: findingSummary(opening.body),
       replies: thread.comments.length - 1,
@@ -125,7 +125,7 @@ function toFindings(
 }
 
 function rank(finding: Finding): number[] {
-  return [needsDecision(finding.state) ? 0 : 1, finding.grave ? 0 : 1, FINDING_STATES.indexOf(finding.state)];
+  return [needsDecision(finding.state) ? 0 : 1, finding.severe ? 0 : 1, FINDING_STATES.indexOf(finding.state)];
 }
 
 function compareRanks(a: number[], b: number[]): number {
@@ -146,13 +146,13 @@ export function buildStatusReport(input: {
   pr: PullRequest;
   classifications: ReadonlyMap<string, Classification>;
   classifiers: string[];
-  /** Extra grave themes from `.apontiq.json`. */
-  graveThemes?: readonly string[];
-  /** Set only under `check.silentGraveResolve: "pendente"`. */
-  silentGrave?: SilentGraveRule;
+  /** Extra severe themes from `.apontiq.json`. */
+  severeThemes?: readonly string[];
+  /** Set only under `check.silentSevereResolve: "pending"`. */
+  silentSevere?: SilentSevereRule;
 }): StatusReport {
-  const extraGrave = new Set(input.graveThemes ?? []);
-  const findings = toFindings(input.pr, input.classifications, (theme) => isGrave(theme) || extraGrave.has(theme), input.silentGrave);
+  const extraSevere = new Set(input.severeThemes ?? []);
+  const findings = toFindings(input.pr, input.classifications, (theme) => isSevere(theme) || extraSevere.has(theme), input.silentSevere);
 
   // The oldest thread leads its group: later ones repeat it.
   const located = findings.map((finding) => ({ finding, theme: finding.theme, path: finding.path, line: knownLine(finding) }));
@@ -165,7 +165,7 @@ export function buildStatusReport(input: {
 
   const { pr } = input;
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: input.repo,
     pullRequest: {
       number: pr.number,

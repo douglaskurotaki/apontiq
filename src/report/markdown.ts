@@ -1,5 +1,6 @@
 import { BOT_NOISE_MAX_ACCEPTED, BOT_NOISE_MIN_FINDINGS, type BotNoise } from "../domain/bot-noise.ts";
 import { PEOPLE_ONLY_MIN } from "../domain/people-only.ts";
+import { ROOT_PREFIX } from "../domain/priors.ts";
 import { THEMES } from "../domain/taxonomy.ts";
 import { CLOSURES } from "../domain/types.ts";
 import type { Messages } from "../i18n/en.ts";
@@ -19,6 +20,11 @@ const MAX_RULES = 20;
 const MAX_RULE_CHARS = 140;
 
 /** A path as a table cell: a `|` would split the row, in the markdown and in the HTML made from it. */
+/** A path prefix as the report shows it, with the root in the reader's language. */
+export function prefixText(prefix: string, language: Language): string {
+  return prefix === ROOT_PREFIX ? messagesFor(language).report.rootPrefix : prefix;
+}
+
 function pathCell(path: string): string {
   return `\`${path.replaceAll("|", "\\|")}\``;
 }
@@ -38,16 +44,16 @@ interface Writer {
 
 /** The Ignored header, as one column or as no reply and replied, no verdict. */
 function ignoredHeaders({ t, splitIgnored }: Writer): string[] {
-  return splitIgnored ? [t.closure.noReply, t.closure.repliedWithoutVerdict] : [t.closureLabel.ignorado];
+  return splitIgnored ? [t.closure.noReply, t.closure.repliedWithoutVerdict] : [t.closureLabel.ignored];
 }
 
 /** The Ignored count, as one cell or as no reply and replied, no verdict. */
 function ignoredCounts(counts: ClosureCounts, { splitIgnored }: Writer): number[] {
-  return splitIgnored ? [counts.ignorado - counts.repliedWithoutVerdict, counts.repliedWithoutVerdict] : [counts.ignorado];
+  return splitIgnored ? [counts.ignored - counts.repliedWithoutVerdict, counts.repliedWithoutVerdict] : [counts.ignored];
 }
 
 function closureRow(label: string, counts: ClosureCounts, writer: Writer): string {
-  const shares = CLOSURES.flatMap((closure) => (closure === "ignorado" ? ignoredCounts(counts, writer) : [counts[closure]]));
+  const shares = CLOSURES.flatMap((closure) => (closure === "ignored" ? ignoredCounts(counts, writer) : [counts[closure]]));
   const cells = shares.map((count) => percent(count, counts.total, writer.language));
   return `| ${label} | ${counts.total} | ${cells.join(" | ")} |`;
 }
@@ -70,30 +76,30 @@ function scorecardLines(report: ScanReport, closureWriter: Writer): string[] {
   out.push(scorecard.intro, "");
   const legend = [scorecard.legend];
   if (splitIgnored) legend.push(scorecard.legendWithoutVerdict);
-  if (withThemes) legend.push(scorecard.legendGrave, scorecard.legendRepetition);
+  if (withThemes) legend.push(scorecard.legendSevere, scorecard.legendRepetition);
   out.push(legend.join(" "), "");
   const headers = [
     label.reviewer,
     label.findings,
     label.prs,
-    closureLabel.corrigido,
-    closureLabel.recusado,
+    closureLabel.fixed,
+    closureLabel.refused,
     scorecard.resolvedChangedLine,
     scorecard.resolvedUnchanged,
-    closureLabel.alterado_sem_registro,
+    closureLabel.changed_without_record,
     ...ignoredHeaders(writer),
     scorecard.changedCode,
   ];
-  if (withThemes) headers.push(scorecard.graveTheme, scorecard.graveIgnored, scorecard.repeats, scorecard.unique);
+  if (withThemes) headers.push(scorecard.severeTheme, scorecard.severeIgnored, scorecard.repeats, scorecard.unique);
   out.push(`| ${headers.join(" | ")} |`, `|${headers.map(() => "---").join("|")}|`);
   for (const score of report.reviewerScorecard) {
     const { closure, findings } = score;
     const shares = [
-      closure.corrigido,
-      closure.recusado,
+      closure.fixed,
+      closure.refused,
       score.resolvedChangedLine,
       score.resolvedUnchanged,
-      closure.alterado_sem_registro,
+      closure.changed_without_record,
       ...ignoredCounts(closure, writer),
       score.changedCode,
     ];
@@ -105,8 +111,8 @@ function scorecardLines(report: ScanReport, closureWriter: Writer): string[] {
     ];
     if (withThemes) {
       cells.push(
-        percent(score.grave, score.classified, language),
-        percent(score.graveIgnored, score.grave, language),
+        percent(score.severe, score.classified, language),
+        percent(score.severeIgnored, score.severe, language),
         percent(score.repeats, score.classified, language),
         percent(score.unique, score.classified, language),
       );
@@ -140,22 +146,22 @@ function botNoiseSnippet(entry: BotNoise, instruction: string, t: Messages["repo
 function byPrAuthorLines(report: ScanReport, { t: { byPrAuthor: t, scorecard }, language }: Writer): string[] {
   const { pullRequests, withoutAuthorKind, agentProducts, rows } = report.byPrAuthor;
   const out = [`## ${t.heading}`, ""];
-  const known = pullRequests.pessoa + pullRequests.agente + pullRequests.automacao;
+  const known = pullRequests.person + pullRequests.agent + pullRequests.automation;
   if (known > 0) {
     const products = agentProducts.map((entry) => `${entry.product} ${entry.pullRequests}`).join(", ");
-    out.push(t.intro, "", t.pullRequests(pullRequests.pessoa, pullRequests.agente, products, pullRequests.automacao), "");
+    out.push(t.intro, "", t.pullRequests(pullRequests.person, pullRequests.agent, products, pullRequests.automation), "");
   }
   if (withoutAuthorKind > 0) out.push(`_${t.withoutAuthorKind(withoutAuthorKind)}_`, "");
   if (known === 0) return out;
-  if (pullRequests.agente === 0) return [...out, t.noAgents, ""];
+  if (pullRequests.agent === 0) return [...out, t.noAgents, ""];
   out.push(t.header, "|---|---|---|---|---|---|---|");
   for (const row of rows) {
     const cells = [
       row.reviewer === null ? scorecard.groupLabel[row.kind] : `\`${row.reviewer}\``,
-      String(row.pessoa.findings),
-      percent(row.pessoa.changedCode, row.pessoa.findings, language),
-      String(row.agente.findings),
-      percent(row.agente.changedCode, row.agente.findings, language),
+      String(row.person.findings),
+      percent(row.person.changedCode, row.person.findings, language),
+      String(row.agent.findings),
+      percent(row.agent.changedCode, row.agent.findings, language),
       row.sameProduct === null ? "—" : String(row.sameProduct.findings),
       row.sameProduct === null ? "—" : percent(row.sameProduct.changedCode, row.sameProduct.findings, language),
     ];
@@ -223,7 +229,7 @@ function peopleOnlyLines(report: ScanReport, writer: Writer): string[] {
   out.push(t.intro(PEOPLE_ONLY_MIN), "", t.header, "|---|---|---|---|---|");
   for (const entry of entries) {
     const share = percent(entry.peopleOnly, entry.peerChangedCode, writer.language);
-    out.push(`| ${pathCell(`${entry.prefix}/`)} | ${entry.peerChangedCode} | ${entry.peopleOnly} (${share}) | ${entry.peopleOnlyGrave} | ${entry.repeatedBot} |`);
+    out.push(`| ${pathCell(`${entry.prefix}/`)} | ${entry.peerChangedCode} | ${entry.peopleOnly} (${share}) | ${entry.peopleOnlySevere} | ${entry.repeatedBot} |`);
   }
   out.push("");
   if (omitted > 0) out.push(t.omitted(omitted), "");
@@ -245,7 +251,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
 
   out.push(`## ${t.closure.heading}`, "");
   out.push(writer.splitIgnored ? t.closure.introWithoutVerdict : t.closure.intro, "");
-  const headers = CLOSURES.flatMap((closure) => (closure === "ignorado" ? ignoredHeaders(writer) : [t.closureLabel[closure]]));
+  const headers = CLOSURES.flatMap((closure) => (closure === "ignored" ? ignoredHeaders(writer) : [t.closureLabel[closure]]));
   out.push(`| ${label.reviewer} | ${label.threads} | ${headers.join(" | ")} |`);
   out.push(`|---|---|${headers.map(() => "---").join("|")}|`);
   for (const kind of ["bot", "peer", "self"] as const) {
@@ -258,10 +264,10 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
     return out;
   }
 
-  const { graveIgnored } = report;
-  if (graveIgnored.graveThreads > 0) {
-    const summary = t.graveIgnored.summary(graveIgnored.threads, graveIgnored.graveThreads, percent(graveIgnored.threads, graveIgnored.graveThreads, language));
-    out.push(summary + (graveIgnored.prs.length > 0 ? t.graveIgnored.inPrs(graveIgnored.prs.length, prLinks(graveIgnored.prs, t)) : "."), "");
+  const { severeIgnored } = report;
+  if (severeIgnored.severeThreads > 0) {
+    const summary = t.severeIgnored.summary(severeIgnored.threads, severeIgnored.severeThreads, percent(severeIgnored.threads, severeIgnored.severeThreads, language));
+    out.push(summary + (severeIgnored.prs.length > 0 ? t.severeIgnored.inPrs(severeIgnored.prs.length, prLinks(severeIgnored.prs, t)) : "."), "");
   }
 
   out.push(...scorecardLines(report, writer));
@@ -278,7 +284,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
   out.push(`## ${t.themes.heading}`, "");
   out.push(`| ${label.theme} | ${label.threads} | % | ${label.ignoredThreads} | ${label.prs} |`, "|---|---|---|---|---|");
   for (const theme of report.themes.slice(0, MAX_THEMES)) {
-    const name = theme.grave ? t.themes.grave(theme.theme) : theme.theme;
+    const name = theme.severe ? t.themes.severe(theme.theme) : theme.theme;
     out.push(`| ${name} | ${theme.threads} | ${percent(theme.share, 1, language)} | ${theme.ignored} | ${theme.prs} |`);
   }
   out.push("");
@@ -295,7 +301,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
   out.push(`| ${label.path} | ${label.pathThreads} | ${label.theme} | ${label.pathShare} | ${label.lift} |`, "|---|---|---|---|---|");
   for (const prior of report.pathPriors.slice(0, MAX_PRIORS)) {
     const lift = formatNumber(prior.lift, language, 1);
-    out.push(`| ${pathCell(prior.prefix)} | ${prior.prefixThreads} | ${prior.theme} | ${percent(prior.share, 1, language)} | ${lift}× |`);
+    out.push(`| ${pathCell(prefixText(prior.prefix, language))} | ${prior.prefixThreads} | ${prior.theme} | ${percent(prior.share, 1, language)} | ${lift}× |`);
   }
   out.push("");
   return out;

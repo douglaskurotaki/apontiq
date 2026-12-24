@@ -113,8 +113,8 @@ describe("status and reply over a paged PR", () => {
       { graphql: pagedGraphQL(), classifier: null, cache: memoryCache(), log: () => {} },
     );
     const byThread = new Map(report.findings.map((finding) => [finding.threadId, finding]));
-    assert.equal(byThread.get("T_FIRST")?.state, "corrigido");
-    assert.equal(byThread.get("T_LAST")?.state, "pendente");
+    assert.equal(byThread.get("T_FIRST")?.state, "fixed");
+    assert.equal(byThread.get("T_LAST")?.state, "pending");
   });
 
   it("reply accepts the SHA of a commit on the 2nd page", async () => {
@@ -181,8 +181,8 @@ describe("a commit author GitHub can no longer return", () => {
       { graphql: serving(...pages), classifier: null, cache: memoryCache(), log: () => {} },
     );
     const byThread = new Map(report.findings.map((finding) => [finding.threadId, finding.state]));
-    assert.equal(byThread.get("T_AUTHOR"), "corrigido");
-    assert.equal(byThread.get("T_PEER"), "pendente");
+    assert.equal(byThread.get("T_AUTHOR"), "fixed");
+    assert.equal(byThread.get("T_PEER"), "pending");
   });
 
   it("still fails on any other error, on errors with no data and on queries that do not expect it", async () => {
