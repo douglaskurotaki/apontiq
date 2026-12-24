@@ -600,10 +600,10 @@ do AGENTS.md e pula a skill, a não ser com --force.
   },
   init: {
     actions: {
-      criado: "criado",
-      atualizado: "atualizado",
-      "sem mudança": "sem mudança",
-      pulado: "pulado",
+      created: "criado",
+      updated: "atualizado",
+      unchanged: "sem mudança",
+      skipped: "pulado",
     },
     dryRunHeader: "apontiq init --dry-run: nada foi gravado. Sem a flag, o init faria:",
     configExists: "já existe; o init nunca sobrescreve a configuração",
@@ -878,7 +878,7 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
         `nos ${windowDays} dias antes e depois dela, e a parcela que o time descartou: o código não mudou, como o **Mudou o código** do Placar conta. ` +
         `As duas janelas têm o mesmo tamanho e ficam dentro do período do scan. O efeito aparece com pelo menos ${minFindings} achados antes; depois não há mínimo, porque um bot que parou de apontar ali é justamente o sinal de que a mudança funcionou. ` +
         "A diferença não prova que a mudança a causou.",
-      change: { criado: "criado", alterado: "alterado", apagado: "apagado" },
+      change: { created: "criado", changed: "alterado", removed: "apagado" },
       entry: (file, change, on, sha, bot, globs) => `\`${file}\` ${change} em ${on} (${sha}), para o \`${bot}\` em ${globs}: `,
       effect: (before, beforeShare, after, afterShare, windowDays) =>
         `${plural(before, "achado", "achados")} antes, ${beforeShare} descartados; ${after === 0 ? "nenhum depois" : `${after} depois, ${afterShare} descartados`}, em ${windowDays} dias antes e depois.`,

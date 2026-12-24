@@ -277,10 +277,10 @@ Onde um bot aponta sempre o mesmo tema no mesmo caminho e o time descarta quase 
 
 O time descartou 9 de 10 achados (o código mudou em 1).
 
-Para o CodeRabbit com `version: 3`, em `.coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md`. Com um `.coderabbit.yaml` mais antigo, o mesmo texto vai em `reviews.path_instructions`, com o glob em `path` e o texto em `instructions`:
+Para o CodeRabbit com `version: 3`, em `.coderabbit/instructions/apontiq-app-models-naming-style.md`. Com um `.coderabbit.yaml` mais antigo, o mesmo texto vai em `reviews.path_instructions`, com o glob em `path` e o texto em `instructions`:
 
 ---
-id: apontiq-app-models-nomeacao-estilo
+id: apontiq-app-models-naming-style
 paths:
   - "app/models/**"
 ---
@@ -363,7 +363,7 @@ A seção de [ruído dos bots](#ruido-dos-bots) sugere uma instrução para um b
 
 …
 
-- `.coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md` criado em 01/10/2026 (1a2b3c4), para o `coderabbitai[bot]` em `app/models/**`: 24 achados antes, 92% descartados; 6 depois, 50% descartados, em 60 dias antes e depois.
+- `.coderabbit/instructions/apontiq-app-models-naming-style.md` criado em 01/10/2026 (1a2b3c4), para o `coderabbitai[bot]` em `app/models/**`: 24 achados antes, 92% descartados; 6 depois, 50% descartados, em 60 dias antes e depois.
 - `.github/instructions/review.instructions.md` alterado em 01/11/2026 (5d6e7f8), para o `copilot-pull-request-reviewer[bot]` em `lib/**`, `spec/**`: poucos achados antes para medir (3, mínimo 5).
 ```
 
@@ -372,11 +372,11 @@ A seção de [ruído dos bots](#ruido-dos-bots) sugere uma instrução para um b
   - os `.github/instructions/**/*.instructions.md` do review do Copilot, com os globs do `applyTo`. Um arquivo com `excludeAgent: "code-review"` fica de fora, porque o review do Copilot não o lê.
 
   Um arquivo sem globs também fica de fora. A configuração no `.coderabbit.yaml` (`reviews.path_instructions`) e nos painéis dos fornecedores fica fora desta primeira versão.
-- **Quais mudanças.** O histórico é lido pelos primeiros pais da branch atual, então cada mudança parte do estado que o pai dela tinha, e um merge conta no dia em que entra. Cada commit da janela do scan que cria uma instrução (`criado`), a edita (`alterado`) ou a apaga ou faz deixar de valer (`apagado`). Na criação, o efeito conta os arquivos dos globs novos; na remoção, os dos antigos; na mudança, os dos dois.
+- **Quais mudanças.** O histórico é lido pelos primeiros pais da branch atual, então cada mudança parte do estado que o pai dela tinha, e um merge conta no dia em que entra. Cada commit da janela do scan que cria uma instrução (`created`), a edita (`changed`) ou a apaga ou faz deixar de valer (`removed`). Na criação, o efeito conta os arquivos dos globs novos; na remoção, os dos antigos; na mudança, os dos dois.
 - **Efeito.** Os achados do bot nos arquivos que os globs cobrem, nos 60 dias antes e nos 60 dias depois do commit, e a parcela que o time descartou: o código não mudou, como o *Mudou o código* do Placar conta. As duas janelas encolhem juntas para caber no período do scan, como nas Regras do time. O efeito aparece com **pelo menos 5 achados na janela de antes**, o corte do ruído dos bots. Depois não há mínimo: um bot que parou de apontar ali é justamente o sinal de que a mudança funcionou.
 - **Não é prova.** A diferença não prova que a mudança a causou: o código dos globs também pode ter mudado.
 
-Fora de um clone, a seção diz como lê-la, como nas Regras do time. Num clone raso, como o que o `actions/checkout` faz por padrão, o commit mais antigo mostra toda instrução como criada, então a seção pede `git fetch --unshallow` em vez de medir. No `--json`, o `botConfig` traz `windowDays`, `minFindings` e `changes`: `file`, `bot`, `sha`, `at`, `change` (`criado`, `alterado` ou `apagado`), `globs` e `effect` (`windowDays`, `enoughData`, e `before` e `after`, cada um com `findings`, `discarded` e `percent`, a parcela descartada).
+Fora de um clone, a seção diz como lê-la, como nas Regras do time. Num clone raso, como o que o `actions/checkout` faz por padrão, o commit mais antigo mostra toda instrução como criada, então a seção pede `git fetch --unshallow` em vez de medir. No `--json`, o `botConfig` traz `windowDays`, `minFindings` e `changes`: `file`, `bot`, `sha`, `at`, `change` (`created`, `changed` ou `removed`), `globs` e `effect` (`windowDays`, `enoughData`, e `before` e `after`, cada um com `findings`, `discarded` e `percent`, a parcela descartada).
 
 ## Medição do preflight
 

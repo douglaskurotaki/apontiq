@@ -16,7 +16,7 @@ import { renderMarkdown } from "../src/report/markdown.ts";
 import { createCache } from "../src/store/cache.ts";
 import { comment, prNode, pullRequest, thread } from "./fixtures.ts";
 
-const CODERABBIT_FILE = ".coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md";
+const CODERABBIT_FILE = ".coderabbit/instructions/apontiq-app-models-naming-style.md";
 const COPILOT_FILE = ".github/instructions/review.instructions.md";
 
 const LOG = `commit 1111111aaaaaaabbbbbbbcccccccdddddddeeee 2026-10-01T00:00:00Z
@@ -28,7 +28,7 @@ index 0000000..1111111
 +++ b/${CODERABBIT_FILE}
 @@ -0,0 +1,6 @@
 +---
-+id: apontiq-app-models-nomeacao-estilo
++id: apontiq-app-models-naming-style
 +paths:
 +  - "app/models/**"
 +---
@@ -71,7 +71,7 @@ index 1111111..3333333 100644
 +++ b/${CODERABBIT_FILE}
 @@ -1,6 +1,6 @@
  ---
- id: apontiq-app-models-nomeacao-estilo
+ id: apontiq-app-models-naming-style
  paths:
 -  - "app/models/**"
 +  - "app/services/**"
@@ -92,10 +92,10 @@ index 2222222..0000000
 `;
 
 const CHANGES: BotConfigChange[] = [
-  { file: CODERABBIT_FILE, bot: "coderabbitai[bot]", sha: "1111111", at: "2026-10-01T00:00:00.000Z", change: "criado", globs: ["app/models/**"] },
-  { file: COPILOT_FILE, bot: "copilot-pull-request-reviewer[bot]", sha: "2222222", at: "2026-10-15T00:00:00.000Z", change: "criado", globs: ["lib/**", "spec/**"] },
-  { file: CODERABBIT_FILE, bot: "coderabbitai[bot]", sha: "3333333", at: "2026-11-01T00:00:00.000Z", change: "alterado", globs: ["app/models/**", "app/services/**"] },
-  { file: COPILOT_FILE, bot: "copilot-pull-request-reviewer[bot]", sha: "4444444", at: "2026-11-20T00:00:00.000Z", change: "apagado", globs: ["lib/**", "spec/**"] },
+  { file: CODERABBIT_FILE, bot: "coderabbitai[bot]", sha: "1111111", at: "2026-10-01T00:00:00.000Z", change: "created", globs: ["app/models/**"] },
+  { file: COPILOT_FILE, bot: "copilot-pull-request-reviewer[bot]", sha: "2222222", at: "2026-10-15T00:00:00.000Z", change: "created", globs: ["lib/**", "spec/**"] },
+  { file: CODERABBIT_FILE, bot: "coderabbitai[bot]", sha: "3333333", at: "2026-11-01T00:00:00.000Z", change: "changed", globs: ["app/models/**", "app/services/**"] },
+  { file: COPILOT_FILE, bot: "copilot-pull-request-reviewer[bot]", sha: "4444444", at: "2026-11-20T00:00:00.000Z", change: "removed", globs: ["lib/**", "spec/**"] },
 ];
 
 describe("bot configuration changes in the git history", () => {
@@ -189,13 +189,13 @@ describe("bot configuration section of the scan", () => {
   it("lists each change of the window with the effect, or says the data is short, in both languages", () => {
     const full = report();
     const en = section(renderMarkdown(full, "en"), "Bot configuration changes");
-    assert.match(en, /- `\.coderabbit\/instructions\/apontiq-app-models-nomeacao-estilo\.md` created on Oct 1, 2026 \(1111111\), for `coderabbitai\[bot\]` under `app\/models\/\*\*`: 6 findings before, 83% discarded; 2 after, 50% discarded, over 60 days before and after\./);
+    assert.match(en, /- `\.coderabbit\/instructions\/apontiq-app-models-naming-style\.md` created on Oct 1, 2026 \(1111111\), for `coderabbitai\[bot\]` under `app\/models\/\*\*`: 6 findings before, 83% discarded; 2 after, 50% discarded, over 60 days before and after\./);
     assert.match(en, /- `\.github\/instructions\/review\.instructions\.md` removed on Nov 20, 2026 \(4444444\), for `copilot-pull-request-reviewer\[bot\]` under `lib\/\*\*`, `spec\/\*\*`: not enough findings before to measure \(0, at least 5\)\./);
     assert.match(en, /changed on Nov 1, 2026 \(3333333\).*not enough findings before to measure \(2, at least 5\)\./);
     assert.doesNotMatch(en, /SECRET/);
 
     const pt = section(renderMarkdown(full, "pt-BR"), "Mudanças na configuração dos bots");
-    assert.match(pt, /- `\.coderabbit\/instructions\/apontiq-app-models-nomeacao-estilo\.md` criado em 01\/10\/2026 \(1111111\), para o `coderabbitai\[bot\]` em `app\/models\/\*\*`: 6 achados antes, 83% descartados; 2 depois, 50% descartados, em 60 dias antes e depois\./);
+    assert.match(pt, /- `\.coderabbit\/instructions\/apontiq-app-models-naming-style\.md` criado em 01\/10\/2026 \(1111111\), para o `coderabbitai\[bot\]` em `app\/models\/\*\*`: 6 achados antes, 83% descartados; 2 depois, 50% descartados, em 60 dias antes e depois\./);
     assert.match(pt, /apagado em 20\/11\/2026 \(4444444\).*poucos achados antes para medir \(0, mínimo 5\)\./);
   });
 
@@ -233,7 +233,7 @@ describe("bot configuration section of the scan", () => {
     const full = report();
     const json = JSON.parse(renderScanJson(full));
     assert.equal(json.botConfig.changes[0].effect.before.percent, 83);
-    assert.equal(json.botConfig.changes[0].change, "criado");
+    assert.equal(json.botConfig.changes[0].change, "created");
     assert.match(renderScanHtml(full, "en"), /Bot configuration changes/);
   });
 });

@@ -277,10 +277,10 @@ Where a bot keeps pointing at the same theme in the same path and the team disca
 
 The team discarded 9 of 10 findings (the code changed in 1).
 
-For CodeRabbit with `version: 3`, in `.coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md`. With an older `.coderabbit.yaml`, the same text goes in `reviews.path_instructions`, with the glob in `path` and the text in `instructions`:
+For CodeRabbit with `version: 3`, in `.coderabbit/instructions/apontiq-app-models-naming-style.md`. With an older `.coderabbit.yaml`, the same text goes in `reviews.path_instructions`, with the glob in `path` and the text in `instructions`:
 
 ---
-id: apontiq-app-models-nomeacao-estilo
+id: apontiq-app-models-naming-style
 paths:
   - "app/models/**"
 ---
@@ -363,7 +363,7 @@ The [bot noise](#bot-noise) section suggests an instruction for a bot that the t
 
 …
 
-- `.coderabbit/instructions/apontiq-app-models-nomeacao-estilo.md` created on Oct 1, 2026 (1a2b3c4), for `coderabbitai[bot]` under `app/models/**`: 24 findings before, 92% discarded; 6 after, 50% discarded, over 60 days before and after.
+- `.coderabbit/instructions/apontiq-app-models-naming-style.md` created on Oct 1, 2026 (1a2b3c4), for `coderabbitai[bot]` under `app/models/**`: 24 findings before, 92% discarded; 6 after, 50% discarded, over 60 days before and after.
 - `.github/instructions/review.instructions.md` changed on Nov 1, 2026 (5d6e7f8), for `copilot-pull-request-reviewer[bot]` under `lib/**`, `spec/**`: not enough findings before to measure (3, at least 5).
 ```
 
@@ -376,7 +376,7 @@ The [bot noise](#bot-noise) section suggests an instruction for a bot that the t
 - **Effect.** The bot's findings in the files the globs cover, in the 60 days before and the 60 days after the commit, and the share the team discarded: the code did not change, as `Changed the code` counts it in the scorecard. The two windows shrink together to fit the scan period, as in the team rules. The effect shows with **at least 5 findings in the window before**, the bot noise cut. There is no minimum after: a bot that stopped pointing out there is exactly the sign that the change worked.
 - **Not proof.** The difference does not prove the change caused it: the code under the globs may have changed too.
 
-Outside a clone, the section says how to read it, as the team rules do. In a shallow clone, such as the one `actions/checkout` makes by default, the oldest commit shows every instruction as created, so the section asks for `git fetch --unshallow` instead of measuring. In the `--json`, `botConfig` has `windowDays`, `minFindings` and `changes`: `file`, `bot`, `sha`, `at`, `change` (`criado`, `alterado` or `apagado`), `globs` and `effect` (`windowDays`, `enoughData`, and `before` and `after`, each with `findings`, `discarded` and `percent`, the discarded share).
+Outside a clone, the section says how to read it, as the team rules do. In a shallow clone, such as the one `actions/checkout` makes by default, the oldest commit shows every instruction as created, so the section asks for `git fetch --unshallow` instead of measuring. In the `--json`, `botConfig` has `windowDays`, `minFindings` and `changes`: `file`, `bot`, `sha`, `at`, `change` (`created`, `changed` or `removed`), `globs` and `effect` (`windowDays`, `enoughData`, and `before` and `after`, each with `findings`, `discarded` and `percent`, the discarded share).
 
 ## Preflight measurement {#preflight-measurement}
 

@@ -632,10 +632,10 @@ other language swaps the AGENTS.md block and skips the skill, unless --force.
   init: {
     /** The keys are the `InitAction` values, the same in every language; the values are the labels the output prints. */
     actions: {
-      criado: "created",
-      atualizado: "updated",
-      "sem mudança": "unchanged",
-      pulado: "skipped",
+      created: "created",
+      updated: "updated",
+      unchanged: "unchanged",
+      skipped: "skipped",
     },
     dryRunHeader: "apontiq init --dry-run: nothing was written. Without the flag, init would:",
     configExists: "already exists; init never overwrites the configuration",
@@ -931,7 +931,7 @@ The ids (such as \`a-f750f21\`, never a SHA) come from \`resolve\` or from \`apo
         `in the ${windowDays} days before and after it, and the share the team discarded: the code did not change, as **Changed the code** counts it in the scorecard. ` +
         `Both windows have the same length and stay within the scan period. The effect shows with at least ${minFindings} findings before; there is no minimum after, because a bot that stopped pointing out there is exactly the sign that the change worked. ` +
         "The difference does not prove that the change caused it.",
-      change: { criado: "created", alterado: "changed", apagado: "removed" } satisfies Record<BotConfigChangeKind, string>,
+      change: { created: "created", changed: "changed", removed: "removed" } satisfies Record<BotConfigChangeKind, string>,
       entry: (file: string, change: string, on: string, sha: string, bot: string, globs: string) => `\`${file}\` ${change} on ${on} (${sha}), for \`${bot}\` under ${globs}: `,
       effect: (before: number, beforeShare: string, after: number, afterShare: string, windowDays: number) =>
         `${plural(before, "finding", "findings")} before, ${beforeShare} discarded; ${after === 0 ? "none after" : `${after} after, ${afterShare} discarded`}, over ${windowDays} days before and after.`,
