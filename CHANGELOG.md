@@ -6,6 +6,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Adicionado
 
+- Plugin: ganha README, ícone e a versão do Apontiq no manifesto. Com a versão, o Claude Code sabe quando há uma skill mais nova (#283).
 - README e site: como instalar o plugin do Apontiq no Codex e no GitHub Copilot CLI, que leem o mesmo marketplace do Claude Code (#276).
 
 ## [0.6.0] - 2026-12-24

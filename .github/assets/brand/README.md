@@ -13,6 +13,8 @@ O símbolo é um "a" minúsculo: o anel violeta é o bojo, e a haste é a perna 
 | `social-preview.png` | Prévia de link, 1280×640, em inglês: a do repositório (Settings > Social preview) e a das páginas em inglês do site. `social-preview.svg` é a fonte |
 | `social-preview.pt-BR.png` | A prévia em pt-BR, das páginas em `/pt-BR/` do site. `social-preview.pt-BR.svg` é a fonte |
 
+O `plugins/apontiq/.claude-plugin/icon.png` é o `mark.svg` a 80% sobre o fundo claro (`#F6F5FF`), em 1024×1024. O diretório de plugins da Anthropic não aceita SVG.
+
 ## Cores
 
 | | Tema escuro | Tema claro | Os dois temas |
