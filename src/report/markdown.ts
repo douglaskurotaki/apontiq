@@ -1,5 +1,6 @@
 import { BOT_NOISE_MAX_ACCEPTED, BOT_NOISE_MIN_FINDINGS, type BotNoise } from "../domain/bot-noise.ts";
 import { PEOPLE_ONLY_MIN } from "../domain/people-only.ts";
+import { ROOT_PREFIX } from "../domain/priors.ts";
 import { THEMES } from "../domain/taxonomy.ts";
 import { CLOSURES } from "../domain/types.ts";
 import type { Messages } from "../i18n/en.ts";
@@ -19,6 +20,11 @@ const MAX_RULES = 20;
 const MAX_RULE_CHARS = 140;
 
 /** A path as a table cell: a `|` would split the row, in the markdown and in the HTML made from it. */
+/** A path prefix as the report shows it, with the root in the reader's language. */
+export function prefixText(prefix: string, language: Language): string {
+  return prefix === ROOT_PREFIX ? messagesFor(language).report.rootPrefix : prefix;
+}
+
 function pathCell(path: string): string {
   return `\`${path.replaceAll("|", "\\|")}\``;
 }
@@ -295,7 +301,7 @@ function scanSections(report: ScanReport, writer: Writer): string[] {
   out.push(`| ${label.path} | ${label.pathThreads} | ${label.theme} | ${label.pathShare} | ${label.lift} |`, "|---|---|---|---|---|");
   for (const prior of report.pathPriors.slice(0, MAX_PRIORS)) {
     const lift = formatNumber(prior.lift, language, 1);
-    out.push(`| ${pathCell(prior.prefix)} | ${prior.prefixThreads} | ${prior.theme} | ${percent(prior.share, 1, language)} | ${lift}× |`);
+    out.push(`| ${pathCell(prefixText(prior.prefix, language))} | ${prior.prefixThreads} | ${prior.theme} | ${percent(prior.share, 1, language)} | ${lift}× |`);
   }
   out.push("");
   return out;

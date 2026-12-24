@@ -25,8 +25,8 @@ export interface PriorOptions {
 
 export const DEFAULT_PRIOR_OPTIONS: PriorOptions = { depth: 3, minPrefixThreads: 10, minThemeThreads: 3, minLift: 2 };
 
-/** The prefix of a file at the repository root, which has no directory. */
-export const ROOT_PREFIX = "(raiz)";
+/** The prefix of a file at the repository root, which has no directory; `prefixText` translates it for the reader. */
+export const ROOT_PREFIX = "(root)";
 
 /** Directory of a file, cut to `depth` segments: `app/graphql/types/user.rb` → `app/graphql/types`. */
 export function pathPrefix(path: string, depth: number): string {

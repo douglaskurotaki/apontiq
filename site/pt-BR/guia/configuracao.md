@@ -54,6 +54,7 @@ Até a 0.6, os identificadores eram em português. A 0.7.0 os tem em inglês, se
    | Severidade do bot: `maxima`, `alta`, `media`, `baixa` | `highest`, `high`, `medium`, `low` |
    | Chaves com `grave`: `grave`, `gravePending`, `graveIgnored`, `graveThreads`, `peopleOnlyGrave` | `severe`, `severePending`, `severeIgnored`, `severeThreads`, `peopleOnlySevere` |
    | `summary.graves` no `resolve` | `summary.severe` |
+   | `(raiz)` como prefixo de caminho | `(root)` |
 
 ::: details Slugs de tema
 | Até a 0.6 | A partir da 0.7.0 |

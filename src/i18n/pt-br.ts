@@ -715,6 +715,7 @@ Os ids (como \`a-f750f21\`, nunca um SHA) vêm do \`resolve\` ou do \`apontiq st
     },
   },
   report: {
+    rootPrefix: "(raiz)",
     generatedBy: "Gerado pelo [Apontiq](https://apontiq.com/pt-BR/).",
     closureLabel: {
       fixed: "Corrigido",

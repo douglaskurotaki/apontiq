@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { buildReport, pathPrefix, pathPriors, toRows, type FindingRow } from "../src/report/aggregate.ts";
 import { messagesFor } from "../src/i18n/language.ts";
 import { renderScanJson } from "../src/report/json.ts";
-import { percent, renderMarkdown } from "../src/report/markdown.ts";
+import { percent, prefixText, renderMarkdown } from "../src/report/markdown.ts";
 import type { Classification } from "../src/domain/types.ts";
 import type { TeamRuleReport } from "../src/report/team-rules.ts";
 import { comment, pullRequest, thread } from "./fixtures.ts";
@@ -35,7 +35,13 @@ describe("pathPrefix", () => {
   it("cuts the directory to the given depth", () => {
     assert.equal(pathPrefix("app/graphql/types/user/x.rb", 3), "app/graphql/types");
     assert.equal(pathPrefix("db/migrate/2026_add.rb", 3), "db/migrate");
-    assert.equal(pathPrefix("Gemfile", 3), "(raiz)");
+    assert.equal(pathPrefix("Gemfile", 3), "(root)");
+  });
+
+  it("shows the root in the language of the reader", () => {
+    assert.equal(prefixText(pathPrefix("Gemfile", 3), "en"), "(root)");
+    assert.equal(prefixText(pathPrefix("Gemfile", 3), "pt-BR"), "(raiz)");
+    assert.equal(prefixText("db/migrate", "pt-BR"), "db/migrate");
   });
 });
 

@@ -54,6 +54,7 @@ Up to 0.6, the identifiers were in Portuguese. Version 0.7.0 has them in English
    | Bot severity: `maxima`, `alta`, `media`, `baixa` | `highest`, `high`, `medium`, `low` |
    | Keys with `grave`: `grave`, `gravePending`, `graveIgnored`, `graveThreads`, `peopleOnlyGrave` | `severe`, `severePending`, `severeIgnored`, `severeThreads`, `peopleOnlySevere` |
    | `summary.graves` in `resolve` | `summary.severe` |
+   | `(raiz)` as a path prefix | `(root)` |
 
 ::: details Theme slugs
 | Up to 0.6 | From 0.7.0 |
