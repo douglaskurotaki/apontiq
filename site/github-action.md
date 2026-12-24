@@ -237,6 +237,10 @@ Internally, the Action writes the file to `$RUNNER_TEMP/apontiq-config.json` and
 
 The install step pins the package (`@anthropic-ai/claude-code@2.1.337` in `action.yml`), because Claude Code runs with your key or subscription token in the environment. To update it, change the version on that line (`npm view @anthropic-ai/claude-code version` shows the latest one), read the changelog and run the Action on a test PR before you pin a tag.
 
+## Compatibility
+
+Up to 1.0, a minor version can change the inputs, the configuration or what gives `failure`, so pin the exact tag or the commit. From 1.0 on, the `v1` tag follows the compatible versions. What each one may change is in [Compatibility](/guide/compatibility).
+
 ## Cache
 
 The classification cache lives in `actions/cache`, with a rolling key per repository and PR (`apontiq-<owner>/<name>-pr<N>-<run>`): each run restores the most recent entry and saves a new one, even when the step fails, and only new threads or threads with new replies call `claude`. GitHub Actions only lets a PR restore a cache created by that same PR or by the default branch.

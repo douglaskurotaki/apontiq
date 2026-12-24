@@ -218,7 +218,7 @@ An optional `.apontiq.json` at the repository root changes the defaults; flags t
 }
 ```
 
-The cache lives outside the repository, in `~/.cache/apontiq/<owner>/<name>` (or in `$XDG_CACHE_HOME/apontiq`, or in `APONTIQ_CACHE_DIR`). Every key is described in [Configuration](https://apontiq.com/guide/configuration).
+The cache lives outside the repository, in `~/.cache/apontiq/<owner>/<name>` (or in `$XDG_CACHE_HOME/apontiq`, or in `APONTIQ_CACHE_DIR`). Every key is described in [Configuration](https://apontiq.com/guide/configuration), and what an update may change is in [Compatibility](https://apontiq.com/guide/compatibility).
 
 ## Data and privacy
 

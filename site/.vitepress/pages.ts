@@ -29,6 +29,7 @@ export const PAGES: readonly Page[] = [
   { en: "/guide/getting-started", pt: "/pt-BR/guia/comecar", title: { en: "Getting started", pt: "Começar" }, group: "guide" },
   { en: "/guide/how-it-works", pt: "/pt-BR/guia/como-funciona", title: { en: "How it works", pt: "Como funciona" }, group: "guide" },
   { en: "/guide/configuration", pt: "/pt-BR/guia/configuracao", title: { en: "Configuration", pt: "Configuração" }, group: "guide" },
+  { en: "/guide/compatibility", pt: "/pt-BR/guia/compatibilidade", title: { en: "Compatibility", pt: "Compatibilidade" }, group: "guide", noOldAddress: true },
   { en: "/guide/privacy", pt: "/pt-BR/guia/privacidade", title: { en: "Data and privacy", pt: "Dados e privacidade" }, group: "guide" },
   { en: "/commands/", pt: "/pt-BR/comandos/", title: { en: "Overview", pt: "Visão geral" }, group: "commands" },
   { en: "/commands/scan", pt: "/pt-BR/comandos/scan", title: { en: "scan", pt: "scan" }, group: "commands" },

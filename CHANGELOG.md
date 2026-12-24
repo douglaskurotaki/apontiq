@@ -8,6 +8,7 @@ A 0.7.0 troca nomes que scripts, a proteção de branch e o `.apontiq.json` usam
 
 ### Adicionado
 
+- Site: a página [Compatibilidade](https://apontiq.com/pt-BR/guia/compatibilidade) diz o que o Apontiq não vai quebrar dentro de uma versão maior, a partir da 1.0 (#281, ADR-0021).
 - `scan --json` e `preflight --json`: começam por `schemaVersion: 1`. Como no `status` e no `resolve`, dentro de uma versão só entram chaves novas (#279).
 - Plugin: ganha README, ícone e a versão do Apontiq no manifesto. Com a versão, o Claude Code sabe quando há uma skill mais nova (#283).
 - README e site: como instalar o plugin do Apontiq no Codex e no GitHub Copilot CLI, que leem o mesmo marketplace do Claude Code (#276).
