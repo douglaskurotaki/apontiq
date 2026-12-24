@@ -9,7 +9,7 @@ name: Apontiq
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   pull_request_review:
     types: [submitted, edited, dismissed]
   pull_request_review_comment:
@@ -48,7 +48,7 @@ name: Apontiq
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   pull_request_review:
     types: [submitted, edited, dismissed]
   pull_request_review_comment:
@@ -64,6 +64,7 @@ jobs:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository && (
         github.event.action == 'synchronize' ||
+        github.event.changes.base.ref.from != '' ||
         github.event.sender.type == 'Bot' ||
         github.event.sender.login == github.repository_owner ||
         contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
@@ -83,7 +84,8 @@ Compared with the workflow at the top of this page:
 
 - The `if` runs the job only on PRs from a branch in the repository, and only in one of these cases:
   - a push to the PR's branch (`synchronize`), whoever opened the PR: to update the branch of a PR from this repository, whether by push or by the **Update branch** button, you need write permission on the repository ([Update a pull request branch](https://docs.github.com/en/rest/pulls/pulls#update-a-pull-request-branch), [`synchronize` in the webhook events](https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request));
-  - the author of the comment, of the review or, in `opened` and `reopened`, of the PR is an owner, member or collaborator (`author_association`);
+  - a change of the PR's base (`edited` with `changes.base`), whoever opened the PR: skipping it would leave the status of the old base standing on the new one;
+  - the author of the comment, of the review or, in `opened`, `reopened` and an edit of the title or description, of the PR is an owner, member or collaborator (`author_association`);
   - the event comes from the owner of a personal repository or from an app installed on the repository (`sender.type == 'Bot'`, such as a review bot).
 
   Outside `synchronize`, the event does not say whether whoever triggered it has access, so the `if` goes by the author: when someone with access edits, deletes or dismisses an outside account's comment or review, the job is skipped too. And `opened` and `reopened` keep going by the author of the PR, because on a public repository someone with read access only can open a PR from a branch that already exists in it.
@@ -93,7 +95,7 @@ What changes for the team: a comment from an outside account does not run the jo
 
 An outside account can also open a second PR from a branch that already exists in the repository. A review by an installed bot, or a push to that branch, runs the job for that PR too, and its status lands on the same commit as the team's PR, because a commit status belongs to the commit. So while another open PR has the same head commit, the status is `failure` on both PRs, with the other PR at the start of the description, and the step fails: one PR's run never turns the other one green. Closing the extra PR does not run the workflow: the next push, review or review comment publishes the closure again, or re-run the last run, as in [Resolving or reopening a thread](#resolving-or-reopening-a-thread). The command's side is in [Commit status](/commands/status#post).
 
-An organization member whose membership is private can show up in `author_association` the way an outside account does (`CONTRIBUTOR` or `NONE`). Then their comments and reviews do not run the job, and neither does opening or reopening a PR. A push to their PR still runs it. GitHub does not document this behavior, but it has been reported in [apache/arrow#34381](https://github.com/apache/arrow/issues/34381). For a member's events to count, the member makes the membership public: on the organization's **People** page, they choose **Public** in the visibility next to their name ([Publicizing or hiding organization membership](https://docs.github.com/en/account-and-profile/how-tos/organization-membership/publicizing-or-hiding-organization-membership)).
+An organization member whose membership is private can show up in `author_association` the way an outside account does (`CONTRIBUTOR` or `NONE`). Then their comments and reviews do not run the job, and neither does opening or reopening a PR. A push to their PR, or a change of its base, still runs it. GitHub does not document this behavior, but it has been reported in [apache/arrow#34381](https://github.com/apache/arrow/issues/34381). For a member's events to count, the member makes the membership public: on the organization's **People** page, they choose **Public** in the visibility next to their name ([Publicizing or hiding organization membership](https://docs.github.com/en/account-and-profile/how-tos/organization-membership/publicizing-or-hiding-organization-membership)).
 
 ## Pin the version
 
@@ -223,7 +225,9 @@ On a PR from a fork, the job fails without posting, because the token is read-on
 
 A change to `.apontiq.json` in a PR only takes effect after the merge. From then on, every run uses the new file, including runs on PRs that were already open. You do not need to bring the base into the PR's branch. This needs an Action newer than `v0.5.0`: up to that version, an open PR keeps the old configuration until its branch takes in the base.
 
-The merge does not start those runs, and neither does changing a PR's base: an open PR keeps its earlier status until its next push, review, review comment or [re-run](#resolving-or-reopening-a-thread).
+Changing a PR's base starts a run, because the workflow listens to `edited`, and that run uses the new base's file. Until it finishes, the commit keeps the status of the old base, so wait for it before you merge. GitHub sends the same event when the title or the description changes, so those edits start a run too. A workflow created before this change needs `edited` in the `pull_request` types and, in the [public repository](#public-repository) one, the `changes.base` line in the `if`.
+
+The merge does not start those runs: an open PR keeps its earlier status until its next push, review, review comment or [re-run](#resolving-or-reopening-a-thread).
 
 After you update the Action's version on the base branch, push to the branch of each open PR to run the new one: a re-run repeats the version of the original run, and a review can still run the old one. If the new file has a `check` key that the old version does not read, that version fails on the key and posts `failure`.
 

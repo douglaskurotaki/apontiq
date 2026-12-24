@@ -5,7 +5,7 @@ name: Apontiq
 # Fica no `pull_request`, nunca no `pull_request_target`: o evento de um PR de fork não recebe secrets.
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   pull_request_review:
     types: [submitted, edited, dismissed]
   pull_request_review_comment:
@@ -22,11 +22,13 @@ jobs:
     # repositório (só um app instalado age aqui como Bot). O `synchronize` passa sem olhar o autor do PR: atualizar a
     # branch de um PR daqui exige escrita no repositório, e o `author_association` do PR é o do autor, não o de quem
     # fez o push (um membro com o vínculo privado chega como CONTRIBUTOR). O `opened` e o `reopened` olham o autor,
-    # porque quem só lê o repositório abre um PR a partir de uma branch que já existe nele. O PR de fork fica de fora:
+    # porque quem só lê o repositório abre um PR a partir de uma branch que já existe nele. A troca de base (`edited` com
+    # `changes.base`) também passa sem olhar o autor: pulada, ela deixaria valendo o status da base anterior. O PR de fork fica de fora:
     # sem secrets nem --post, ele só rodaria o código do fork.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository && (
         github.event.action == 'synchronize' ||
+        github.event.changes.base.ref.from != '' ||
         github.event.sender.type == 'Bot' ||
         github.event.sender.login == github.repository_owner ||
         contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),

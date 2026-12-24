@@ -11,6 +11,7 @@ A decisão vem da issue #261.
 Consequências:
 
 - **A configuração pode ser mais nova do que a Action.** Uma reexecução roda o workflow do evento original, e um review logo depois de a base mudar também pode rodar o antigo. Uma Action antiga que encontra uma chave nova segue o [ADR-0018](0018-action-aceita-chave-nova-fora-do-check.md): avisa no topo e publica `failure` dentro de `check`. Um push na branch do PR roda o workflow atualizado.
+- **Trocar a base do PR roda a Action (#267).** O workflow escuta o `edited`, e a execução lê a configuração da base nova. Até ela publicar, o commit fica com o status da base anterior.
 - **Mudar a configuração não roda nada.** Um PR aberto fica com o status anterior até a próxima execução dele.
 - **São duas chamadas a mais à API por execução**, com as permissões que o workflow já tinha (`pull-requests: read` e `contents: read`).
 

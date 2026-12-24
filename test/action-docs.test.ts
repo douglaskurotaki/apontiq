@@ -29,3 +29,35 @@ describe("Action examples in the docs", () => {
     });
   }
 });
+
+const PRIVATE_AND_PUBLIC = ["site/github-action.md", "site/pt-BR/github-action.md"];
+const OWN_WORKFLOW = ".github/workflows/apontiq.yml";
+
+/** The workflows a page shows: every yaml block that listens to `pull_request`. */
+function workflowExamples(text: string): string[] {
+  return [...text.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) => match[1]!).filter((yaml) => /^ {2}pull_request:$/m.test(yaml));
+}
+
+/** The status belongs to the commit, so without a run the `success` of the old base stands on the new one (#267). */
+function assertRunsOnBaseChange(yaml: string, name: string): void {
+  const types = /^ {2}pull_request:\n {4}types: \[([^\]]*)\]/m.exec(yaml)?.[1]?.split(", ") ?? [];
+  assert.ok(types.includes("edited"), `${name}: pull_request does not listen to "edited"`);
+  if (/^ {4}if:/m.test(yaml)) {
+    assert.match(yaml, /^ {8}github\.event\.changes\.base\.ref\.from != '' \|\|$/m, `${name}: the job skips a base change`);
+  }
+}
+
+describe("Action workflows on a base change", () => {
+  for (const doc of PRIVATE_AND_PUBLIC) {
+    it(`${doc} runs the private and the public workflow`, () => {
+      const examples = workflowExamples(readFileSync(new URL(doc, ROOT), "utf8"));
+      assert.equal(examples.length, 2);
+      examples.forEach((yaml, index) => assertRunsOnBaseChange(yaml, `${doc}, workflow ${index + 1}`));
+      assert.equal(examples.filter((yaml) => /^ {4}if:/m.test(yaml)).length, 1);
+    });
+  }
+
+  it(`${OWN_WORKFLOW} runs`, () => {
+    assertRunsOnBaseChange(readFileSync(new URL(OWN_WORKFLOW, ROOT), "utf8"), OWN_WORKFLOW);
+  });
+});
