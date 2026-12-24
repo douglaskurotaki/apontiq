@@ -28,7 +28,7 @@ jobs:
   fechamento:
     runs-on: ubuntu-latest
     steps:
-      - uses: douglaskurotaki/apontiq@v0.5.0
+      - uses: douglaskurotaki/apontiq@v0.6.0
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
@@ -75,7 +75,7 @@ jobs:
       cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
-      - uses: douglaskurotaki/apontiq@v0.5.0
+      - uses: douglaskurotaki/apontiq@v0.6.0
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
@@ -223,7 +223,7 @@ Status published on 7f3a1e0: apontiq/fechamento · failure · invalid configurat
 
 On a PR from a fork, the job fails without posting, because the token is read-only. A GitHub API error also fails the job without posting, and the earlier status stays on the commit until the next run. So does a base branch that no longer exists: the Action does not fall back to the defaults.
 
-A change to `.apontiq.json` in a PR only takes effect after the merge. From then on, every run uses the new file, including runs on PRs that were already open. You do not need to bring the base into the PR's branch. This needs an Action newer than `v0.5.0`: up to that version, an open PR keeps the old configuration until its branch takes in the base.
+A change to `.apontiq.json` in a PR only takes effect after the merge. From then on, every run uses the new file, including runs on PRs that were already open. You do not need to bring the base into the PR's branch. This needs the Action at `v0.6.0` or later: before that version, an open PR keeps the old configuration until its branch takes in the base.
 
 Changing a PR's base starts a run, because the workflow listens to `edited`, and that run uses the new base's file. Until it finishes, the commit keeps the status of the old base, so wait for it before you merge. GitHub sends the same event when the title or the description changes, so those edits start a run too. A workflow created before this change needs `edited` in the `pull_request` types and, in the [public repository](#public-repository) one, the `changes.base` line in the `if`.
 
@@ -252,7 +252,7 @@ Resolving or reopening a thread does not run the workflow: GitHub has no [workfl
 - a severe thread that was resolved still shows `failure`, and holds the merge if the status is required;
 - a severe thread that was reopened without a comment is pending again, but the status stays `success`.
 
-The next push, review or review comment (on a line of the code) updates it; a general comment on the PR does not, because `issue_comment` is not a trigger. In the [public repository](#public-repository) workflow, a review or review comment only counts when it comes from someone with access. To update it right away, re-run the PR's last run: `status` reads the threads again and posts the current state on the PR's head commit, not on the commit of the original event. With an Action newer than `v0.5.0`, it also uses the `.apontiq.json` that is on the base branch now (see [Team configuration](#team-configuration)).
+The next push, review or review comment (on a line of the code) updates it; a general comment on the PR does not, because `issue_comment` is not a trigger. In the [public repository](#public-repository) workflow, a review or review comment only counts when it comes from someone with access. To update it right away, re-run the PR's last run: `status` reads the threads again and posts the current state on the PR's head commit, not on the commit of the original event. With the Action at `v0.6.0` or later, it also uses the `.apontiq.json` that is on the base branch now (see [Team configuration](#team-configuration)).
 
 ```bash
 gh run list --workflow apontiq.yml --branch <PR branch> --limit 5 --json databaseId,event,conclusion,displayTitle
