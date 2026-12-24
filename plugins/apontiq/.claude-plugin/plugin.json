@@ -1,12 +1,20 @@
 {
   "name": "apontiq",
+  "version": "0.6.0",
   "description": "The skill that apontiq init writes: run apontiq preflight before opening a PR, apontiq resolve when handling its review, and apontiq reply after each fix or refusal. Needs the apontiq CLI (npm install -g apontiq).",
   "author": {
     "name": "Douglas Kurotaki",
     "url": "https://github.com/douglaskurotaki"
   },
   "homepage": "https://apontiq.com/",
+  "documentationUrl": "https://apontiq.com/guide/getting-started",
+  "supportUrl": "https://github.com/douglaskurotaki/apontiq/issues",
+  "privacyPolicyUrl": "https://apontiq.com/guide/privacy",
   "repository": "https://github.com/douglaskurotaki/apontiq",
   "license": "MIT",
-  "keywords": ["code-review", "pull-request", "github"]
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "github"
+  ]
 }

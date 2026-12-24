@@ -125,7 +125,7 @@ The visual identity lives in `.github/assets/brand/` (see the [folder's README](
 
 A version ships from a tag. The `.github/workflows/release.yml` workflow runs typecheck, tests, build and the package smoke test, publishes to npm and creates the GitHub release with the CHANGELOG section.
 
-1. Set `version` in `package.json` (for example `0.2.0`).
+1. Set `version` in `package.json` (for example `0.2.0`) and the same one in `plugins/apontiq/.claude-plugin/plugin.json`. `test/plugin.test.ts` fails while they differ.
 2. In `CHANGELOG.md`, move what is under `[Não lançado]` (Unreleased) to a `## [0.2.0] - YYYY-MM-DD` section. Without that section the workflow fails.
 3. Replace the tag in the Action examples (`douglaskurotaki/apontiq@v…`) in `README.md`, `README.pt-BR.md`, `site/github-action.md` and `site/pt-BR/github-action.md` with the new version. `test/action-docs.test.ts` fails until it matches `package.json`.
 4. Commit, open the PR and, after the merge, create the tag: `git tag v0.2.0 && git push origin v0.2.0`. The tag must be `v` plus the version in `package.json`, or the workflow fails.

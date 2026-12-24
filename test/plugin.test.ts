@@ -36,4 +36,9 @@ describe("Claude Code plugin", () => {
     );
     assert.equal(manifest.name, "apontiq");
   });
+
+  it("carries the package version, or whoever installed it stays on the old skill", async () => {
+    const manifest = await readJson("plugins/apontiq/.claude-plugin/plugin.json");
+    assert.equal(manifest.version, (await readJson("package.json")).version);
+  });
 });

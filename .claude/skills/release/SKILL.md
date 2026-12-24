@@ -13,6 +13,7 @@ Quem publica é o `.github/workflows/release.yml`, a partir de uma tag `vX.Y.Z`.
    - Proponha a versão (correção → patch; recurso novo → minor) e confirme com o dono.
 2. **Preparar.** Numa branch `chore/release-X.Y.Z`, no worktree `../review-hub-release-X.Y.Z` (`AGENTS.md`, Branch e worktree):
    - Rode `npm version X.Y.Z --no-git-tag-version`, que atualiza o `package.json` e o lockfile.
+   - Ponha a mesma versão em `plugins/apontiq/.claude-plugin/plugin.json`. O `test/plugin.test.ts` falha enquanto as duas divergem.
    - No CHANGELOG, mova o conteúdo de `[Não lançado]` para `## [X.Y.Z] - AAAA-MM-DD` e deixe `[Não lançado]` vazia.
    - Troque a tag dos exemplos da Action (`douglaskurotaki/apontiq@vX.Y.Z`) no `README.md`, no `README.pt-BR.md`, em `site/github-action.md` e em `site/pt-BR/github-action.md`.
    - Pronto quando `node scripts/release-notes.ts X.Y.Z` imprimir a seção nova e o `test/action-docs.test.ts` passar.
