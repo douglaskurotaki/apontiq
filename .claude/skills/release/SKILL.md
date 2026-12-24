@@ -10,7 +10,7 @@ Quem publica é o `.github/workflows/release.yml`, a partir de uma tag `vX.Y.Z`.
 
 1. **Versão.** Leia `## [Não lançado]` no `CHANGELOG.md`.
    - Se a seção estiver vazia, pare: não há o que lançar.
-   - Proponha a versão (correção → patch; recurso novo → minor) e confirme com o dono.
+   - Proponha a versão e confirme com o dono. Correção é patch; recurso novo, opção nova ou aviso de depreciação é minor; o que quebra o contrato do ADR-0021 é maior. Na 0.x, uma quebra é minor, e o CHANGELOG a marca com "**Quebra:**" e leva ao passo a passo.
 2. **Preparar.** Numa branch `chore/release-X.Y.Z`, no worktree `../review-hub-release-X.Y.Z` (`AGENTS.md`, Branch e worktree):
    - Rode `npm version X.Y.Z --no-git-tag-version`, que atualiza o `package.json` e o lockfile.
    - Ponha a mesma versão em `plugins/apontiq/.claude-plugin/plugin.json`. O `test/plugin.test.ts` falha enquanto as duas divergem.

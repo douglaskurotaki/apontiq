@@ -237,6 +237,10 @@ Por dentro, a Action grava o arquivo em `$RUNNER_TEMP/apontiq-config.json` e cha
 
 O passo de instalação fixa o pacote (`@anthropic-ai/claude-code@2.1.337` no `action.yml`), porque o Claude Code roda com a sua chave ou o token da sua assinatura no ambiente. Para atualizar, troque a versão nessa linha (`npm view @anthropic-ai/claude-code version` mostra a mais recente), leia o changelog e rode a Action num PR de teste antes de fixar uma tag.
 
+## Compatibilidade
+
+Até a 1.0, uma versão minor pode mudar as entradas, a configuração ou o que dá `failure`, então fixe a tag exata ou o commit. A partir da 1.0, a tag `v1` acompanha as versões compatíveis. O que cada uma pode mudar está em [Compatibilidade](/pt-BR/guia/compatibilidade).
+
 ## Cache
 
 O cache de classificação fica no `actions/cache`, com uma chave rolante por repositório e PR (`apontiq-<dono>/<nome>-pr<N>-<execução>`): cada execução restaura a entrada mais recente e salva uma nova, mesmo quando o passo falha, e só threads novas ou com respostas novas chamam o `claude`. O Actions só deixa um PR restaurar o cache criado por ele mesmo ou pela branch padrão.

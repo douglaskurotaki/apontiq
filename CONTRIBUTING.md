@@ -125,6 +125,12 @@ The visual identity lives in `.github/assets/brand/` (see the [folder's README](
 
 A version ships from a tag. The `.github/workflows/release.yml` workflow runs typecheck, tests, build and the package smoke test, publishes to npm and creates the GitHub release with the CHANGELOG section.
 
+Pick the version by what changes for whoever already uses Apontiq ([ADR-0021](docs/adr/0021-contrato-de-compatibilidade.md)):
+
+- **patch:** a fix;
+- **minor:** a new command, flag, key or non-severe theme, or a deprecation notice. In 0.x, also a break, marked in the CHANGELOG;
+- **major:** a break of what the [Compatibility](https://apontiq.com/guide/compatibility) page promises, from 1.0 on.
+
 1. Set `version` in `package.json` (for example `0.2.0`) and the same one in `plugins/apontiq/.claude-plugin/plugin.json`. `test/plugin.test.ts` fails while they differ.
 2. In `CHANGELOG.md`, move what is under `[Não lançado]` (Unreleased) to a `## [0.2.0] - YYYY-MM-DD` section. Without that section the workflow fails.
 3. Replace the tag in the Action examples (`douglaskurotaki/apontiq@v…`) in `README.md`, `README.pt-BR.md`, `site/github-action.md` and `site/pt-BR/github-action.md` with the new version. `test/action-docs.test.ts` fails until it matches `package.json`.
