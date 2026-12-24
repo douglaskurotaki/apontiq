@@ -44,7 +44,7 @@ Até a 0.6, os identificadores eram em português. A 0.7.0 os tem em inglês, se
 2. **Proteção de branch.** O commit status agora é `apontiq/closure`. Se o time exige o `apontiq/fechamento`, abra um PR com a versão nova, para o nome novo aparecer no GitHub, e troque na regra. Até lá, os PRs esperam um status que não vem mais.
 3. **Cache.** O próximo `scan` ou `status` classifica de novo as threads e as Regras do time, uma vez. Até lá, o `preflight` e o `rules` ficam sem temas para usar. A medição do `preflight` recomeça, porque as execuções antigas têm os slugs antigos.
 4. **Regras por caminho.** Se você usa o [`rules --write`](/pt-BR/comandos/rules), rode de novo depois do `scan`: os bullets abrem com os slugs novos, então o `scan` os mede como regras novas.
-5. **Scripts que leem o `--json`.** O `status` e o `resolve` estão na `schemaVersion: 3`. O `scan` e o `preflight` mudaram do mesmo jeito:
+5. **Scripts que leem o `--json`.** O `status` e o `resolve` estão na `schemaVersion: 3`. O `scan` e o `preflight` mudaram do mesmo jeito e agora têm `schemaVersion: 1`:
 
    | Até a 0.6 | A partir da 0.7.0 |
    |---|---|

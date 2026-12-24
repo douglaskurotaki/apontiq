@@ -52,7 +52,7 @@ After the closure come the ignored severe findings, the reviewer scorecard, the 
 | `--concurrency <n>` | `2` | Calls in parallel |
 | `--reclassify` | — | Classifies again what is already in the cache |
 | `--no-classify` | — | Does not call the classifier; uses only the themes already in the cache |
-| `--json` | — | Report in JSON |
+| `--json` | — | Report in JSON, with `schemaVersion: 1` as the first key. New keys may appear; existing ones are not renamed or removed within the same version |
 | `--out <file>` | stdout | Writes the report to a file; a file ending in `.html` or `.htm` gets a web page (see [HTML page](#html-page)) |
 
 The progress line `N PRs read (oldest: <date>)` gives the date of the oldest PR read **inside the window**: the page that reaches the window start also brings older PRs, and their dates are left out. In `apontiq scan --json`, every count the report shows as a percentage comes with that percentage, rounded as in the markdown: `closurePercentages`, `closureByKindPercentages`, and a `percent` or `percentages` field next to the counts of the scorecard, the themes, the paths, the team rules and the preflight measurement. 10 of 16 is `63` in the JSON and `63%` in the markdown; an empty sample is `null`. The two columns the markdown splits Ignored into when some thread has no verdict are always in the JSON, as `noReply` and `repliedWithoutVerdict`, next to `ignored`. The counts and the exact `share` values stay as they were.

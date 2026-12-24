@@ -44,7 +44,7 @@ Up to 0.6, the identifiers were in Portuguese. Version 0.7.0 has them in English
 2. **Branch protection.** The commit status is now `apontiq/closure`. If your team requires `apontiq/fechamento`, open a PR with the new version so the new name shows up on GitHub, then swap it in the rule. Until you do, PRs wait for a status that no longer comes.
 3. **Cache.** The next `scan` or `status` classifies the threads and the team rules again, once. Until then, `preflight` and `rules` have no themes to work with. The measurement of `preflight` starts over, since the old runs carry the old slugs.
 4. **Path rules.** If you use [`rules --write`](/commands/rules), run it again after the `scan`: the bullets open with the new slugs, so `scan` measures them as new rules.
-5. **Scripts that read `--json`.** `status` and `resolve` are at `schemaVersion: 3`. `scan` and `preflight` changed in the same way:
+5. **Scripts that read `--json`.** `status` and `resolve` are at `schemaVersion: 3`. `scan` and `preflight` changed in the same way, and now have `schemaVersion: 1`:
 
    | Up to 0.6 | From 0.7.0 |
    |---|---|

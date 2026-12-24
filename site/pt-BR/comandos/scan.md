@@ -52,7 +52,7 @@ Depois do fechamento vêm os achados graves ignorados, o Placar dos revisores, o
 | `--concurrency <n>` | `2` | Chamadas em paralelo |
 | `--reclassify` | — | Classifica de novo o que já está no cache |
 | `--no-classify` | — | Não chama o classificador; usa só os temas que já estão no cache |
-| `--json` | — | Relatório em JSON |
+| `--json` | — | Relatório em JSON, com `schemaVersion: 1` como primeira chave. Chaves novas podem aparecer; as existentes não mudam de nome nem somem dentro da mesma versão |
 | `--out <arquivo>` | stdout | Grava o relatório num arquivo; um arquivo terminado em `.html` ou `.htm` recebe uma página web (veja [Página HTML](#pagina-html)) |
 
 A linha de progresso `N PRs lidos (mais antigo: <data>)` traz a data do PR mais antigo lido **dentro da janela**: a página que chega ao início da janela também traz PRs anteriores, e a data deles fica de fora. No `apontiq scan --json`, toda contagem que o relatório mostra em porcentagem vem com essa porcentagem, arredondada como no markdown: `closurePercentages`, `closureByKindPercentages` e um campo `percent` ou `percentages` ao lado das contagens do Placar, dos temas, dos caminhos, das Regras do time e da medição do preflight. 10 de 16 dá `63` no JSON e `63%` no markdown; uma amostra vazia dá `null`. As duas colunas em que o markdown divide Ignorado quando alguma thread fica sem veredito saem sempre no JSON, como `noReply` e `repliedWithoutVerdict`, ao lado de `ignored`. As contagens e os valores exatos de `share` não mudam.

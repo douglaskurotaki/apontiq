@@ -397,7 +397,7 @@ mesmo comando de novo continua de onde parou.
   --concurrency <n>    chamadas em paralelo (padrão: 2)
   --reclassify         classifica de novo, mesmo o que já está no cache
   --no-classify        só busca e mede o fechamento, sem chamar o classificador
-  --json               relatório em JSON no lugar de markdown
+  --json               relatório em JSON (formato estável, schemaVersion 1)
   --out <arquivo>      grava o relatório no arquivo em vez de imprimir; um
                        arquivo terminado em .html recebe uma página que abre
                        sozinha, para mandar a quem não usa terminal
@@ -429,7 +429,7 @@ apareceram no review.
   --base <ref>         base do diff (padrão: branch padrão do origin, ou origin/main)
   --window <janela>    histórico considerado: 90d, 6w, 6m, 1y ou AAAA-MM-DD
                        (padrão: .apontiq.json ou 90d)
-  --json               brief em JSON no lugar de markdown
+  --json               brief em JSON (formato estável, schemaVersion 1)
   --run [claude|codex] entrega o brief ao agente (claude -p ou codex exec), que
                        só edita os arquivos; commit, push e o PR ficam com você
                        (padrão do agente: run.agent do .apontiq.json, ou claude)

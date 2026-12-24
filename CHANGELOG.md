@@ -6,6 +6,12 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 A 0.7.0 troca nomes que scripts, a proteção de branch e o `.apontiq.json` usam. O passo a passo está em [Vindo da 0.6](https://apontiq.com/pt-BR/guia/configuracao#da-0-6).
 
+### Adicionado
+
+- `scan --json` e `preflight --json`: começam por `schemaVersion: 1`. Como no `status` e no `resolve`, dentro de uma versão só entram chaves novas (#279).
+- Plugin: ganha README, ícone e a versão do Apontiq no manifesto. Com a versão, o Claude Code sabe quando há uma skill mais nova (#283).
+- README e site: como instalar o plugin do Apontiq no Codex e no GitHub Copilot CLI, que leem o mesmo marketplace do Claude Code (#276).
+
 ### Mudado
 
 - **Quebra:** os identificadores passam para o inglês, nos dois idiomas da CLI: estados, vereditos, slugs de tema, níveis de severidade, chaves do `--json` e do `.apontiq.json`. O texto em pt-BR não muda. O `status --json` e o `resolve --json` vão para a `schemaVersion` 3 (#285, ADR-0020).
@@ -16,11 +22,6 @@ A 0.7.0 troca nomes que scripts, a proteção de branch e o `.apontiq.json` usam
 ### Removido
 
 - **Quebra:** `check.mode` do `.apontiq.json`. A chave nunca teve efeito: o bloqueio vem de marcar o status como obrigatório no GitHub (#280).
-
-### Adicionado
-
-- Plugin: ganha README, ícone e a versão do Apontiq no manifesto. Com a versão, o Claude Code sabe quando há uma skill mais nova (#283).
-- README e site: como instalar o plugin do Apontiq no Codex e no GitHub Copilot CLI, que leem o mesmo marketplace do Claude Code (#276).
 
 ## [0.6.0] - 2026-12-24
 

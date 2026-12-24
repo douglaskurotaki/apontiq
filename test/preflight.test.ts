@@ -498,7 +498,7 @@ describe("runPreflight", () => {
       await cache.saveClassifications(classifications);
       assert.equal(await main(["preflight", "--repo", "acme/api", "--json"], context), 0);
       const brief = JSON.parse(out.join(""));
-      assert.deepEqual(Object.keys(brief), ["repo", "branch", "headSha", "base", "mergeBase", "since", "until", "history", "cut", "files", "teamRules", "predictions", "pathRules", "otherRules"]);
+      assert.deepEqual(Object.keys(brief), ["schemaVersion", "repo", "branch", "headSha", "base", "mergeBase", "since", "until", "history", "cut", "files", "teamRules", "predictions", "pathRules", "otherRules"]);
       assert.equal(brief.since, "2026-09-08T00:00:00.000Z", "90 days by default");
       assert.deepEqual(brief.cut, { minLift: 2, minSupport: 3, minPrefixThreads: 10 });
       assert.deepEqual(Object.keys(brief.predictions[0]), ["theme", "description", "severe", "prefix", "files", "share", "lift", "threads", "prefixThreads", "examples", "rules"]);
