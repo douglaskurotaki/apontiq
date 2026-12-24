@@ -138,12 +138,16 @@ A partir da 1.0, o ADR-0021 diz o que só uma versão maior pode quebrar: comand
 - **Corpo do PR:** em pt-BR. Começa com `Closes #N` quando todos os critérios de aceite estão cumpridos, ou com `Refs #N` quando algum ficou pendente, para o merge não fechar a issue antes da hora. Segue com `## Por que`, `## O que muda`, `## Como revisar` e `## Verificação`. O merge é por squash.
   - Cada critério está cumprido ou listado na Verificação como pendente, com o motivo. Um critério que pede o dono (E2E no sandbox, `--run` real) fica pendente.
   - Num PR de spec, a regra vale para cada issue: `Closes` para as que estão completas e `Refs` para as que têm critério pendente.
+- **Uso do próprio Apontiq (até a 1.0.0, #282):** use a versão publicada, instalada fora do clone: `npm install --prefix /tmp/apontiq-cli apontiq@latest` e `/tmp/apontiq-cli/node_modules/.bin/apontiq`. Dentro deste clone, o `npx apontiq` acha o pacote local, sem build, e falha.
+  - Uma vez por semana, `apontiq scan`. Antes de abrir o PR, `apontiq preflight`.
+  - Depois do review, `apontiq resolve <PR>` lista o que falta, e o `apontiq reply` registra cada decisão.
+  - O que quebrar ou atrapalhar vira um comentário na #282.
 - **Review do CodeRabbit:** ele revisa o PR uma vez, quando o PR abre. Quando uma correção vai além do que o achado pediu, comente `@coderabbitai review` no PR para pedir outra rodada. A configuração dele fica no painel do CodeRabbit.
 - **Docs:**
   - Uma mudança de comportamento atualiza a página do comando nas duas línguas (`site/commands/` e `site/pt-BR/comandos/`), com exemplo de comando e de saída, e os dois READMEs (`README.md` e `README.pt-BR.md`) quando muda o essencial (o que o comando faz, instalação, requisitos, privacidade).
   - Se o usuário vê a mudança, ela ganha uma linha em `## [Não lançado]` no `CHANGELOG.md`.
   - Uma decisão técnica difícil de reverter vira ADR em `docs/adr/NNNN-slug.md`, com numeração sequencial.
-- **Escrita real no GitHub** (`reply`, `status --post`, Action) feita por um agente: só no repositório sandbox privado do dono, nunca neste repositório. A exceção é o workflow `.github/workflows/apontiq.yml`, que roda a própria Action nos PRs daqui e publica o `apontiq/closure` em nome do `github-actions[bot]`.
+- **Escrita real no GitHub** (`reply`, `status --post`, Action) feita por um agente: só no repositório sandbox privado do dono, nunca neste repositório. Há duas exceções. A primeira é o workflow `.github/workflows/apontiq.yml`, que roda a própria Action nos PRs daqui e publica o `apontiq/closure` em nome do `github-actions[bot]`. A segunda vale até a 1.0.0 sair (#282): nos PRs do dono neste repositório, a sessão que escreveu a mudança responde aos achados do review com o `apontiq reply` da versão publicada no npm, e só com uma decisão já tomada: o SHA que corrige ou o motivo da recusa.
 
 ## Onde está o quê
 

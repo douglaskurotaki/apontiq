@@ -108,7 +108,7 @@ Apontiq 0.4.0, rodando a fonte em /home/runner/work/_actions/douglaskurotaki/apo
 Para fixar pelo commit, use o SHA completo no lugar da tag e deixe a versão num comentário:
 
 ```yaml
-      - uses: douglaskurotaki/apontiq@15866244925b9b3ae43ce139b33739af8e4d8eda # v0.6.0
+      - uses: douglaskurotaki/apontiq@2f6dfd387662ce9bc0a247ac81f85452679d05cd # v0.7.0
 ```
 
 Para achar o SHA de outra versão:
