@@ -9,7 +9,7 @@ name: Apontiq
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   pull_request_review:
     types: [submitted, edited, dismissed]
   pull_request_review_comment:
@@ -48,7 +48,7 @@ name: Apontiq
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   pull_request_review:
     types: [submitted, edited, dismissed]
   pull_request_review_comment:
@@ -64,6 +64,7 @@ jobs:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository && (
         github.event.action == 'synchronize' ||
+        github.event.changes.base.ref.from != '' ||
         github.event.sender.type == 'Bot' ||
         github.event.sender.login == github.repository_owner ||
         contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
@@ -83,7 +84,8 @@ Em relação ao workflow do começo desta página:
 
 - O `if` só roda o job em PR de uma branch do próprio repositório, e só num destes casos:
   - um push na branch do PR (`synchronize`), seja quem for que abriu o PR: para atualizar a branch de um PR deste repositório, pelo push ou pelo botão **Update branch**, é preciso permissão de escrita no repositório ([Update a pull request branch](https://docs.github.com/en/rest/pulls/pulls#update-a-pull-request-branch), [`synchronize` nos eventos de webhook](https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request));
-  - o autor do comentário, do review ou, no `opened` e no `reopened`, do PR é dono, membro ou colaborador (`author_association`);
+  - uma troca da base do PR (`edited` com `changes.base`), seja quem for que abriu o PR: pular deixaria o status da base anterior valendo na nova;
+  - o autor do comentário, do review ou, no `opened`, no `reopened` e na edição do título ou da descrição, do PR é dono, membro ou colaborador (`author_association`);
   - o evento é do dono de um repositório pessoal ou de um app instalado no repositório (`sender.type == 'Bot'`, como um bot de review).
 
   Fora do `synchronize`, o evento não diz se quem o disparou tem acesso, então o `if` vai pelo autor: quando alguém com acesso edita, apaga ou descarta o comentário ou o review de uma conta de fora, o job também pula. E o `opened` e o `reopened` continuam indo pelo autor do PR, porque num repositório público quem só tem leitura abre um PR a partir de uma branch que já existe nele.
@@ -93,7 +95,7 @@ O que muda para o time: o comentário de uma conta de fora não roda o job, ent�
 
 Uma conta de fora também abre um segundo PR a partir de uma branch que já existe no repositório. O review de um bot instalado, ou um push nessa branch, roda o job para esse PR também, e o status dele cai no mesmo commit do PR do time, porque o commit status é do commit. Por isso, enquanto outro PR aberto tem o mesmo commit de cabeça, o status é `failure` nos dois PRs, com o outro PR no começo da descrição, e o passo falha: a execução de um PR nunca deixa o outro verde. Fechar o PR a mais não roda o workflow: o próximo push, review ou comentário de revisão publica o fechamento de novo, ou refaça a última execução, como em [Resolver ou reabrir uma thread](#resolver-ou-reabrir-uma-thread). O lado do comando está em [Commit status](/pt-BR/comandos/status#post).
 
-Um membro da organização com o vínculo privado pode chegar no `author_association` como uma conta de fora (`CONTRIBUTOR` ou `NONE`). Aí os comentários e os reviews dele não rodam o job, nem o `opened` e o `reopened` de um PR dele. Um push no PR dele roda o job do mesmo jeito. O GitHub não documenta esse comportamento, mas ele foi relatado em [apache/arrow#34381](https://github.com/apache/arrow/issues/34381). Para os eventos de um membro contarem, ele deixa o vínculo público: na página **People** da organização, escolhe **Public** na visibilidade ao lado do próprio nome ([Publicizing or hiding organization membership](https://docs.github.com/en/account-and-profile/how-tos/organization-membership/publicizing-or-hiding-organization-membership)).
+Um membro da organização com o vínculo privado pode chegar no `author_association` como uma conta de fora (`CONTRIBUTOR` ou `NONE`). Aí os comentários e os reviews dele não rodam o job, nem o `opened` e o `reopened` de um PR dele. Um push no PR dele, ou uma troca da base, roda o job do mesmo jeito. O GitHub não documenta esse comportamento, mas ele foi relatado em [apache/arrow#34381](https://github.com/apache/arrow/issues/34381). Para os eventos de um membro contarem, ele deixa o vínculo público: na página **People** da organização, escolhe **Public** na visibilidade ao lado do próprio nome ([Publicizing or hiding organization membership](https://docs.github.com/en/account-and-profile/how-tos/organization-membership/publicizing-or-hiding-organization-membership)).
 
 ## Fixar a versão
 
@@ -223,7 +225,9 @@ Num PR de fork, o job falha sem publicar, porque o token é somente leitura. Um 
 
 Mudar o `.apontiq.json` num PR só vale depois do merge. A partir daí, toda execução usa o arquivo novo, inclusive nos PRs que já estavam abertos. Não é preciso trazer a base para a branch do PR. Isso pede uma Action mais nova que a `v0.5.0`: até essa versão, um PR aberto fica com a configuração antiga até a branch dele receber a base.
 
-O merge não dispara essas execuções, e trocar a base de um PR também não: um PR aberto fica com o status anterior até o próximo push, review, comentário de revisão ou [execução refeita](#resolver-ou-reabrir-uma-thread).
+Trocar a base de um PR dispara uma execução, porque o workflow escuta o `edited`, e ela usa o arquivo da base nova. Até ela terminar, o commit fica com o status da base anterior, então espere por ela antes do merge. O GitHub manda o mesmo evento quando o título ou a descrição muda, então essas edições também disparam uma execução. Um workflow criado antes desta mudança precisa do `edited` nos tipos de `pull_request` e, no de [repositório público](#repositorio-publico), da linha do `changes.base` no `if`.
+
+O merge não dispara essas execuções: um PR aberto fica com o status anterior até o próximo push, review, comentário de revisão ou [execução refeita](#resolver-ou-reabrir-uma-thread).
 
 Depois de atualizar a versão da Action na branch base, faça um push na branch de cada PR aberto para rodar a nova: uma execução refeita repete a versão da execução original, e um review ainda pode rodar a antiga. Se o arquivo novo tem uma chave de `check` que a versão antiga não lê, ela falha na chave e publica `failure`.
 

@@ -16,6 +16,7 @@ Todas as mudanças relevantes do Apontiq ficam neste arquivo, mantido à mão. O
 
 ### Corrigido
 
+- Action: trocar a base de um PR roda o fechamento de novo, com a configuração da base nova. Antes, o `success` da base anterior continuava valendo no mesmo commit. Um workflow já criado precisa do `edited` nos tipos de `pull_request` e, no de repositório público, de uma linha a mais no `if`: copie o exemplo da página da Action (#267).
 - Action: um `.apontiq.json` inválido na branch base publica `failure` no commit de cabeça do PR, com a descrição "configuração inválida na branch base", e o job continua falhando com a causa no log. Antes, nada era publicado, e um `success` anterior no mesmo commit continuava valendo. Num PR de fork e num erro da API do GitHub, o job falha sem publicar, como antes (ADR-0018).
 
 ## [0.5.0] - 2026-12-14
